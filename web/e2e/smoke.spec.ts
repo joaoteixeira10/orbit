@@ -4589,6 +4589,25 @@ test('long names stay inside their buttons and fields, on a wide screen and a ph
   expect(Math.abs(title.x + title.width / 2 - 390 / 2)).toBeLessThan(2)
 })
 
+test('today’s habits on Today and the workspace Home: a tick marks one done', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Habit Garden', kind: 'personal', starter: false, modules: ['home', 'habits'] } })).json()
+  await request.post(`/api/v1/workspaces/${ws.id}/habits`, { headers: H, data: { title: 'Stretch', icon: '🧘' } })
+  await request.post(`/api/v1/workspaces/${ws.id}/habits`, { headers: H, data: { title: 'Run', schedule: 'weekly', target: 3 } })
+
+  await signIn(page, NEW_PASSWORD)
+  const box = page.getByTestId('home-habits')
+  await expect(box).toContainText('Stretch')
+  await expect(box).toContainText('0 of 3 this week')
+  const row = box.locator('.habit-row', { hasText: 'Stretch' })
+  await row.getByTestId('home-habit-tick').click()
+  await expect(row.getByTestId('home-habit-tick')).toHaveAttribute('aria-pressed', 'true')
+  // it was saved: the workspace's own Home shows it done too
+  await page.goto(`/w/${ws.id}`)
+  await expect(page.getByTestId('home-habits').locator('.habit-row', { hasText: 'Stretch' }).getByTestId('home-habit-tick')).toHaveAttribute('aria-pressed', 'true')
+})
+
 // Keep this the last test: a restore rewinds the instance to the backup.
 test('a backup of this Orbit restored from Owner → Backups: what came after is gone, everyone signs in again', async ({ page, request }) => {
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()

@@ -30,6 +30,10 @@ type homeResponse struct {
 	Mine []noteResponse `json:"mine"`
 	// Exams: the next ones (within 60 days), soonest first, to count down to.
 	Exams []taskResponse `json:"exams"`
+	// Habits: the caller's own (not archived), in the workspaces shown that
+	// have the Habits module on, with their recent checks — the page shows
+	// those that count today, with a tick.
+	Habits []habitResponse `json:"habits"`
 }
 
 // home returns the overview. The browser sends its local date (?today=) and
@@ -63,7 +67,7 @@ func (h *Handlers) home(c *gin.Context) {
 		}
 		wsIDs = []string{ws}
 	}
-	resp := homeResponse{Overdue: []taskResponse{}, Today: []taskResponse{}, Upcoming: []taskResponse{}, Events: []occurrence{}, Pages: []pageSummary{}, Notes: []noteResponse{}, Mine: []noteResponse{}, Exams: []taskResponse{}}
+	resp := homeResponse{Overdue: []taskResponse{}, Today: []taskResponse{}, Upcoming: []taskResponse{}, Events: []occurrence{}, Pages: []pageSummary{}, Notes: []noteResponse{}, Mine: []noteResponse{}, Exams: []taskResponse{}, Habits: []habitResponse{}}
 	uid := auth.UserID(c)
 	// Today (all workspaces) also shows the caller's own notes.
 	personal := c.Query("ws") == ""
@@ -97,6 +101,11 @@ func (h *Handlers) home(c *gin.Context) {
 	h.db.Where("workspace_id IN ? AND completed_at IS NULL AND kind = ? AND due >= ? AND due <= ? AND "+models.InOpenList, wsIDs, "exam", today, d.AddDate(0, 0, 60).Format(planner.DateLayout)).
 		Order("due, due_time").Limit(12).Find(&exams)
 	resp.Exams = toTaskResponses(exams)
+	var habits []models.Habit
+	h.db.Where("owner_id = ? AND archived_at IS NULL AND workspace_id IN (?)", uid,
+		h.db.Model(&models.Workspace{}).Select("id").Where("id IN ? AND modules LIKE ?", wsIDs, `%"`+planner.ModHabits+`"%`)).
+		Order("rank, created_at").Limit(30).Find(&habits)
+	resp.Habits = h.habitResponses(habits)
 	resp.Events = h.calendarFor(wsIDs, from, to, today, today).Events
 	if len(resp.Events) > 60 {
 		resp.Events = resp.Events[:60]

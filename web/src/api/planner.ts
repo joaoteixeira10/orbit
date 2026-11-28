@@ -1,3 +1,4 @@
+import type { Habit } from '@/lib/habits'
 // The planner's endpoints: workspaces and members, pages, task lists and
 // tasks, the calendar (events, subscriptions, feeds), Home and search.
 // Shapes mirror the Go handlers (api/internal/api/handlers_*.go).
@@ -362,6 +363,7 @@ export interface Home {
   notes: Note[] // pinned
   mine: Note[] // my latest personal notes, not pinned (Today only)
   exams: Task[] // the next ones (60 days), soonest first
+  habits?: Habit[] // my own, from workspaces with Habits on
 }
 export interface SearchHit {
   kind: 'page' | 'task' | 'event' | 'note' | 'drawing' | 'journal' | 'bookmark' | 'sheet' | 'diagram' | 'file'

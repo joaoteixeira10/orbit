@@ -657,3 +657,29 @@ func TestSubtaskOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestHomeHabits: Home has the caller's own habits from workspaces with the
+// Habits module on, with their checks; not archived ones, not other people's.
+func TestHomeHabits(t *testing.T) {
+	r, _, alice, _ := plannerSetup(t)
+	life := createWS(t, r, alice, `{"name":"Life","kind":"personal","starter":false,"modules":["home","habits"]}`)
+	work := createWS(t, r, alice, `{"name":"Work","kind":"personal","starter":false,"modules":["home","tasks"]}`)
+	var hb struct{ ID string }
+	decode(t, authdo(r, "POST", "/api/v1/workspaces/"+life.ID+"/habits", `{"title":"Read"}`, alice), &hb)
+	expect(t, authdo(r, "PUT", "/api/v1/habits/"+hb.ID+"/checks/2026-10-13", `{"done":true}`, alice), 200, "check")
+	var gone struct{ ID string }
+	decode(t, authdo(r, "POST", "/api/v1/workspaces/"+life.ID+"/habits", `{"title":"Old"}`, alice), &gone)
+	expect(t, authdo(r, "PUT", "/api/v1/habits/"+gone.ID, `{"archived":true}`, alice), 200, "archive")
+	// a habit left in a workspace whose module is off isn't shown
+	expect(t, authdo(r, "POST", "/api/v1/workspaces/"+work.ID+"/habits", `{"title":"Elsewhere"}`, alice), http.StatusCreated, "habit")
+
+	var home homeResponse
+	decode(t, authdo(r, "GET", "/api/v1/home?today=2026-10-13&from=2026-10-12T23:00:00Z&to=2026-10-20T23:00:00Z", "", alice), &home)
+	if len(home.Habits) != 1 || home.Habits[0].Title != "Read" || len(home.Habits[0].Checks) != 1 {
+		t.Fatalf("home habits: %+v", home.Habits)
+	}
+	decode(t, authdo(r, "GET", "/api/v1/home?today=2026-10-13&from=2026-10-12T23:00:00Z&to=2026-10-20T23:00:00Z&ws="+work.ID, "", alice), &home)
+	if len(home.Habits) != 0 {
+		t.Errorf("a workspace without the module: %+v", home.Habits)
+	}
+}

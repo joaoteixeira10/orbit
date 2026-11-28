@@ -40,7 +40,7 @@ export function counts(h: Pick<Habit, 'schedule' | 'days'>, d: Date): boolean {
   return h.schedule === 'weekly' || h.days[mondayIndex(d)] === '1'
 }
 
-function doneInWeek(done: Set<string>, monday: Date): number {
+export function doneInWeek(done: Set<string>, monday: Date): number {
   let n = 0
   for (let i = 0; i < 7; i++) if (done.has(dateStr(addDays(monday, i)))) n++
   return n

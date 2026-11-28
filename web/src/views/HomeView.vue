@@ -27,6 +27,7 @@ import HolidayChip from '@/components/holiday/HolidayChip.vue'
 import HolidayCorner from '@/components/holiday/HolidayCorner.vue'
 import HolidayHang from '@/components/holiday/HolidayHang.vue'
 import { useHolidayStore } from '@/stores/holiday'
+import { habitsApi, counts as habitCounts, doneInWeek, mondayOf, type Habit } from '@/lib/habits'
 import { Button } from '@/components/shadcn/button'
 
 // Home. At / it is Today across every workspace: what's late and due, the
@@ -49,6 +50,29 @@ const holiday = useHolidayStore()
 const themed = computed(() => !!holiday.active)
 // A holiday or a season: what hangs and the cards' corners.
 const dressed = computed(() => !!holiday.look)
+
+// Today's habits: those that count today (a weekly one, any day), with a tick.
+const todayHabits = computed(() => (data.value?.habits ?? []).filter((h) => habitCounts(h, new Date())))
+const habitDone = (h: Habit) => h.checks.includes(todayStr())
+const habitWeek = (h: Habit) => doneInWeek(new Set(h.checks), mondayOf(new Date()))
+async function toggleHabit(h: Habit) {
+  const day = todayStr()
+  const done = !habitDone(h)
+  // At once on screen; the server's answer replaces it.
+  h.checks = done ? [...h.checks, day].sort() : h.checks.filter((x) => x !== day)
+  try {
+    const fresh = await habitsApi.check(h.id, day, done)
+    h.checks = fresh.checks
+    if (done && todayHabits.value.every(habitDone)) celebrate()
+  } catch (e: any) {
+    h.checks = done ? h.checks.filter((x) => x !== day) : [...h.checks, day].sort()
+    toast.error(e.message)
+  }
+}
+const habitsLink = computed(() => {
+  const ws = wsId.value || todayHabits.value[0]?.workspace_id
+  return ws ? { name: 'ws-habits', params: { ws } } : null
+})
 // Something hangs along the top (the greeting moves down to make room).
 const hung = computed(() => dressed.value && !!(holiday.look?.decor || holiday.look?.extraDecor))
 const data = ref<Home | null>(null)
@@ -340,7 +364,36 @@ const nothing = computed(() => !!data.value && !data.value.overdue.length && !da
         <p v-if="!eventsByDay.length" class="empty-line">{{ t('home.noEvents') }}</p>
       </section>
 
-      <!-- Pinned notes -->
+      <!-- Today's habits -->
+      <section v-if="todayHabits.length" class="widget card relative p-5" data-testid="home-habits">
+        <h2 class="widget-title">
+          {{ t('modules.habits') }}
+          <span class="count">{{ todayHabits.filter(habitDone).length }}/{{ todayHabits.length }}</span>
+          <RouterLink v-if="habitsLink" :to="habitsLink" class="ml-auto text-[13px] font-medium text-accent-text">{{ t('notes.mine.showAll') }}</RouterLink>
+        </h2>
+        <div v-for="h in todayHabits" :key="h.id" class="habit-row" :style="{ '--c': h.color || 'var(--accent)' }">
+          <span class="emoji" aria-hidden="true">{{ h.icon || '•' }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[14.5px]" :class="{ 'text-text-3 line-through': habitDone(h) }">{{ h.title }}</span>
+            <span class="block truncate text-[12px] text-text-3">
+              <template v-if="h.schedule === 'weekly'">{{ t('home.habitWeek', { n: habitWeek(h), target: h.target }) }}</template>
+              <template v-if="!wsId">{{ h.schedule === 'weekly' ? ' · ' : '' }}{{ wss.byId(h.workspace_id)?.name }}</template>
+            </span>
+          </span>
+          <button
+            type="button"
+            class="habit-tick"
+            :class="{ done: habitDone(h) }"
+            :aria-pressed="habitDone(h)"
+            :aria-label="habitDone(h) ? t('habits.markUndone', { day: t('home.today') }) : t('habits.markDone', { day: t('home.today') })"
+            data-testid="home-habit-tick"
+            @click="toggleHabit(h)"
+          >
+            <Check v-if="habitDone(h)" class="h-4 w-4" :stroke-width="3" />
+          </button>
+        </div>
+      </section>
+
       <!-- Exams to count down to -->
       <section v-if="data.exams?.length" class="widget card relative p-5" data-testid="exams">
         <HolidayCorner v-if="dressed" :card="3" />
@@ -480,6 +533,35 @@ const nothing = computed(() => !!data.value && !data.value.overdue.length && !da
 .widget {
   break-inside: avoid;
   margin-bottom: 24px;
+}
+.habit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.habit-row .emoji {
+  width: 22px;
+  text-align: center;
+  font-size: 16px;
+}
+.habit-tick {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--c);
+  color: #fff;
+  transition: transform 0.12s var(--spring), background 0.12s;
+}
+.habit-tick:active {
+  transform: scale(0.9);
+}
+.habit-tick.done {
+  background: var(--c);
+  box-shadow: none;
 }
 .widget-title {
   display: flex;

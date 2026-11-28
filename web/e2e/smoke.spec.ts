@@ -4588,3 +4588,31 @@ test('long names stay inside their buttons and fields, on a wide screen and a ph
   const title = (await page.getByTestId('topbar-title').boundingBox())!
   expect(Math.abs(title.x + title.width / 2 - 390 / 2)).toBeLessThan(2)
 })
+
+// Keep this the last test: a restore rewinds the instance to the backup.
+test('a backup of this Orbit restored from Owner → Backups: what came after is gone, everyone signs in again', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  await request.put('/api/v1/features', { headers: H, data: { step_up_auth: false } })
+  const exp = await request.post('/api/v1/backup/export', { headers: H, data: { passphrase: 'e2e restore passphrase' } })
+  expect(exp.status()).toBe(200)
+  const archive = await exp.body()
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Made After The Backup', kind: 'personal', starter: false, modules: ['home', 'pages'] } })).json()
+
+  await signIn(page, NEW_PASSWORD)
+  await expect(page.locator('#sidebar').getByText(ws.name, { exact: true })).toBeVisible()
+  await page.goto('/owner')
+  const card = page.getByTestId('backup-restore')
+  await card.getByTestId('backup-restore-file').setInputFiles({ name: 'orbit-backup.json', mimeType: 'application/json', buffer: archive })
+  await expect(card).toContainText(/Made .* by Orbit/)
+  await card.getByLabel('Its passphrase').fill('e2e restore passphrase')
+  await card.getByRole('button', { name: 'Restore…' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore a backup' }).click()
+  // everyone signs in again
+  await page.waitForURL((u) => u.pathname.startsWith('/login'))
+  await signIn(page, NEW_PASSWORD)
+  await expect(page.locator('#sidebar').getByText(ws.name, { exact: true })).toBeHidden()
+  // the audit log kept everything, the restore in it
+  await page.goto('/admin?tab=audit')
+  await expect(page.locator('td.what', { hasText: 'Restored a backup' })).toBeVisible()
+})

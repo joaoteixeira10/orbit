@@ -1445,61 +1445,10 @@ function switchTab(t: Tab) {
         </div>
       </div>
 
-      <!-- Google Calendar: the OAuth client -->
-      <div class="card overflow-hidden" data-testid="google-admin">
-        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
-          <CalendarDays class="h-[18px] w-[18px] text-violet" /><h3 class="text-[14px] font-semibold">{{ t('adm.owner.google') }}</h3>
-        </div>
-        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveGoogleApp()">
-          <p class="text-[12px] leading-relaxed text-text-3">{{ t('adm.owner.googleHint') }}</p>
-          <div v-if="googleApp" class="rounded-lg border border-border p-3 text-[12px]">
-            <div class="mb-1 text-text-2">{{ t('adm.owner.googleRedirect') }}</div>
-            <div class="flex items-center gap-2">
-              <code class="min-w-0 flex-1 break-all font-mono text-[11.5px]">{{ googleApp.redirect_uri }}</code>
-              <CopyButton :value="googleApp.redirect_uri" />
-            </div>
-          </div>
-          <Input v-model="googleId" :placeholder="t('adm.owner.googleId')" :aria-label="t('adm.owner.googleId')" autocomplete="off" spellcheck="false" data-testid="google-client-id" />
-          <Input v-model="googleSecret" type="password" autocomplete="new-password" :placeholder="googleApp?.has_secret ? t('adm.owner.googleSecretKept') : t('adm.owner.googleSecret')" :aria-label="t('adm.owner.googleSecret')" data-testid="google-client-secret" />
-          <div class="flex flex-wrap gap-2">
-            <Button size="sm" type="submit" :disabled="!googleId.trim() || (!googleSecret.trim() && !googleApp?.has_secret)">{{ t('adm.owner.googleSave') }}</Button>
-            <Button variant="secondary" size="sm" v-if="googleApp?.client_id" type="button" class="text-danger!" @click="saveGoogleApp(true)">{{ t('adm.owner.googleClear') }}</Button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Diagrams: the draw.io editor's address -->
-      <div class="card overflow-hidden" data-testid="drawio-admin">
-        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
-          <Workflow class="h-[18px] w-[18px] text-violet" /><h3 class="text-[14px] font-semibold">{{ t('adm.owner.drawio') }}</h3>
-        </div>
-        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveDrawio(drawioUrl)">
-          <p class="text-[12px] text-text-3">{{ t('adm.owner.drawioHint') }}</p>
-          <Input v-model="drawioUrl" type="url" placeholder="https://embed.diagrams.net" :aria-label="t('adm.owner.drawio')" data-testid="drawio-url" />
-          <div class="flex flex-wrap gap-2">
-            <Button size="sm" type="submit" >{{ t('adm.owner.drawioSave') }}</Button>
-            <Button variant="secondary" size="sm" type="button" @click="saveDrawio('')">{{ t('adm.owner.drawioReset') }}</Button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Apps: the sites workspaces may show in a frame -->
-      <div class="card overflow-hidden" data-testid="apps-admin">
-        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
-          <AppWindow class="h-[18px] w-[18px] text-accent" /><h3 class="text-[14px] font-semibold">{{ t('adm.owner.apps') }}</h3>
-        </div>
-        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveEmbedSites">
-          <p class="text-[12px] text-text-3">{{ t('adm.owner.appsHint') }}</p>
-          <Textarea v-model="embedSites" rows="4" class="font-mono text-[12.5px]" placeholder="https://gitea.example.org" spellcheck="false" :aria-label="t('adm.owner.apps')" data-testid="embed-sites" />
-          <div class="flex flex-wrap gap-2">
-            <Button size="sm" type="submit">{{ t('adm.owner.appsSave') }}</Button>
-          </div>
-        </form>
-      </div>
-
       </div><!-- /left column -->
 
-      <!-- RIGHT column: the assistant, security alerts -->
+      <!-- RIGHT column: the assistant, security alerts, Google Calendar
+           (so the two columns end about level) -->
       <div class="flex flex-col gap-5">
       <AssistantCard />
       <!-- Security alerts -->
@@ -1541,7 +1490,62 @@ function switchTab(t: Tab) {
           </div>
         </div>
       </div>
+
+      <!-- Google Calendar: the OAuth client -->
+      <div class="card overflow-hidden" data-testid="google-admin">
+        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
+          <CalendarDays class="h-[18px] w-[18px] text-violet" /><h3 class="text-[14px] font-semibold">{{ t('adm.owner.google') }}</h3>
+        </div>
+        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveGoogleApp()">
+          <p class="text-[12px] leading-relaxed text-text-3">{{ t('adm.owner.googleHint') }}</p>
+          <div v-if="googleApp" class="rounded-lg border border-border p-3 text-[12px]">
+            <div class="mb-1 text-text-2">{{ t('adm.owner.googleRedirect') }}</div>
+            <div class="flex items-center gap-2">
+              <code class="min-w-0 flex-1 break-all font-mono text-[11.5px]">{{ googleApp.redirect_uri }}</code>
+              <CopyButton :value="googleApp.redirect_uri" />
+            </div>
+          </div>
+          <Input v-model="googleId" :placeholder="t('adm.owner.googleId')" :aria-label="t('adm.owner.googleId')" autocomplete="off" spellcheck="false" data-testid="google-client-id" />
+          <Input v-model="googleSecret" type="password" autocomplete="new-password" :placeholder="googleApp?.has_secret ? t('adm.owner.googleSecretKept') : t('adm.owner.googleSecret')" :aria-label="t('adm.owner.googleSecret')" data-testid="google-client-secret" />
+          <div class="flex flex-wrap gap-2">
+            <Button size="sm" type="submit" :disabled="!googleId.trim() || (!googleSecret.trim() && !googleApp?.has_secret)">{{ t('adm.owner.googleSave') }}</Button>
+            <Button variant="secondary" size="sm" v-if="googleApp?.client_id" type="button" class="text-danger!" @click="saveGoogleApp(true)">{{ t('adm.owner.googleClear') }}</Button>
+          </div>
+        </form>
+      </div>
       </div><!-- /right column -->
+      </div>
+
+      <!-- Diagrams and Apps: the two small ones, side by side -->
+      <div class="grid gap-5 lg:grid-cols-2">
+      <!-- Diagrams: the draw.io editor's address -->
+      <div class="card overflow-hidden" data-testid="drawio-admin">
+        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
+          <Workflow class="h-[18px] w-[18px] text-violet" /><h3 class="text-[14px] font-semibold">{{ t('adm.owner.drawio') }}</h3>
+        </div>
+        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveDrawio(drawioUrl)">
+          <p class="text-[12px] text-text-3">{{ t('adm.owner.drawioHint') }}</p>
+          <Input v-model="drawioUrl" type="url" placeholder="https://embed.diagrams.net" :aria-label="t('adm.owner.drawio')" data-testid="drawio-url" />
+          <div class="flex flex-wrap gap-2">
+            <Button size="sm" type="submit" >{{ t('adm.owner.drawioSave') }}</Button>
+            <Button variant="secondary" size="sm" type="button" @click="saveDrawio('')">{{ t('adm.owner.drawioReset') }}</Button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Apps: the sites workspaces may show in a frame -->
+      <div class="card overflow-hidden" data-testid="apps-admin">
+        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
+          <AppWindow class="h-[18px] w-[18px] text-accent" /><h3 class="text-[14px] font-semibold">{{ t('adm.owner.apps') }}</h3>
+        </div>
+        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveEmbedSites">
+          <p class="text-[12px] text-text-3">{{ t('adm.owner.appsHint') }}</p>
+          <Textarea v-model="embedSites" rows="4" class="font-mono text-[12.5px]" placeholder="https://gitea.example.org" spellcheck="false" :aria-label="t('adm.owner.apps')" data-testid="embed-sites" />
+          <div class="flex flex-wrap gap-2">
+            <Button size="sm" type="submit">{{ t('adm.owner.appsSave') }}</Button>
+          </div>
+        </form>
+      </div>
       </div>
 
       <BackupCard />

@@ -67,7 +67,7 @@ const changesUrl = computed(() => {
 // Version history, newest-first, collapsed to the latest few with a "show more".
 const HISTORY_PREVIEW = 3
 const showAllHistory = ref(false)
-const history = computed(() => (about.value ? [...about.value.version_history].reverse() : []))
+const history = computed(() => (about.value ? about.value.version_history.toReversed() : []))
 const shownHistory = computed(() => (showAllHistory.value ? history.value : history.value.slice(0, HISTORY_PREVIEW)))
 
 function openDialog() {

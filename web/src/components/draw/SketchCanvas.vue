@@ -388,9 +388,9 @@ function rubAt(x: number, y: number) {
 // The eyedropper (where the browser has none of its own): the colour of the
 // stroke under the click, or of the picture there.
 async function dropAt(x: number, y: number) {
-  for (const l of [...sketch.value.layers].reverse()) {
+  for (const l of sketch.value.layers.toReversed()) {
     if (!l.visible) continue
-    for (const it of [...l.items].reverse()) {
+    for (const it of l.items.toReversed()) {
       if (it.kind === 'stroke' && hits(it, x, y, 2 / view.value.z)) {
         setColor(it.color)
         pick(lastPen.value)
@@ -530,7 +530,7 @@ function removeLayer(id: string) {
   if (selLayer.value === id) clearSelection()
 }
 // Shown top first.
-const layersTopFirst = computed(() => [...sketch.value.layers].reverse())
+const layersTopFirst = computed(() => sketch.value.layers.toReversed())
 
 // ---- Paper ----
 const paperOpen = ref(false)

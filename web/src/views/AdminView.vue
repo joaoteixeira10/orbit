@@ -1575,8 +1575,8 @@ function switchTab(t: Tab) {
         <div><label class="label">{{ t('admin.colEmail') }}</label><Input v-model="userForm.email" type="email" /></div>
         <Checkbox v-model="userForm.generate_password" class="text-text-2">{{ t('admin.generateTemp') }}</Checkbox>
         <div v-if="!userForm.generate_password">
-          <label class="label">{{ t('adm.users.passwordMin') }}</label>
-          <Input v-model="userForm.password" type="password" />
+          <label class="label" for="newUserPassword">{{ t('adm.users.passwordMin') }}</label>
+          <Input id="newUserPassword" v-model="userForm.password" type="password" autocomplete="new-password" />
         </div>
         <div><label class="label">{{ t('admin.colRoles') }}</label><RoleSelect v-model="userForm.role_ids" :roles="roles" /></div>
         <Checkbox v-if="!userForm.generate_password" v-model="userForm.must_change_password" class="text-text-2">{{ t('adm.users.mustChangeFirst') }}</Checkbox>
@@ -1732,7 +1732,7 @@ function switchTab(t: Tab) {
         <i18n-t scope="global" keypath="adm.reset.setFor" tag="p" class="text-[13px] text-text-2"><template #user><b>{{ resetTarget?.username }}</b></template></i18n-t>
         <Checkbox v-model="resetGenerate" class="text-text-2">{{ t('admin.generateTemp') }}</Checkbox>
         <template v-if="!resetGenerate">
-          <Input v-model="newPassword" type="password" :placeholder="t('adm.reset.newPassword')" />
+          <Input id="resetPassword" v-model="newPassword" type="password" autocomplete="new-password" :placeholder="t('adm.reset.newPassword')" />
           <Checkbox v-model="resetMustChange" class="text-text-2">{{ t('adm.reset.mustChange') }}</Checkbox>
         </template>
         <p class="text-[12px] text-text-3">{{ t('adm.reset.signsOut') }}</p>

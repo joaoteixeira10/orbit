@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Trash2 } from '@lucide/vue'
 import Overlay from '@/components/ui/Overlay.vue'
@@ -55,7 +55,7 @@ async function save() {
   busy.value = true
   try {
     const body = { name: name.value.trim(), icon: icon.value, color: color.value, shared: shared.value }
-    const l = await tasks.saveSmart(props.ws, props.id ?? '', creating.value ? { ...body, filter: JSON.parse(JSON.stringify(props.filter ?? emptyFilter())) } : body)
+    const l = await tasks.saveSmart(props.ws, props.id ?? '', creating.value ? { ...body, filter: structuredClone(toRaw(props.filter ?? emptyFilter())) } : body)
     emit('saved', l)
     emit('close')
   } catch (e: any) {

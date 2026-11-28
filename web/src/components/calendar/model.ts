@@ -66,7 +66,7 @@ export const onDay = (e: Entry, day: string) => e.first <= day && e.last >= day
 
 // sortEntries: bars first (longer first), then by start.
 export function sortEntries(list: Entry[]): Entry[] {
-  return [...list].sort((a, b) => {
+  return list.toSorted((a, b) => {
     const ba = isBar(a) ? 0 : 1
     const bb = isBar(b) ? 0 : 1
     if (ba !== bb) return ba - bb
@@ -162,7 +162,7 @@ export function layoutDay(entries: Entry[], day: Date, hourPx: number, minPx = 2
 // tasksByDay groups tasks by due date, timed ones by time.
 export function tasksByDay(items: TaskItem[]): Map<string, TaskItem[]> {
   const m = new Map<string, TaskItem[]>()
-  const sorted = [...items].sort((a, b) => (a.task.due_time ?? '').localeCompare(b.task.due_time ?? '') || a.task.rank - b.task.rank)
+  const sorted = items.toSorted((a, b) => (a.task.due_time ?? '').localeCompare(b.task.due_time ?? '') || a.task.rank - b.task.rank)
   for (const it of sorted) {
     if (!it.task.due) continue
     const list = m.get(it.task.due)

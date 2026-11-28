@@ -29,7 +29,7 @@ const MIN = 60_000
 export function freeTime(work: Span[], busy: Span[], now: number): Span[] {
   const taken = mergeSpans(busy)
   const out: Span[] = []
-  for (const w of [...work].sort((a, b) => a.start - b.start)) {
+  for (const w of work.toSorted((a, b) => a.start - b.start)) {
     let start = Math.max(w.start, now)
     for (const b of taken) {
       if (b.end <= start || b.start >= w.end) continue
@@ -59,7 +59,7 @@ export function planWeek(tasks: PlanTask[], free: Span[], opts: { step?: number;
   const step = (opts.step ?? 15) * MIN
   const minPiece = (opts.minPiece ?? 30) * MIN
   const gaps = free.map((f) => ({ ...f }))
-  const order = [...tasks].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || b.priority - a.priority || b.minutes - a.minutes)
+  const order = tasks.toSorted((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || b.priority - a.priority || b.minutes - a.minutes)
   const blocks: Block[] = []
   const unplaced: Plan['unplaced'] = []
   for (const t of order) {

@@ -296,7 +296,7 @@ const sections = computed<Section[]>(() => {
     newest: (a: Task, b: Task) => b.created_at.localeCompare(a.created_at),
     oldest: (a: Task, b: Task) => a.created_at.localeCompare(b.created_at),
   }[s]
-  return grouped.value.map((x) => ({ ...x, tasks: [...x.tasks].sort(order) }))
+  return grouped.value.map((x) => ({ ...x, tasks: x.tasks.toSorted(order) }))
 })
 
 // smartPreset is what a task added in a smart list gets, so it shows there:

@@ -2,6 +2,7 @@
 // file or a CSV), and a spreadsheet's rows into a database — its columns
 // matched to the properties by name, the others made new properties, a
 // "Name" column (or else the first) the rows' names.
+import { toRaw } from 'vue'
 import { dayOf, foldName, isDate, isErr, isoOf } from './formula'
 import { Book, addr, literal, newTab, parseAddr, type SheetData } from './sheet'
 import { OPTION_COLORS, guessType, importValue, newId, shownValue, type Database, type DBProp, type DBRow, type PropValue, type Props } from './database'
@@ -93,7 +94,7 @@ export const MAX_IMPORT_ROWS = 2000
 // planImport works out what a grid adds to a database. titleNames: the
 // names a "name" column goes by.
 export function planImport(db: Database, grid: Grid, people: Person[], titleNames: string[]): ImportPlan {
-  const next: Database = JSON.parse(JSON.stringify(db))
+  const next: Database = structuredClone(toRaw(db))
   const titles = new Set(titleNames.map(foldName))
   const ti = Math.max(0, grid.headers.findIndex((h) => titles.has(foldName(h.trim()))))
   const added: string[] = []

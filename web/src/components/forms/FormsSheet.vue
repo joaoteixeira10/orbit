@@ -64,7 +64,7 @@ async function make() {
   try {
     const f = await shareApi.createForm(props.pageId, {})
     forms.value = [...forms.value, f]
-    editing.value = JSON.parse(JSON.stringify(f))
+    editing.value = structuredClone(f)
   } catch (e: any) {
     toast.error(e.message)
   }
@@ -75,7 +75,7 @@ async function save(patch: Partial<FormDef> = {}) {
   try {
     const x = await shareApi.updateForm(f.id, { title: f.title, intro: f.intro, thanks: f.thanks, fields: f.fields, open: f.open, public: f.public, ...patch })
     forms.value = forms.value.map((y) => (y.id === x.id ? x : y))
-    editing.value = JSON.parse(JSON.stringify(x))
+    editing.value = structuredClone(x)
     toast.success(t('forms.saved'))
   } catch (e: any) {
     toast.error(e.message)

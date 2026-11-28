@@ -226,11 +226,11 @@ function backToCredentials() {
           <template v-if="showLocal">
             <label>
               {{ t('login.username') }}
-              <input v-model="username" type="text" autocomplete="username webauthn" autocapitalize="none" spellcheck="false" />
+              <input v-model="username" type="text" autocomplete="username webauthn" autocapitalize="none" spellcheck="false" required />
             </label>
             <label>
               {{ t('login.password') }}
-              <input v-model="password" type="password" autocomplete="current-password" />
+              <input v-model="password" type="password" autocomplete="current-password" required />
             </label>
             <button type="submit" :disabled="loading" class="primary">{{ loading ? t('login.signingIn') : t('login.signIn') }}</button>
           </template>

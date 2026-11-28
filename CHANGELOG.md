@@ -6,6 +6,31 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Security
+
+- **An API token can't step up.** `POST /auth/step-up` (and its passkey
+  form) now needs a signed-in session: called with an API token it handed
+  back a session-less access token, outside the token's scopes and its
+  revocation.
+- **golang.org/x/crypto 0.59.0** (from a commit before it), clearing
+  GO-2026-5932 (the unmaintained openpgp package, not used by Orbit) that
+  Harbor's scanner flags.
+
+### Fixed
+
+- **The update check on a build after a release.** A build named by git
+  describe (`0.8.0-3-gabc1234`, also with `-dirty`) counted as a
+  pre-release of 0.8.0 and showed "update available"; it's ahead of it.
+
+### Changed
+
+- **Modern web pass.** The page targets ES2024 and uses its built-ins
+  (`toSorted`, `toReversed`, `findLast`, `Promise.withResolvers`,
+  `structuredClone`); Admin's new-user and reset-password fields are marked
+  as new passwords, so the browser doesn't fill in the admin's own; the
+  sign-in fields are required; the page declares its colour scheme
+  (`<meta name="color-scheme">`, kept in step with the theme).
+
 ## [0.8.0] - 2026-11-22
 
 ### Added

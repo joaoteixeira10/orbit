@@ -207,6 +207,7 @@ export const usePrefsStore = defineStore('prefs', {
     },
     applyTheme() {
       document.documentElement.classList.toggle('dark', this.isDark())
+      document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', this.isDark() ? 'dark' : 'light')
       applyGlass(this.glass)
       applyBackdrop(this.background)
       applyMotion(this.animations)

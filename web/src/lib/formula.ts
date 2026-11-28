@@ -618,7 +618,7 @@ Object.assign(FNS, {
     const n = nums(a)
     if (isErr(n)) return n
     if (!n.length) return err('#NUM!')
-    const s = [...n].sort((x, y) => x - y)
+    const s = n.toSorted((x, y) => x - y)
     const m = s.length >> 1
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
   }) as Fn,

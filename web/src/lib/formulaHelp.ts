@@ -140,6 +140,6 @@ export function at(text: string, caret: number): { word: { from: number; text: s
   // operator, "(" or a separator — not after a sheet's "!" or a number.
   const m = /(^|[=(,;+\-*/^&<>\s])([\p{L}_][\p{L}\p{N}_.]*)$/u.exec(s)
   const word = m && !/^\$?[A-Za-z]{1,3}\$?\d+$/.test(m[2]) ? { from: s.length - m[2].length, text: m[2] } : null
-  const call = [...stack].reverse().find((c) => c.name && helpFor(c.name)) ?? null
+  const call = stack.findLast((c) => c.name && helpFor(c.name)) ?? null
   return { word, call }
 }

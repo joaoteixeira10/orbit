@@ -10,19 +10,18 @@ let resolver: ((ok: boolean) => void) | null = null
 
 function requestStepUp(): Promise<boolean> {
   // If a prompt is already open, chain onto the same resolution.
+  const { promise, resolve } = Promise.withResolvers<boolean>()
   if (stepUpState.open && resolver) {
-    return new Promise<boolean>((res) => {
-      const prev = resolver!
-      resolver = (ok) => {
-        prev(ok)
-        res(ok)
-      }
-    })
+    const prev = resolver
+    resolver = (ok) => {
+      prev(ok)
+      resolve(ok)
+    }
+    return promise
   }
   stepUpState.open = true
-  return new Promise<boolean>((res) => {
-    resolver = res
-  })
+  resolver = resolve
+  return promise
 }
 
 // resolveStepUp is called by the modal when re-auth succeeds or is cancelled.

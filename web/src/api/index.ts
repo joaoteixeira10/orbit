@@ -123,7 +123,7 @@ export interface ProfileInput {
 export const meApi = {
   updateProfile: (body: ProfileInput) => api<User>('/me/profile', { method: 'PUT', body: JSON.stringify(body) }),
   rotateToken: () =>
-    api<{ access_token: string; refresh_token: string; expires_in: number }>('/me/rotate-token', { method: 'POST' }),
+    api<{ access_token: string; expires_in: number }>('/me/rotate-token', { method: 'POST' }),
   otpSetup: () => api<{ secret: string; otpauth_url: string }>('/me/otp/setup', { method: 'POST' }),
   otpVerify: (code: string) =>
     api<{ backup_codes: string[] }>('/me/otp/verify', { method: 'POST', body: JSON.stringify({ code }) }),

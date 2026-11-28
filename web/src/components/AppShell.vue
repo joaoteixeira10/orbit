@@ -5,8 +5,10 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
   Search, House, CalendarDays, Star, Plus, ChevronRight, MoreHorizontal, Settings, ShieldEllipsis, Crown,
   LogOut, Moon, Sun, BookOpen, LifeBuoy, VenetianMask, Menu, Archive, FileText, Trash2, PanelLeft, Bell, BellOff, NotebookPen, Timer, Brush,
-  PanelRight, FolderOpen, ArrowUp, ArrowDown, Sparkles,
+  PanelRight, FolderOpen, ArrowUp, ArrowDown, Sparkles, Copy, RefreshCw,
 } from '@lucide/vue'
+import { getAccessToken, setAccessToken } from '@/lib/api'
+import { meApi } from '@/api'
 import { useSortable } from '@/lib/sortable'
 import SideRail from '@/components/SideRail.vue'
 import { rail, railFocus, setRailOpen } from '@/lib/rail'
@@ -287,6 +289,30 @@ async function logout() {
   userMenu.value = false
   await auth.logout()
   router.push({ name: 'login' })
+}
+// Copy access token / Rotate token (PKI's): this session's short-lived
+// token, to use as a Bearer token in a shell; rotating revokes it and every
+// other session (other devices sign in again) and keeps this tab signed in.
+async function copyToken() {
+  userMenu.value = false
+  const tok = getAccessToken()
+  if (!tok) return
+  try {
+    await navigator.clipboard.writeText(tok)
+    toast.success(t('nav.tokenCopied'))
+  } catch {
+    toast.error(t('nav.copyFailed'))
+  }
+}
+async function rotateToken() {
+  userMenu.value = false
+  try {
+    const r = await meApi.rotateToken()
+    setAccessToken(r.access_token) // the new refresh token arrives as the HttpOnly cookie
+    toast.success(t('nav.tokenRotated'))
+  } catch (e: any) {
+    toast.error(e.message)
+  }
 }
 async function stopImpersonating() {
   try {
@@ -616,6 +642,10 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
       </button>
       <button class="menu-item" data-testid="menu-docs" @click="go('docs')"><LifeBuoy class="h-4 w-4 text-text-2" />{{ t('nav.docs') }}</button>
       <a class="menu-item" href="/api/docs" target="_blank" rel="noopener" @click="userMenu = false"><BookOpen class="h-4 w-4 text-text-2" />{{ t('nav.apiDocs') }}</a>
+      <template v-if="!auth.impersonator">
+        <button class="menu-item" data-testid="menu-copy-token" @click="copyToken"><Copy class="h-4 w-4 text-text-2" />{{ t('nav.copyToken') }}</button>
+        <button class="menu-item" data-testid="menu-rotate-token" :title="t('nav.rotateHint')" @click="rotateToken"><RefreshCw class="h-4 w-4 text-text-2" />{{ t('nav.rotateToken') }}</button>
+      </template>
       <div class="menu-sep" />
       <button class="menu-item" @click="logout"><LogOut class="h-4 w-4 text-text-2" />{{ t('nav.signOut') }}</button>
     </Popover>

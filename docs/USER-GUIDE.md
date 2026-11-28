@@ -2106,9 +2106,14 @@ every workspace and its content, settings and the audit log.
   **directory** in the container (mount a volume there) or an **S3** bucket
   (keys in `BACKUP_S3_ACCESS_KEY` / `BACKUP_S3_SECRET_KEY`). **Run now** tests
   the destination.
-- **Restore**: stop Orbit and run `orbit restore-backup` (see
-  [Configuration](CONFIGURATION.md#commands-in-the-binary)); the old database is
-  kept as a copy.
+- **Restore a backup**: a backup of this same Orbit, from the card — pick the
+  file (it says when and by which version it was made), its passphrase if it
+  has one, **Restore…** and confirm. Everything becomes the backup's;
+  the **audit log stays as it is**, with the restore in it; everyone, you too,
+  signs in again. A backup of **another** Orbit install (another
+  `ORBIT_MASTER_KEY` or database): stop Orbit and run `orbit restore-backup`
+  (see [Configuration](CONFIGURATION.md#commands-in-the-binary)); the old
+  database is kept as a copy.
 - **Files** (attachments, pictures) are in the archive when they're kept in
   the database (the default). Kept in a directory (`UPLOAD_STORE=dir`), each
   automatic backup copies the new ones into `files/` beside its archives;

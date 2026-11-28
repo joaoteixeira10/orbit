@@ -753,6 +753,12 @@
                         "description": "1: only impersonations (start, end, and what was done meanwhile)",
                         "name": "impersonation",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only actions starting with one of these (comma-separated, e.g. auth.,user.)",
+                        "name": "prefix",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -797,6 +803,12 @@
                         "type": "string",
                         "description": "1: only impersonations",
                         "name": "impersonation",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only actions starting with one of these (comma-separated, e.g. auth.,user.)",
+                        "name": "prefix",
                         "in": "query"
                     }
                 ],
@@ -1446,6 +1458,48 @@
                         "description": "OK",
                         "schema": {
                             "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/backup/restore": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "backup"
+                ],
+                "summary": "Restore an encrypted backup into the running server",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "The archive",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Its passphrase (passphrase archives)",
+                        "name": "passphrase",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/backup.Restored"
                         }
                     }
                 }
@@ -19733,6 +19787,23 @@
                 },
                 "where": {
                     "description": "the file or s3:// location",
+                    "type": "string"
+                }
+            }
+        },
+        "backup.Restored": {
+            "type": "object",
+            "properties": {
+                "app_version": {
+                    "description": "by which version",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "when the archive was made",
+                    "type": "string"
+                },
+                "mode": {
+                    "description": "master_key or passphrase",
                     "type": "string"
                 }
             }

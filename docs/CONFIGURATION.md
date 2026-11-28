@@ -322,7 +322,7 @@ purpose. Never reuse them.
 | Variable | Req | Default | Notes |
 |---|---|---|---|
 | `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | for S3 | – | The keys for automatic backups to S3 (Owner → Owner → Backups). Read through `SECRETS_BACKEND` (env, file or vault), never stored on the page. |
-| `BACKUP_PASSPHRASE` / `BACKUP_PASSPHRASE_FILE` | for restore | – | Only for `orbit restore-backup` of a passphrase archive. |
+| `BACKUP_PASSPHRASE` / `BACKUP_PASSPHRASE_FILE` | for restore | – | Only for `orbit restore-backup` of a passphrase archive (Owner → Backups asks for it instead). |
 
 For backups to a directory, mount a volume where the page says (e.g.
 `./backups:/backups`), writable by the image's user (65532).
@@ -333,7 +333,7 @@ For backups to a directory, mount a volume where the page says (e.g.
 |---|---|
 | `orbit` | Starts the server. |
 | `orbit healthcheck` | Calls `http://127.0.0.1:<port of HTTP_ADDR>/api/v1/healthz` (`https://` when `TLS_CERT_FILE` and `TLS_KEY_FILE` are set; the loopback certificate isn't checked) and exits `0` on `200`, else `1`. The image's `HEALTHCHECK` uses it (distroless has no shell or curl). |
-| `orbit restore-backup <archive> [--force]` | Writes the database inside an encrypted backup to `DB_URL`, **with Orbit stopped**, then exits. A master-key archive opens with `ORBIT_MASTER_KEY`; a passphrase archive with `BACKUP_PASSPHRASE` (or `BACKUP_PASSPHRASE_FILE`). An existing database is refused unless `--force`, and is then kept as `<DB_URL>.before-restore-<time>`. With compose: `docker compose stop api`, `docker compose run --rm -v ./backup.json:/restore.json:ro api restore-backup /restore.json --force`, `docker compose start api`. |
+| `orbit restore-backup <archive> [--force]` | Writes the database inside an encrypted backup to `DB_URL`, **with Orbit stopped**, then exits (a backup of this same install can also be restored from Owner → Backups, with Orbit running). A master-key archive opens with `ORBIT_MASTER_KEY`; a passphrase archive with `BACKUP_PASSPHRASE` (or `BACKUP_PASSPHRASE_FILE`). An existing database is refused unless `--force`, and is then kept as `<DB_URL>.before-restore-<time>`. With compose: `docker compose stop api`, `docker compose run --rm -v ./backup.json:/restore.json:ro api restore-backup /restore.json --force`, `docker compose start api`. |
 | `orbit copy-db <sqlite\|postgres> <address> [--force]` | Copies the database Orbit is set up with (`DB_DRIVER`, `DB_URL`) into another — SQLite into PostgreSQL or back — **with Orbit stopped**, then exits; then point `DB_DRIVER` / `DB_URL` at the copy. A target holding an Orbit is refused unless `--force`. See [Database](#database). |
 | `orbit move-files <db\|dir\|s3> [--clean]` | Copies every file's bytes from where they're kept now (as recorded) to another store, **with Orbit stopped**, checking each against its SHA-256, and records the new one; then set `UPLOAD_STORE` to it. `--clean` removes the old copies. See [Uploads](#uploads). |
 

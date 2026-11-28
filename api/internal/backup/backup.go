@@ -17,8 +17,10 @@
 //     read (two-factor to set up again, SSO and notification secrets and
 //     calendar subscriptions to re-enter).
 //
-// A restore writes the database file with Orbit stopped (orbit
-// restore-backup); it never swaps the database of a running instance.
+// A restore either writes the database file with Orbit stopped (orbit
+// restore-backup, any archive), or — Owner → Backups — copies an archive of
+// this same install over the running one's tables (RestoreLive, live.go),
+// keeping the audit log.
 package backup
 
 import (
@@ -68,7 +70,9 @@ func Export(db *gorm.DB, sealer *keystore.Sealer, passphrase, appVersion string,
 	if passphrase != "" && len(passphrase) < MinPassphrase {
 		return nil, fmt.Errorf("backup: the passphrase needs at least %d characters", MinPassphrase)
 	}
+	mu.Lock()
 	raw, err := snapshot(db)
+	mu.Unlock()
 	if err != nil {
 		return nil, err
 	}

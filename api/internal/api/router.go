@@ -135,7 +135,8 @@ func New(d Deps) *gin.Engine {
 		return p == "/api/v1/uploads" || p == "/api/v1/workspaces/import" || p == "/api/v1/assistant/files" ||
 			strings.HasPrefix(p, "/api/v1/drawings/") || strings.HasSuffix(p, "/drawings") ||
 			strings.HasPrefix(p, "/api/v1/sheets/") || strings.HasSuffix(p, "/sheets") ||
-			strings.HasPrefix(p, "/api/v1/diagrams/") || strings.HasSuffix(p, "/diagrams")
+			strings.HasPrefix(p, "/api/v1/diagrams/") || strings.HasSuffix(p, "/diagrams") ||
+			p == "/api/v1/backup/restore"
 	}))
 	r.Use(metricsMiddleware())
 	// A published website's own domain serves only that website.
@@ -237,6 +238,8 @@ func New(d Deps) *gin.Engine {
 			authed.GET("/backup/schedule", h.auth.RequireOwner(), h.getBackupSchedule)
 			authed.PUT("/backup/schedule", h.auth.RequireOwner(), h.requireStepUp(), h.updateBackupSchedule)
 			authed.POST("/backup/run", h.auth.RequireOwner(), h.runBackupNow)
+			// Restore an archive of this install into the running server (NTE's).
+			authed.POST("/backup/restore", h.auth.RequireOwner(), h.requireStepUp(), h.restoreBackup)
 
 			// Step-up re-authentication (password or passkey) for dangerous actions.
 			authed.POST("/auth/step-up", authLimit, h.stepUp)

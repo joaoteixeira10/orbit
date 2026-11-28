@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Archive, Download, Play } from '@lucide/vue'
+import { Archive, ArchiveRestore, Download, Play } from '@lucide/vue'
 import { api, downloadAuthedPost } from '@/lib/api'
 import { useToastStore } from '@/stores/toast'
 import Toggle from '@/components/ui/Toggle.vue'
 import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { NativeSelect } from '@/components/shadcn/native-select'
+import Confirm from '@/components/ui/Confirm.vue'
 
 // Owner → Owner: encrypted backups — download one now (sealed with the master
-// key, or a passphrase to keep it elsewhere), and the automatic one (to a
-// directory or S3). Restoring is a command, with Orbit stopped.
+// key, or a passphrase to keep it elsewhere), the automatic one (to a
+// directory or S3), and a restore of one of this install's into the running
+// server (NTE's; another install's archive: the restore-backup command).
 const { t } = useI18n()
 const toast = useToastStore()
 
@@ -90,6 +92,50 @@ async function download() {
     downloading.value = false
   }
 }
+// Restore: an archive of this install, into the running server.
+const picker = ref<HTMLInputElement | null>(null)
+const file = ref<File | null>(null)
+const rpass = ref('')
+const needsPass = ref(false)
+const made = ref('')
+const restoring = ref(false)
+const asking = ref(false)
+async function picked() {
+  const f = picker.value?.files?.[0] || null
+  file.value = f
+  needsPass.value = false
+  made.value = ''
+  if (!f) return
+  try {
+    // the envelope's head: format, mode, version, date (the ciphertext cut off)
+    const env = JSON.parse((await f.slice(0, 4096).text()).replace(/"ciphertext"[\s\S]*$/, '"x":0}'))
+    if (env.format !== 'orbit-backup') throw new Error('not ours')
+    needsPass.value = env.mode === 'passphrase'
+    made.value = t('bk.made', { when: env.created_at ? fmt(env.created_at) : '?', version: env.app_version || '?' })
+  } catch {
+    toast.error(t('bk.notBackup'))
+    file.value = null
+    if (picker.value) picker.value.value = ''
+  }
+}
+async function restore() {
+  asking.value = false
+  const f = file.value
+  if (!f) return
+  const fd = new FormData()
+  fd.append('file', f, f.name)
+  if (needsPass.value) fd.append('passphrase', rpass.value)
+  restoring.value = true
+  try {
+    await api('/backup/restore', { method: 'POST', body: fd })
+    toast.success(t('bk.restored'))
+    // everyone signs in again (the live event does it too)
+    setTimeout(() => location.reload(), 1500)
+  } catch (e: any) {
+    toast.error(t('bk.restoreFailed'), e.message)
+    restoring.value = false
+  }
+}
 const fmt = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 </script>
 
@@ -152,6 +198,24 @@ const fmt = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medi
         </div>
       </div>
 
+      <!-- Restore -->
+      <form v-if="supported" class="flex flex-col gap-3 border-t border-border pt-5" data-testid="backup-restore" @submit.prevent="asking = true">
+        <div class="flex items-center gap-2"><ArchiveRestore class="h-4 w-4 text-text-2" aria-hidden="true" /><span class="text-[13px] font-semibold">{{ t('bk.restore') }}</span></div>
+        <p class="text-[12px] text-text-3">{{ t('bk.restoreDesc') }}</p>
+        <div>
+          <label class="label" for="bkFile">{{ t('bk.file') }}</label>
+          <input id="bkFile" ref="picker" type="file" accept=".json,application/json" class="input w-full text-[12.5px]" data-testid="backup-restore-file" @change="picked" />
+        </div>
+        <p v-if="made" class="text-[12.5px] text-text-2">{{ made }}</p>
+        <div v-if="needsPass">
+          <label class="label" for="bkRestorePass">{{ t('bk.itsPass') }}</label>
+          <Input id="bkRestorePass" v-model="rpass" type="password" autocomplete="off" maxlength="200" />
+        </div>
+        <div class="flex justify-end">
+          <Button type="submit" variant="destructive" :disabled="restoring || !file || (needsPass && !rpass)">{{ t('bk.restoreBtn') }}</Button>
+        </div>
+      </form>
+
       <div class="border-t border-border pt-4 text-[12px] text-text-3">
         {{ t('bk.restoreHint') }}
         <pre class="mt-1.5 overflow-x-auto whitespace-pre rounded-lg bg-fill-2 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-text">docker compose stop api
@@ -159,5 +223,6 @@ docker compose run --rm -v ./orbit-backup.json:/restore.json:ro api restore-back
 docker compose start api</pre>
       </div>
     </div>
+    <Confirm :open="asking" :title="t('bk.askTitle')" :message="t('bk.askBody', { made })" :confirm-label="t('bk.restore')" danger @confirm="restore" @close="asking = false" />
   </div>
 </template>

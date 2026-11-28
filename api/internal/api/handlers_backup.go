@@ -1,15 +1,20 @@
 package api
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/backup"
+	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/uploads"
 	"github.com/joaoteixeira10/orbit/api/internal/version"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 type backupExportRequest struct {
@@ -131,4 +136,97 @@ func (h *Handlers) runBackupNow(c *gin.Context) {
 		status = http.StatusBadGateway
 	}
 	c.JSON(status, r)
+}
+
+// restoreBackup replaces the running server's data — accounts, workspaces,
+// settings, files kept in the database — with an uploaded archive of this
+// install (multipart: "file", and "passphrase" for a passphrase archive),
+// as NTE's Owner → Backups. The audit log stays, with the restore in it.
+// Everyone signs in again after: the sessions are the archive's, and the
+// access tokens from before stop working.
+//
+//	@Summary	Restore an encrypted backup into the running server
+//	@Tags		backup
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		file		formData	file	true	"The archive"
+//	@Param		passphrase	formData	string	false	"Its passphrase (passphrase archives)"
+//	@Success	200			{object}	backup.Restored
+//	@Router		/backup/restore [post]
+func (h *Handlers) restoreBackup(c *gin.Context) {
+	if !backup.Supported(h.db) {
+		c.JSON(http.StatusConflict, gin.H{"error": backup.ErrNotSQLite.Error()})
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, backup.MaxArchive+(1<<20))
+	mr, err := c.Request.MultipartReader()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "send the archive as a form upload"})
+		return
+	}
+	var archive []byte
+	pass := ""
+	for {
+		part, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the upload was cut short"})
+			return
+		}
+		switch part.FormName() {
+		case "file":
+			if archive, err = io.ReadAll(io.LimitReader(part, backup.MaxArchive+1)); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "the upload was cut short"})
+				return
+			}
+		case "passphrase":
+			b, _ := io.ReadAll(io.LimitReader(part, 1024))
+			pass = string(b)
+		}
+	}
+	if len(archive) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "no archive was sent"})
+		return
+	}
+	if len(archive) > backup.MaxArchive {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "the archive is larger than 1 GB"})
+		return
+	}
+	env, err := backup.Open(archive)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if env.NeedsPassphrase() && pass == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "this archive was made with a passphrase: enter it"})
+		return
+	}
+	r, err := backup.RestoreLive(h.db, archive, pass, h.cfg.MasterKey)
+	if err != nil {
+		h.recordCtx(c, "backup.restore_failed", "backup", env.Mode, gin.H{"ok": false, "error": err.Error(), "created": env.CreatedAt})
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	// Everyone signs in again: the archive's sessions are revoked, and the
+	// access tokens issued before stop working (a newer token version).
+	if err := h.db.Model(&models.RefreshToken{}).Where("revoked = ?", false).Update("revoked", true).Error; err != nil {
+		h.internalError(c, err, "restored, but couldn't sign everyone out")
+		return
+	}
+	if err := h.db.Model(&models.User{}).Where("1 = 1").Update("token_version", gorm.Expr("token_version + 1")).Error; err != nil {
+		h.internalError(c, err, "restored, but couldn't sign everyone out")
+		return
+	}
+	h.recordCtx(c, "backup.restore", "backup", env.Mode, gin.H{"created": env.CreatedAt, "version": env.AppVersion, "mode": env.Mode})
+	if h.log != nil {
+		h.log.Info("backup: restored from the page", zap.String("mode", env.Mode), zap.String("created", env.CreatedAt), zap.String("version", env.AppVersion))
+	}
+	// Every open page: the data changed under it — sign in again.
+	if h.events != nil {
+		h.events.Broadcast(`{"type":"restored"}`)
+	}
+	c.JSON(http.StatusOK, r)
 }

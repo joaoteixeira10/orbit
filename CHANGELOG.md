@@ -6,6 +6,15 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **Restore a backup from the page** (Owner → Backups, as NTE's): a backup
+  of this same Orbit replaces everything in the running server — accounts,
+  settings, every workspace — after a confirmation (and step-up when it's
+  on). The audit log stays as it is, with the restore in it; the search
+  index is built again; everyone signs in again. A backup of another
+  install still goes through `orbit restore-backup` with Orbit stopped.
+
 ### Security
 
 - **An API token can't step up.** `POST /auth/step-up` (and its passkey

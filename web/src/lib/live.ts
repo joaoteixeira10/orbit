@@ -139,3 +139,10 @@ onLiveEvent('privileges', async () => {
   const { useAuthStore } = await import('@/stores/auth')
   await useAuthStore().fetchMe()
 })
+// Built-in handler: a backup was restored — the data changed under every open
+// page, and everyone signs in again.
+onLiveEvent('restored', async () => {
+  const { useAuthStore } = await import('@/stores/auth')
+  useAuthStore().clear()
+  location.reload()
+})

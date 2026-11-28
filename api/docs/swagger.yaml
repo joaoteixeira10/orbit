@@ -4569,6 +4569,18 @@ definitions:
         description: the file or s3:// location
         type: string
     type: object
+  backup.Restored:
+    properties:
+      app_version:
+        description: by which version
+        type: string
+      created_at:
+        description: when the archive was made
+        type: string
+      mode:
+        description: master_key or passphrase
+        type: string
+    type: object
   backup.Schedule:
     properties:
       dest:
@@ -5988,6 +6000,11 @@ paths:
         in: query
         name: impersonation
         type: string
+      - description: Only actions starting with one of these (comma-separated, e.g.
+          auth.,user.)
+        in: query
+        name: prefix
+        type: string
       produces:
       - application/json
       responses:
@@ -6015,6 +6032,11 @@ paths:
       - description: '1: only impersonations'
         in: query
         name: impersonation
+        type: string
+      - description: Only actions starting with one of these (comma-separated, e.g.
+          auth.,user.)
+        in: query
+        name: prefix
         type: string
       produces:
       - text/csv
@@ -6424,6 +6446,32 @@ paths:
       security:
       - BearerAuth: []
       summary: Export an encrypted backup
+      tags:
+      - backup
+  /backup/restore:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: The archive
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: Its passphrase (passphrase archives)
+        in: formData
+        name: passphrase
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backup.Restored'
+      security:
+      - BearerAuth: []
+      summary: Restore an encrypted backup into the running server
       tags:
       - backup
   /backup/run:

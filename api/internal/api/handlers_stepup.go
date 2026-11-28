@@ -47,6 +47,9 @@ type stepUpRequest struct {
 //	@Success	200	{object}	tokenResponse
 //	@Router		/auth/step-up [post]
 func (h *Handlers) stepUp(c *gin.Context) {
+	if !signedInSession(c) {
+		return
+	}
 	var req stepUpRequest
 	if !bindJSON(c, &req) {
 		return
@@ -74,7 +77,7 @@ func (h *Handlers) stepUp(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Router		/auth/step-up/webauthn/begin [post]
 func (h *Handlers) stepUpWebAuthnBegin(c *gin.Context) {
-	if !h.webauthnEnabled(c) {
+	if !signedInSession(c) || !h.webauthnEnabled(c) {
 		return
 	}
 	var user models.User
@@ -99,7 +102,7 @@ func (h *Handlers) stepUpWebAuthnBegin(c *gin.Context) {
 //	@Success	200	{object}	tokenResponse
 //	@Router		/auth/step-up/webauthn/finish [post]
 func (h *Handlers) stepUpWebAuthnFinish(c *gin.Context) {
-	if !h.webauthnEnabled(c) {
+	if !signedInSession(c) || !h.webauthnEnabled(c) {
 		return
 	}
 	asserted, err := h.webauthn.FinishLogin(c.Query("sid"), c.Request)
@@ -118,6 +121,18 @@ func (h *Handlers) stepUpWebAuthnFinish(c *gin.Context) {
 
 // issueStepUp mints and returns the step-up access token for the caller's
 // current session and audits the re-authentication.
+// signedInSession refuses step-up for an API token (or any token without a
+// session): a step-up token is minted for the caller's session, so a token
+// with none would get back a session-less access token that outlives the
+// API token's own scopes and revocation.
+func signedInSession(c *gin.Context) bool {
+	if auth.ViaAPIToken(c) || auth.Sid(c) == "" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "step-up needs a signed-in session, not an API token"})
+		return false
+	}
+	return true
+}
+
 func (h *Handlers) issueStepUp(c *gin.Context, user *models.User) {
 	tok, exp, err := h.auth.IssueStepUpToken(user, auth.Sid(c), time.Now())
 	if err != nil {

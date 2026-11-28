@@ -56,4 +56,20 @@ func TestStepUp(t *testing.T) {
 	if w := authdo(r, "PUT", "/api/v1/security/config", `{"otp_enforced":false}`, owner); w.Code != 403 {
 		t.Errorf("gated route with plain token after step-up: got %d, want 403", w.Code)
 	}
+
+	// An API token never steps up: it has no session, and a step-up would hand
+	// back a session-less access token beyond the API token's scope.
+	var at struct {
+		Token string `json:"token"`
+	}
+	decode(t, authdo(r, "POST", "/api/v1/me/api-tokens", `{"name":"x"}`, tok.AccessToken), &at)
+	if at.Token == "" {
+		t.Fatal("no API token created")
+	}
+	if w := authdo(r, "POST", "/api/v1/auth/step-up", `{"password":"adminpass"}`, at.Token); w.Code != 403 {
+		t.Errorf("step-up with an API token: got %d, body=%s, want 403", w.Code, w.Body.String())
+	}
+	if w := authdo(r, "POST", "/api/v1/auth/step-up/webauthn/begin", "", at.Token); w.Code != 403 {
+		t.Errorf("passkey step-up with an API token: got %d, want 403", w.Code)
+	}
 }

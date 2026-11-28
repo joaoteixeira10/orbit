@@ -366,6 +366,7 @@ const nothing = computed(() => !!data.value && !data.value.overdue.length && !da
 
       <!-- Today's habits -->
       <section v-if="todayHabits.length" class="widget card relative p-5" data-testid="home-habits">
+        <HolidayCorner v-if="dressed" :card="3" />
         <h2 class="widget-title">
           {{ t('modules.habits') }}
           <span class="count">{{ todayHabits.filter(habitDone).length }}/{{ todayHabits.length }}</span>

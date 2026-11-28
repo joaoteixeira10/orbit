@@ -4593,19 +4593,19 @@ test('today’s habits on Today and the workspace Home: a tick marks one done', 
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
   const H = { Authorization: `Bearer ${login.access_token}` }
   const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Habit Garden', kind: 'personal', starter: false, modules: ['home', 'habits'] } })).json()
-  await request.post(`/api/v1/workspaces/${ws.id}/habits`, { headers: H, data: { title: 'Stretch', icon: '🧘' } })
-  await request.post(`/api/v1/workspaces/${ws.id}/habits`, { headers: H, data: { title: 'Run', schedule: 'weekly', target: 3 } })
+  await request.post(`/api/v1/workspaces/${ws.id}/habits`, { headers: H, data: { title: 'Floss', icon: '🧘' } })
+  await request.post(`/api/v1/workspaces/${ws.id}/habits`, { headers: H, data: { title: 'Swim', schedule: 'weekly', target: 3 } })
 
   await signIn(page, NEW_PASSWORD)
   const box = page.getByTestId('home-habits')
-  await expect(box).toContainText('Stretch')
+  await expect(box).toContainText('Floss')
   await expect(box).toContainText('0 of 3 this week')
-  const row = box.locator('.habit-row', { hasText: 'Stretch' })
+  const row = box.locator('.habit-row', { hasText: 'Floss' })
   await row.getByTestId('home-habit-tick').click()
   await expect(row.getByTestId('home-habit-tick')).toHaveAttribute('aria-pressed', 'true')
   // it was saved: the workspace's own Home shows it done too
   await page.goto(`/w/${ws.id}`)
-  await expect(page.getByTestId('home-habits').locator('.habit-row', { hasText: 'Stretch' }).getByTestId('home-habit-tick')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('home-habits').locator('.habit-row', { hasText: 'Floss' }).getByTestId('home-habit-tick')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('sprints on the Board: one made, the board shows it, a new card goes in it, closing sends the unfinished to the backlog', async ({ page, request }) => {
@@ -4626,7 +4626,7 @@ test('sprints on the Board: one made, the board shows it, a new card goes in it,
   const sheet = page.getByTestId('sprint-sheet')
   await expect(sheet).toContainText('Sprint 1')
   await expect(sheet).toContainText('now')
-  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.keyboard.press('Escape')
   // the board shows the sprint: the backlog's card is hidden
   await expect(page.getByTestId('sprint-pick')).toBeVisible()
   await expect(page.locator('.board-card', { hasText: 'Someday idea' })).toBeHidden()

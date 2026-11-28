@@ -209,7 +209,7 @@ func (h *Handlers) updateSecurityAlerts(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update security alerts"})
 		return
 	}
-	h.recordCtx(c, "owner.security_alerts_update", "settings", "security_alerts", nil)
+	h.recordCtx(c, "owner.security_alerts_update", "settings", "security_alerts", gin.H{"changed": changes(req)})
 	c.JSON(http.StatusOK, h.securityAlertsResponse(cfg))
 }
 

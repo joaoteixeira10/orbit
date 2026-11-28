@@ -78,7 +78,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'w/:ws/pages', name: 'ws-pages', component: () => import('@/views/PagesView.vue') },
       { path: 'w/:ws/p/:page', name: 'ws-page', component: () => import('@/views/PageView.vue') },
       { path: 'w/:ws/trash', name: 'ws-trash', component: () => import('@/views/TrashView.vue') },
-      { path: 'audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { privilege: 'audit.read' } },
+      // The audit log is a tab under Admin now; old links land there.
+      { path: 'audit', name: 'audit', redirect: { name: 'admin', query: { tab: 'audit' } } },
       { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
       { path: 'docs/:slug?', name: 'docs', component: () => import('@/views/DocsView.vue') },
       { path: 'admin', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { role: 'admin', area: 'admin' } },

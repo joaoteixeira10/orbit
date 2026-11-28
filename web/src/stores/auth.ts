@@ -68,7 +68,7 @@ export const useAuthStore = defineStore('auth', {
     isAdminArea: (s) =>
       s.isOwner ||
       s.privileges.superuser ||
-      ['users.manage', 'roles.manage'].some((p) => s.privileges.global.includes(p)) ||
+      ['users.manage', 'roles.manage', 'audit.read'].some((p) => s.privileges.global.includes(p)) ||
       ['settings.branding', 'settings.notifications'].some((p) => s.privileges.global.includes(p)),
   },
   actions: {

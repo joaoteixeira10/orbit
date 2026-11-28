@@ -493,7 +493,7 @@ user. Release mode refuses either secret under 32 characters.
 - [ ] A sign-in provider for your organisation only: set its **Allowed email
       domains** (Google especially).
 - [ ] Give `users.manage` and `admin` only to people you would trust as owner.
-- [ ] Run Audit log → Verify now and then.
+- [ ] Run Admin → Audit log → Verify integrity now and then.
 
 ## OWASP Top 10
 

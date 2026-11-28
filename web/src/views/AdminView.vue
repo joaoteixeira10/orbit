@@ -27,7 +27,7 @@ import {
   Users, ShieldCheck, Palette, Bell, Lock, Image as ImageIcon, SlidersHorizontal, Eye, LogIn, LogOut, VenetianMask,
   Crown, LockOpen, TriangleAlert, Terminal, UserX, UserCheck,
   Info, Workflow, CalendarDays, AppWindow,
-  History, UsersRound,
+  History, UsersRound, ClipboardList,
 } from '@lucide/vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import { api as apiCall } from '@/lib/api'
@@ -38,6 +38,7 @@ import LegalCard from '@/components/admin/LegalCard.vue'
 import HolidayThemesCard from '@/components/admin/HolidayThemesCard.vue'
 import SeasonThemesCard from '@/components/admin/SeasonThemesCard.vue'
 import AssistantCard from '@/components/admin/AssistantCard.vue'
+import AdminAudit from '@/components/admin/AdminAudit.vue'
 import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { NativeSelect } from '@/components/shadcn/native-select'
@@ -58,7 +59,7 @@ function ago(iso: string): string {
   return rtf.format(0, 'minute')
 }
 
-type Tab = 'users' | 'groups' | 'roles' | 'tokens' | 'branding' | 'notifications' | 'security' | 'sso' | 'owner'
+type Tab = 'users' | 'groups' | 'roles' | 'tokens' | 'audit' | 'branding' | 'notifications' | 'security' | 'sso' | 'owner'
 
 // This view backs two top-level sections: the admin area (/admin) and the
 // owner-only area (/owner), selected by the route's `area` meta. Each area
@@ -86,6 +87,7 @@ const navGroups = computed(() => {
   if (auth.can(P.usersManage)) mgmt.push({ id: 'groups', label: t('groups.title'), icon: UsersRound })
   if (auth.can(P.rolesManage)) mgmt.push({ id: 'roles', label: t('admin.roles'), icon: ShieldCheck, count: roles.value.length })
   if (auth.can(P.usersManage)) mgmt.push({ id: 'tokens', label: t('admin.apiTokens'), icon: Terminal })
+  if (auth.can(P.auditRead)) mgmt.push({ id: 'audit', label: t('audit.title'), icon: ClipboardList })
   const sys: { id: Tab; label: string; icon: any; count?: number }[] = []
   // Branding/notifications are owner concerns and live under the Owner section.
   // A delegated (non-owner) admin granted the owner-gated privilege still manages
@@ -645,7 +647,10 @@ async function setAutoSso(v: boolean) {
 watch(
   tabs,
   (list) => {
-    if (list.length && !list.includes(tab.value)) switchTab(list[0])
+    // ?tab= opens that tab (the old /audit link lands on the audit one)
+    const asked = route.query.tab as Tab | undefined
+    if (asked && list.includes(asked) && tab.value !== asked) switchTab(asked)
+    else if (list.length && !list.includes(tab.value)) switchTab(list[0])
   },
   { immediate: true },
 )
@@ -1051,6 +1056,10 @@ function switchTab(t: Tab) {
     </section>
 
     <!-- ===== Branding ===== -->
+    <section v-else-if="tab === 'audit'">
+      <AdminAudit />
+    </section>
+
     <section v-else-if="tab === 'branding'" class="grid items-start gap-5 lg:grid-cols-2">
       <!-- LEFT column: Identity -->
       <div class="flex flex-col gap-5">

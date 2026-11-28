@@ -50,7 +50,7 @@ func (h *Handlers) updateFeatures(c *gin.Context) {
 			return
 		}
 	}
-	h.recordCtx(c, "owner.features_update", "settings", "features", req)
+	h.recordCtx(c, "owner.features_update", "settings", "features", gin.H{"changed": changes(req)})
 	c.JSON(http.StatusOK, feature.All(h.db))
 }
 

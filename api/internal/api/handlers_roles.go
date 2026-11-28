@@ -219,7 +219,7 @@ func (h *Handlers) updateRole(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update role"})
 		return
 	}
-	h.recordCtx(c, "role.update", "role", role.ID, nil)
+	h.recordCtx(c, "role.update", "role", role.ID, gin.H{"name": req.Name, "privileges": req.GlobalPrivileges})
 	// Editing a role changes the privileges of everyone who holds it.
 	h.notifyPrivilegeChange(h.usersWithRole(role.ID)...)
 	h.notifyRolesChanged()

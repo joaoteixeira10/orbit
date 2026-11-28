@@ -204,7 +204,7 @@ docker compose -f docker-compose.dev.yml logs --tail=200 api   # dev
   > Keep `ORBIT_MASTER_KEY` with your backups. A database backup without its key
   > loses every sealed secret.
 
-- **"Tampering detected at entry #…"** (Audit log → **Verify integrity**). An
+- **"Tampering detected at entry #…"** (Admin → Audit log → **Verify integrity**). An
   audit entry's content no longer matches its hash, or the chain has a gap.
   Orbit never rewrites the chain: find out who can write the SQLite file
   (`DB_URL`, the `/data` volume), compare with the syslog copy if

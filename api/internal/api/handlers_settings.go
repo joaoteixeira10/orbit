@@ -332,7 +332,7 @@ func (h *Handlers) updateSettings(c *gin.Context) {
 		}
 		h.setSetting(keySeasonsPersonal, v)
 	}
-	h.recordCtx(c, "settings.update", "settings", "branding", nil)
+	h.recordCtx(c, "settings.update", "settings", "branding", gin.H{"changed": changes(req)})
 	h.getBranding(c)
 }
 

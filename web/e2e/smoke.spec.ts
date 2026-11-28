@@ -3721,16 +3721,18 @@ test('impersonating shows the person’s workspaces; the audit log has its start
   await expect(side.getByText(mine.name, { exact: true })).toBeVisible()
   await expect(side.getByText('Ivo Garden', { exact: true })).toBeHidden()
 
+  // The old /audit link lands on Admin's audit tab.
   await page.goto('/audit')
-  await page.getByTestId('audit-imp').click()
-  await expect(page.locator('.act-kind', { hasText: 'user.impersonate_end' })).toBeVisible()
-  await expect(page.locator('.act-kind', { hasText: /^user\.impersonate$/ })).toBeVisible()
+  await expect(page).toHaveURL(/\/admin\?tab=audit/)
+  await page.getByTestId('audit-show').selectOption({ label: 'Impersonations' })
+  await expect(page.locator('td.what', { hasText: 'Stopped impersonating' })).toBeVisible()
+  await expect(page.locator('td.what', { hasText: 'Started impersonating' })).toBeVisible()
   // The workspace was made as Ivo, by the admin: a pill beside Ivo's name says so.
-  const made = page.locator('tr', { has: page.getByTestId('audit-via-admin') }).filter({ has: page.locator('.act-kind', { hasText: 'workspace.create' }) })
+  const made = page.locator('tr', { has: page.getByTestId('audit-via-admin') }).filter({ has: page.locator('td.what', { hasText: 'Made a workspace' }) })
   await expect(made).toHaveCount(1)
   await expect(made).toContainText('ivo')
   await expect(made.getByTestId('audit-via-admin')).toHaveText('via admin')
-  await expect(page.locator('.act-kind', { hasText: 'auth.login' })).toHaveCount(0)
+  await expect(page.locator('td.what', { hasText: /^Signed in$/ })).toHaveCount(0)
 })
 
 test('a forced password change wants a new password, not the same one', async ({ page, request }) => {

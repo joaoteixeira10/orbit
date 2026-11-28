@@ -249,7 +249,20 @@ func (h *Handlers) updateUser(c *gin.Context) {
 	if req.Disabled != nil && *req.Disabled {
 		_ = h.auth.RevokeAllSessions(user.ID)
 	}
-	h.recordCtx(c, "user.update", "user", user.ID, updates)
+	changed := map[string]any{}
+	for k, v := range updates {
+		if k != "token_version" {
+			changed[k] = v
+		}
+	}
+	detail := gin.H{"changed": changed}
+	if req.RoleIDs != nil {
+		detail["role_ids"] = *req.RoleIDs
+		var names []string
+		h.db.Model(&models.Role{}).Where("id IN ?", *req.RoleIDs).Order("name").Pluck("name", &names)
+		changed["roles"] = strings.Join(names, ", ")
+	}
+	h.recordCtx(c, "user.update", "user", user.ID, detail)
 	if req.Disabled != nil && *req.Disabled != user.Disabled {
 		action := "user.enable"
 		if *req.Disabled {

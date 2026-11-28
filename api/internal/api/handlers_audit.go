@@ -47,6 +47,7 @@ func (h *Handlers) verifyAudit(c *gin.Context) {
 //	@Param		q			query	string	false	"Search action, detail, IP or user name"
 //	@Param		actions		query	string	false	"Only these actions (comma-separated)"
 //	@Param		impersonation	query	string	false	"1: only impersonations (start, end, and what was done meanwhile)"
+//	@Param		prefix			query	string	false	"Only actions starting with one of these (comma-separated, e.g. auth.,user.)"
 //	@Success	200		{object}	map[string]interface{}
 //	@Router		/audit [get]
 func (h *Handlers) listAudit(c *gin.Context) {
@@ -187,7 +188,8 @@ func merge(a, b map[string]struct{}) map[string]struct{} {
 
 // auditQuery applies the audit filters: q searches who / what / where (the
 // action, the detail — targets, scope, errors, reasons —, the IP, or the
-// user's name); actions keeps only those actions.
+// user's name); actions keeps only those actions; prefix only actions that
+// start with one of its comma-separated prefixes.
 func (h *Handlers) auditQuery(c *gin.Context) *gorm.DB {
 	q := h.db.Model(&models.AuditLog{})
 	if term := strings.TrimSpace(c.Query("q")); term != "" {
@@ -201,6 +203,16 @@ func (h *Handlers) auditQuery(c *gin.Context) *gorm.DB {
 	// Only impersonations: their starts and ends, and what was done meanwhile.
 	if c.Query("impersonation") == "1" {
 		q = q.Where("impersonator_id IS NOT NULL OR action IN ?", []string{"user.impersonate", "user.impersonate_end"})
+	}
+	// The "Show" filter: one or more action prefixes ("auth.", "user.,role.").
+	if pre := c.Query("prefix"); pre != "" {
+		or := h.db.Where("1 = 0")
+		for _, p := range strings.Split(pre, ",") {
+			if p = strings.ReplaceAll(strings.TrimSpace(p), "%", ""); p != "" {
+				or = or.Or("action LIKE ?", p+"%")
+			}
+		}
+		q = q.Where(or)
 	}
 	return q
 }
@@ -218,6 +230,7 @@ const auditExportMax = 100000
 //	@Param		q		query	string	false	"Search action, detail, IP or user name"
 //	@Param		actions	query	string	false	"Only these actions (comma-separated)"
 //	@Param		impersonation	query	string	false	"1: only impersonations"
+//	@Param		prefix			query	string	false	"Only actions starting with one of these (comma-separated, e.g. auth.,user.)"
 //	@Success	200
 //	@Router		/audit/export [get]
 func (h *Handlers) exportAudit(c *gin.Context) {

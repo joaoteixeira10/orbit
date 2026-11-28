@@ -174,8 +174,7 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   alone. A workspace's modules are in the order its owner gives them
   (`⋯` → **Modules**, drag by the grip).
 - **Archived** workspaces gather at the bottom.
-- Your **name** at the bottom opens Settings, the Audit log, Admin and Owner
-  (if you may), the appearance switch, **Documentation**, the API reference
+- Your **name** at the bottom opens Settings, Admin and Owner (if you may), the appearance switch, **Documentation**, the API reference
   and **Sign out**. The status line below it opens **About** (version,
   updates).
 - **Documentation** (`/docs`) has Orbit's guides in one place — this user
@@ -1910,14 +1909,23 @@ set a daily number of messages (the window says how many are left).
 
 Your name → **Admin** appears when you hold an admin privilege. Tabs:
 **Users** and **API tokens** (need **Manage users**), **Roles** (**Manage
-roles**), and **Branding** / **Notifications** when the owner delegated them.
-**Audit log** (your name → Audit log) needs **View audit log**: every sign-in,
-account, role, workspace and membership change, with **Verify integrity**
-(checks the tamper-evident chain) and **CSV** export. **Impersonations**
-shows only those: each start and end (returned, or its time ran out) and what
-was done in between — every change, under the person's name with a **via
-<admin>** pill, and what it was on by name (`task · Buy milk`, with its
-workspace). Admin screens update live.
+roles**), **Audit log** (**View audit log**), and **Branding** /
+**Notifications** when the owner delegated them. Admin screens update live.
+
+**Audit log**: every sign-in (failed ones too), account, role, workspace and
+membership change, and every change of the owner's settings — one row each:
+**When** (in your time zone and clock), **What** (in plain words: "Signed in",
+"Changed the security policy"), **Who** (the name, with how and from where
+under it), **Details** (what it was done to, and for a settings change which
+fields became what — never a secret), **Result** (OK, or Failed with the error
+and reason; failed rows are tinted). Above it: a **search** (who, what,
+where), **Show** (Everything, Sign-ins and security, Failed sign-ins,
+Accounts, roles and groups, Impersonations, Workspaces and pages, Git, Google
+and the assistant, Owner, settings and backups), **Verify integrity** (checks
+the tamper-evident chain) and **Download CSV** (what is shown). Show →
+**Impersonations** lists each start and end (returned, or its time ran out)
+and what was done in between — under the person's name with a **via
+<admin>** pill.
 
 > Admins manage **accounts**, not content: they can't open other people's
 > workspaces.

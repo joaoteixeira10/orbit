@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
   Search, House, CalendarDays, Star, Plus, ChevronRight, MoreHorizontal, Settings, ShieldEllipsis, Crown,
-  ClipboardList, LogOut, Moon, Sun, BookOpen, LifeBuoy, VenetianMask, Menu, Archive, FileText, Trash2, PanelLeft, Bell, BellOff, NotebookPen, Timer, Brush,
+  LogOut, Moon, Sun, BookOpen, LifeBuoy, VenetianMask, Menu, Archive, FileText, Trash2, PanelLeft, Bell, BellOff, NotebookPen, Timer, Brush,
   PanelRight, FolderOpen, ArrowUp, ArrowDown, Sparkles,
 } from '@lucide/vue'
 import { useSortable } from '@/lib/sortable'
@@ -35,7 +35,6 @@ import { useAssistantStore } from '@/stores/assistant'
 import QuickNoteSheet from '@/components/notes/QuickNoteSheet.vue'
 import { pagesApi, workspacesApi, type Workspace } from '@/api/planner'
 import { ICONS, MODULE_ROUTES } from '@/lib/icons'
-import { P } from '@/lib/privileges'
 import ServerStatus from '@/components/ServerStatus.vue'
 import WsIcon from '@/components/ui/WsIcon.vue'
 import Avatar from '@/components/ui/Avatar.vue'
@@ -609,7 +608,6 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
     <Popover v-if="userMenu" :anchor="userAnchor" placement="top-start" :width="248" @close="userMenu = false">
       <button class="menu-item" @click="go('settings')"><Settings class="h-4 w-4 text-text-2" />{{ t('nav.settings') }}</button>
-      <button v-if="auth.can(P.auditRead)" class="menu-item" @click="go('audit')"><ClipboardList class="h-4 w-4 text-text-2" />{{ t('nav.audit') }}</button>
       <button v-if="auth.isAdminArea" class="menu-item" @click="go('admin')"><ShieldEllipsis class="h-4 w-4 text-text-2" />{{ t('nav.admin') }}</button>
       <button v-if="auth.isOwner" class="menu-item" @click="go('owner')"><Crown class="h-4 w-4 text-text-2" />{{ t('nav.owner') }}</button>
       <div class="menu-sep" />

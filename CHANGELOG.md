@@ -24,6 +24,14 @@ merge, not at release time.
 
 ### Changed
 
+- **The audit log is a tab under Admin**, laid out as every project's
+  (NTE's first): When in each person's clock, What in plain words, Who with
+  how and from where, Details with what it was done to — and, for a
+  settings change, which fields became what (never a secret) — and Result.
+  A **Show** filter (sign-ins, failed sign-ins, accounts, impersonations,
+  workspaces, apps, owner settings) sits beside the search, and the CSV
+  downloads what is shown. `GET /audit` and `/audit/export` take `prefix=`.
+  The old `/audit` link opens the tab.
 - **Modern web pass.** The page targets ES2024 and uses its built-ins
   (`toSorted`, `toReversed`, `findLast`, `Promise.withResolvers`,
   `structuredClone`); Admin's new-user and reset-password fields are marked

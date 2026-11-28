@@ -123,7 +123,7 @@ func (h *Handlers) updateSecurityConfig(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save policy"})
 		return
 	}
-	h.recordCtx(c, "security.config_update", "settings", "security", nil)
+	h.recordCtx(c, "security.config_update", "settings", "security", gin.H{"changed": changes(req)})
 	h.securityAlert(c, "config_change", "Security policy changed")
 	c.JSON(http.StatusOK, h.securityConfig())
 }

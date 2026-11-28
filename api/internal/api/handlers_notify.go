@@ -39,12 +39,13 @@ func (h *Handlers) updateNotifConfig(c *gin.Context) {
 		return
 	}
 	// Preserve any secret the UI left redacted (unchanged).
-	cfg := notify.Merge(h.notify.Load(), incoming)
+	before := h.notify.Load()
+	cfg := notify.Merge(before, incoming)
 	if err := h.notify.Save(cfg); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save config"})
 		return
 	}
-	h.recordCtx(c, "notifications.config_update", "settings", "notifications", nil)
+	h.recordCtx(c, "notifications.config_update", "settings", "notifications", gin.H{"changed": changedSections(before, cfg)})
 	c.JSON(http.StatusOK, notify.Redact(h.notify.Load()))
 }
 

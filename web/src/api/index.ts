@@ -99,8 +99,11 @@ export const guidesApi = {
 
 // ---- Audit + settings ----
 export const auditApi = {
-  list: (page = 1, perPage = 50, q = '', impersonation = false) =>
-    api<Paged<AuditEntry>>(`/audit?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}${impersonation ? '&impersonation=1' : ''}`),
+  // prefix: only actions starting with one of these (comma-separated).
+  list: (page = 1, perPage = 50, q = '', impersonation = false, prefix = '') =>
+    api<Paged<AuditEntry>>(
+      `/audit?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}${impersonation ? '&impersonation=1' : ''}${prefix ? `&prefix=${encodeURIComponent(prefix)}` : ''}`,
+    ),
   verify: () => api<{ ok: boolean; checked: number; broken_at?: string; reason?: string }>('/audit/verify'),
 }
 export const settingsApi = {

@@ -4608,6 +4608,46 @@ test('today’s habits on Today and the workspace Home: a tick marks one done', 
   await expect(page.getByTestId('home-habits').locator('.habit-row', { hasText: 'Stretch' }).getByTestId('home-habit-tick')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('sprints on the Board: one made, the board shows it, a new card goes in it, closing sends the unfinished to the backlog', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Scrum Team', kind: 'work', modules: ['home', 'tasks', 'board'], starter: false } })).json()
+  const list = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Product' } })).json()
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Someday idea', list_id: list.id } })
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.goto(`/w/${ws.id}/board/${list.id}`)
+  await expect(page.locator('.board-card', { hasText: 'Someday idea' })).toBeVisible()
+  // the first sprint, running now
+  await page.getByTestId('sprint-manage').click()
+  await page.getByTestId('sprint-new').click()
+  await page.getByTestId('sprint-save').click()
+  const sheet = page.getByTestId('sprint-sheet')
+  await expect(sheet).toContainText('Sprint 1')
+  await expect(sheet).toContainText('now')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  // the board shows the sprint: the backlog's card is hidden
+  await expect(page.getByTestId('sprint-pick')).toBeVisible()
+  await expect(page.locator('.board-card', { hasText: 'Someday idea' })).toBeHidden()
+  // a card added now goes in the sprint
+  await page.getByRole('button', { name: 'Add a card' }).first().click()
+  await page.getByLabel('Add a card').first().fill('Sprint work')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.board-card', { hasText: 'Sprint work' })).toBeVisible()
+  const sprints = await (await request.get(`/api/v1/lists/${list.id}/sprints`, { headers: H })).json()
+  await expect.poll(async () => ((await (await request.get(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H })).json()) as { title: string; sprint_id?: string }[]).find((x) => x.title === 'Sprint work')?.sprint_id).toBe(sprints[0].id)
+  // the backlog shows the other card
+  await page.getByTestId('sprint-pick').selectOption({ label: 'Backlog' })
+  await expect(page.locator('.board-card', { hasText: 'Someday idea' })).toBeVisible()
+  await expect(page.locator('.board-card', { hasText: 'Sprint work' })).toBeHidden()
+  // close the sprint: its unfinished card goes to the backlog
+  await page.getByTestId('sprint-pick').selectOption({ label: 'Sprints…' })
+  await page.getByTestId('sprint-sheet').getByRole('button', { name: /Sprint 1/ }).click()
+  await page.getByTestId('sprint-close').click()
+  await expect(page.locator('.board-card', { hasText: 'Sprint work' })).toBeVisible()
+})
+
 // Keep this the last test: a restore rewinds the instance to the backup.
 test('a backup of this Orbit restored from Owner → Backups: what came after is gone, everyone signs in again', async ({ page, request }) => {
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()

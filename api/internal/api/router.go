@@ -548,6 +548,13 @@ func New(d Deps) *gin.Engine {
 			authed.PUT("/workspaces/:ws/lists/order", h.orderLists)
 			authed.PUT("/lists/:id", h.updateList)
 			authed.DELETE("/lists/:id", h.deleteList)
+			// Sprints: a list's time boxes.
+			authed.GET("/lists/:id/sprints", h.listSprints)
+			authed.POST("/lists/:id/sprints", h.createSprint)
+			authed.PUT("/sprints/:id", h.updateSprint)
+			authed.DELETE("/sprints/:id", h.deleteSprint)
+			authed.POST("/sprints/:id/close", h.closeSprint)
+			authed.GET("/sprints/:id/burndown", h.sprintBurndown)
 			authed.GET("/workspaces/:ws/tasks", h.listTasks)
 			authed.POST("/workspaces/:ws/tasks", h.createTask)
 			authed.PUT("/tasks/:id", h.updateTask)

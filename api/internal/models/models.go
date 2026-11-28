@@ -465,6 +465,7 @@ func AllModels() []any {
 		&HabitCheck{},
 		&FocusSession{},
 		&Goal{},
+		&Sprint{},
 		&SmartList{},
 		&Sheet{},
 		&Diagram{},

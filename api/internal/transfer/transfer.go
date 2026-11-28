@@ -94,6 +94,7 @@ type Archive struct {
 	Files          []models.Upload       `json:"files"`
 	Drawings       []models.Drawing      `json:"drawings,omitempty"` // whiteboards and notes' drawings
 	WorkspaceGoals []models.Goal         `json:"workspace_goals,omitempty"`
+	Sprints        []models.Sprint       `json:"sprints,omitempty"`
 	Sheets         []xSheet              `json:"sheets,omitempty"`
 	Diagrams       []xDiagram            `json:"diagrams,omitempty"`
 	Folders        []models.Folder       `json:"folders,omitempty"`
@@ -234,6 +235,7 @@ func Export(db *gorm.DB, wsID, uid, app string, w io.Writer, now time.Time, hide
 	}
 	db.Where("workspace_id = ?", wsID).Order("created_at").Find(&a.Drawings)
 	db.Where("workspace_id = ?", wsID).Order("rank").Find(&a.WorkspaceGoals)
+	db.Where("workspace_id = ?", wsID).Order("start, created_at").Find(&a.Sprints)
 	var sheets []models.Sheet
 	db.Where("workspace_id = ?", wsID).Order("rank").Find(&sheets)
 	for _, sh := range sheets {
@@ -440,6 +442,9 @@ func Import(db *gorm.DB, a *Archive, z *zip.Reader, o Options) (models.Workspace
 	for _, x := range a.WorkspaceGoals {
 		fresh(x.ID)
 	}
+	for _, x := range a.Sprints {
+		fresh(x.ID)
+	}
 	for _, x := range a.Sheets {
 		fresh(x.ID)
 	}
@@ -565,6 +570,16 @@ func Import(db *gorm.DB, a *Archive, z *zip.Reader, o Options) (models.Workspace
 				return err
 			}
 		}
+		for _, x := range a.Sprints {
+			sp := x
+			if sp.ListID = ref(x.ListID); sp.ListID == "" {
+				continue
+			}
+			sp.ID, sp.WorkspaceID = ref(x.ID), ws.ID
+			if err := tx.Create(&sp).Error; err != nil {
+				return err
+			}
+		}
 		for _, x := range a.Sheets {
 			sh := x.Sheet
 			sh.ID, sh.WorkspaceID, sh.Text, sh.Version, sh.FolderID = ref(x.ID), ws.ID, x.Text, 1, ref(x.FolderID)
@@ -662,6 +677,7 @@ func Import(db *gorm.DB, a *Archive, z *zip.Reader, o Options) (models.Workspace
 			t.Assignees = encode(as)
 			t.GitDirty, t.GitDirtyBy = false, ""
 			t.GoalID = ref(x.GoalID)
+			t.SprintID = ref(x.SprintID)
 			var waits []string
 			for _, old := range x.WaitsOn {
 				if id := ref(old); id != "" {

@@ -27,6 +27,7 @@ const props = defineProps<{
   color: string // the list's colour
   members: Record<string, Member>
   readonly: boolean
+  sprintId?: string // a card added here goes in this sprint
 }>()
 const emit = defineEmits<{
   open: [id: string]
@@ -141,7 +142,7 @@ async function addCard() {
   if (!title || busy.value) return
   busy.value = true
   try {
-    await tasks.create(props.ws, { title, list_id: props.listId, column_id: props.column.id })
+    await tasks.create(props.ws, { title, list_id: props.listId, column_id: props.column.id, ...(props.sprintId ? { sprint_id: props.sprintId } : {}) })
     draft.value = ''
     await nextTick()
     scroller.value?.scrollTo({ top: scroller.value.scrollHeight, behavior: 'smooth' })

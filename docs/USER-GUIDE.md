@@ -174,8 +174,11 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   alone. A workspace's modules are in the order its owner gives them
   (`⋯` → **Modules**, drag by the grip).
 - **Archived** workspaces gather at the bottom.
-- Your **name** at the bottom opens Settings, Admin and Owner (if you may), the appearance switch, **Documentation**, the API reference
-  and **Sign out**. The status line below it opens **About** (version,
+- Your **name** at the bottom opens Settings, Admin and Owner (if you may), the appearance switch, **Documentation**, the API reference,
+  **Copy access token** (this session's token, 15 minutes, to use as a
+  Bearer token in a shell), **Rotate token** (a new one for this tab; the
+  old one, any copy of it and your other devices are signed out) and
+  **Sign out**. The status line below it opens **About** (version,
   updates).
 - **Documentation** (`/docs`) has Orbit's guides in one place — this user
   guide, configuration, reverse proxies, SSO with Authentik or Entra,
@@ -281,7 +284,10 @@ workspace:
 - **Jot something down…** — a quick note to your own [Quick Notes](#quick-notes-your-own);
 - **Pinned Notes** — your pinned notes (click one to open it), and **Quick
   Notes**, the latest of your own;
-- **Recent Pages** — the last pages edited.
+- **Recent Pages** — the last pages edited;
+- **Habits** — your [habits](#18-habits) that count today, each with a
+  round tick in its colour (a weekly one says how many times this week);
+  shown when you have some in a workspace with Habits on.
 
 Tasks show only when they're assigned to you or to nobody. A workspace's own
 **Overview** (click its name) shows the same for that workspace, plus a card
@@ -1107,6 +1113,28 @@ adds one.
 
 A list needs at least one open and one done column. The Board and Tasks show
 the same tasks: completing a task in one moves it in the other.
+
+### Sprints
+
+A **sprint** is a time box of a list — a week or two — with the tasks you
+mean to finish in it; the others wait in the list's **backlog**.
+
+- **Sprints** (by **Filter**, on the Board and on a list in Tasks) makes the
+  first one: a name, its first and last day, a goal. After that the same
+  place is a menu: **All tasks**, **Backlog**, each open sprint (the one
+  running today marked *now*), and **Sprints…**. A list with a sprint
+  running today opens on it; the choice is remembered in this browser.
+- A card or task added while a sprint is shown goes in it; a task's
+  **Sprint** (in its details) moves it to another or to the backlog.
+- **Sprints…** lists them with their days, goal and progress (*3 of 8
+  done*). Open one for its **burndown** — how many of its tasks were still
+  open at the end of each day, against the straight line to zero — and to
+  **Close sprint**: its unfinished tasks go to another open sprint or the
+  backlog. **Delete** sends its tasks to the backlog.
+- On a [git-linked list](#git-issues-as-tasks) a sprint can stand for a
+  **milestone**: the issues with that milestone are its tasks, and a task
+  put in it gets the milestone (closing it into another milestone sprint
+  moves the issues to that milestone).
 
 ## 9. Timeline
 

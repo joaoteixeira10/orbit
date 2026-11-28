@@ -291,6 +291,8 @@ type Task struct {
 	FocusMinutes int `gorm:"not null;default:0" json:"focus_minutes,omitempty"`
 	// GoalID: the goal it counts towards ("" none).
 	GoalID string `gorm:"size:36;index" json:"goal_id,omitempty"`
+	// SprintID: the sprint of its list it's in ("" the backlog).
+	SprintID string `gorm:"size:36;index" json:"sprint_id,omitempty"`
 	// WaitsOn: tasks of the workspace it starts after (finish-to-start), a
 	// JSON list of ids. See WaitsOnList / SetWaitsOn.
 	WaitsOn string `gorm:"type:text" json:"-"`
@@ -439,6 +441,25 @@ type JournalEntry struct {
 }
 
 // ---- Goals ------------------------------------------------------------------
+
+// Sprint is a time box of a task list: a name, a goal, its first and last
+// day (floating dates), and the tasks in it (Task.SprintID). Closing one
+// (ClosedAt) moves its unfinished tasks to another sprint or the backlog.
+// On a git-linked list it can stand for a milestone (GitMilestoneID): the
+// issues with that milestone are its tasks, and putting a task in it sets
+// the milestone.
+type Sprint struct {
+	Base
+	WorkspaceID    string     `gorm:"size:36;not null;index" json:"workspace_id"`
+	ListID         string     `gorm:"size:36;not null;index" json:"list_id"`
+	Name           string     `gorm:"size:100;not null" json:"name"`
+	Goal           string     `gorm:"size:500" json:"goal"`
+	Start          string     `gorm:"size:10;not null" json:"start"` // YYYY-MM-DD
+	End            string     `gorm:"size:10;not null" json:"end"`   // YYYY-MM-DD, on or after Start
+	ClosedAt       *time.Time `json:"closed_at,omitempty"`
+	GitMilestoneID int64      `gorm:"not null;default:0" json:"git_milestone_id,omitempty"`
+	GitMilestone   string     `gorm:"size:255" json:"git_milestone,omitempty"`
+}
 
 // Goal is something a workspace works towards by a date (Due, floating):
 // its progress is the share of its tasks (Task.GoalID) that are done, or —

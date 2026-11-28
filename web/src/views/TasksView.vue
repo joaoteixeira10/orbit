@@ -23,6 +23,9 @@ import { tasksApi, type Member, type Task, type TaskList, type TaskInput } from 
 import { useTaskFilter, useTaskFilterStore, dueBucket, dueEdges, emptyFilter, matchContext, matchTask, DUE_BUCKETS, type DueBucket, type TaskFilter as Filter } from '@/lib/taskFilter'
 import type { SmartList } from '@/api/planner'
 import { Button } from '@/components/shadcn/button'
+import SprintPicker from '@/components/tasks/SprintPicker.vue'
+import SprintSheet from '@/components/tasks/SprintSheet.vue'
+import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
 
 // Tasks, Reminders-style: smart lists (Today, Scheduled, All, Completed, and
 // saved filters) and the workspace's own lists on the left; the chosen one on the right, its open
@@ -181,7 +184,10 @@ watch(
 )
 const ctxAll = computed(() => matchContext(me.value, lists.value))
 const smartCount = (l: SmartList) => open.value.filter((x) => matchTask(x, { ...emptyFilter(), ...l.filter }, ctxAll.value)).length
-const visible = (x: Task) => !x.parent_id && (!x.done || showDone.value || justDone.value.has(x.id)) && matches(x)
+// A list shows the sprint picked (all tasks, its backlog, or a sprint).
+const listPick = computed(() => (list.value ? sprintPick(list.value.id) : ''))
+const sprintSheet = ref(false)
+const visible = (x: Task) => !x.parent_id && (!x.done || showDone.value || justDone.value.has(x.id)) && matches(x) && (!list.value || inPick(listPick.value, x.sprint_id))
 
 // Grouping of a list (and of All): its natural one (status columns, or
 // lists) or by due date, priority or person. Remembered per browser.
@@ -417,6 +423,8 @@ async function commitAdd(s: Section) {
       // What was typed wins over the group's preset (tags add up).
       ...(q.due ? { due: q.due } : {}), ...(q.priority ? { priority: q.priority } : {}),
       ...(q.tags.length && s.preset?.tags ? { tags: [...new Set([...q.tags, ...s.preset.tags])] } : q.tags.length ? { tags: q.tags } : {}),
+      // a list showing a sprint: the task goes in it
+      ...(list.value && target?.id === list.value.id && sprintForNew(listPick.value) ? { sprint_id: sprintForNew(listPick.value) } : {}),
     })
   } catch (e: any) {
     if (!draft.value) draft.value = text
@@ -534,6 +542,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
           <Button variant="secondary" size="sm" v-if="canGroup" ref="groupAnchor" class="shrink-0" data-testid="tasks-view-menu" :aria-expanded="groupOpen" @click="groupOpen = !groupOpen">
             <Rows3 class="h-3.5 w-3.5" /><span class="hidden sm:inline">{{ t('tasks.groupBy') }}:</span> {{ groupLabel(grouping) }}<template v-if="sorting !== 'manual'"> · {{ t(`tasks.sortShort.${sorting}`) }}</template>
           </Button>
+          <SprintPicker v-if="list" :list-id="list.id" :editable="editable" @manage="sprintSheet = true" />
           <TaskFilter v-if="!saved || saved.can_edit" :ws="ws" :fkey="filterKey" :show-lists="!list" :can-save="!saved && canSmart" @save="newSmart" />
         </template>
         <Button variant="ghost" size="icon" v-if="sel !== 'completed'" class="text-text-2" :title="showDone ? t('tasks.hideDone') : t('tasks.showDone')" @click="showDone = !showDone">
@@ -644,6 +653,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
 
     <TaskDetailSheet :open="!!openTask" :ws="ws" :task-id="openTask" @close="closeTask" />
     <ListSheet :open="listSheet.open" :ws="ws" :list-id="listSheet.id" @close="listSheet.open = false" @saved="onListSaved" />
+    <SprintSheet v-if="list" :open="sprintSheet" :ws="ws" :list-id="list.id" :editable="editable" :git="!!list.git" @close="sprintSheet = false" />
     <SmartListSheet :open="smartSheet.open" :ws="ws" :id="smartSheet.id || undefined" :filter="smartSheet.filter" @close="smartSheet.open = false" @saved="onSmartSaved" @deleted="onSmartDeleted" />
   </div>
 </template>

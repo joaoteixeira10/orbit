@@ -4748,6 +4748,85 @@
                 }
             }
         },
+        "/lists/{id}/sprints": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "summary": "Sprints of a task list",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "List id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.sprintResponse"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "summary": "Create a sprint",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "List id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Sprint",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.sprintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/api.sprintResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/me/api-tokens": {
             "get": {
                 "security": [
@@ -9034,6 +9113,161 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/sprints/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "summary": "Update a sprint",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Sprint id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to change",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.sprintRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.sprintResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "summary": "Delete a sprint",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Sprint id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/sprints/{id}/burndown": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "summary": "A sprint's burndown",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Sprint id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Local date (YYYY-MM-DD): the last day shown",
+                        "name": "today",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/sprints/{id}/close": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "summary": "Close a sprint",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Sprint id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Where the unfinished tasks go",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/api.sprintCloseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
                     }
                 }
             }
@@ -16377,6 +16611,13 @@
                         "$ref": "#/definitions/api.taskResponse"
                     }
                 },
+                "habits": {
+                    "description": "Habits: the caller's own (not archived), in the workspaces shown that\nhave the Habits module on, with their recent checks — the page shows\nthose that count today, with a tick.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.habitResponse"
+                    }
+                },
                 "mine": {
                     "description": "Mine is the caller's latest personal notes, not pinned (Today only).",
                     "type": "array",
@@ -18513,6 +18754,95 @@
                 }
             }
         },
+        "api.sprintCloseRequest": {
+            "type": "object",
+            "properties": {
+                "move_to": {
+                    "description": "MoveTo: an open sprint of the same list for the unfinished tasks; \"\"\nthe backlog.",
+                    "type": "string"
+                }
+            }
+        },
+        "api.sprintRequest": {
+            "type": "object",
+            "properties": {
+                "end": {
+                    "description": "YYYY-MM-DD, on or after start",
+                    "type": "string"
+                },
+                "git_milestone": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "git_milestone_id": {
+                    "description": "A linked list: the milestone it stands for (a ref from\nGET /lists/{id}/git/milestones; 0 = none) and its title.",
+                    "type": "integer"
+                },
+                "goal": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "start": {
+                    "description": "YYYY-MM-DD",
+                    "type": "string"
+                }
+            }
+        },
+        "api.sprintResponse": {
+            "type": "object",
+            "properties": {
+                "closed_at": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "done": {
+                    "description": "of which done",
+                    "type": "integer"
+                },
+                "end": {
+                    "description": "YYYY-MM-DD, on or after Start",
+                    "type": "string"
+                },
+                "git_milestone": {
+                    "type": "string"
+                },
+                "git_milestone_id": {
+                    "type": "integer"
+                },
+                "goal": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "list_id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "start": {
+                    "description": "YYYY-MM-DD",
+                    "type": "string"
+                },
+                "tasks": {
+                    "description": "top-level tasks in it",
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "workspace_id": {
+                    "type": "string"
+                }
+            }
+        },
         "api.ssoButton": {
             "type": "object",
             "properties": {
@@ -18636,6 +18966,10 @@
                 },
                 "repeat": {
                     "description": "RRULE, \"\" clears",
+                    "type": "string"
+                },
+                "sprint_id": {
+                    "description": "SprintID: a sprint of the task's list (\"\" the backlog). A closed one\nis refused.",
                     "type": "string"
                 },
                 "start": {
@@ -18772,6 +19106,10 @@
                     "type": "number"
                 },
                 "repeat": {
+                    "type": "string"
+                },
+                "sprint_id": {
+                    "description": "SprintID: the sprint of its list it's in (\"\" the backlog).",
                     "type": "string"
                 },
                 "start": {

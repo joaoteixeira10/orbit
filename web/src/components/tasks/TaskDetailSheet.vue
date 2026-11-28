@@ -31,6 +31,7 @@ import { toggleTask } from '@/lib/markdown'
 import CodeArea from '@/components/editor/CodeArea.vue'
 import { todayStr, dateStr, addDays, parseDate, fmtDate, isOverdue, REPEAT_RULES, repeatLabel, repeatPreset, type RepeatPreset } from '@/lib/dates'
 import { NativeSelect } from '@/components/shadcn/native-select'
+import { loadSprints, sprintsOf } from '@/lib/sprints'
 
 // Everything about one task: its title and notes, how its date stands (with
 // Today / Tomorrow / Next week), then Schedule (dates, time, repeat),
@@ -406,6 +407,16 @@ function setEstimate(clear = false) {
 // Repeat and goal in shadcn's Select (which takes no empty value).
 const repeatSel = computed(() => repeat.value || 'never')
 const goalSel = computed(() => task.value?.goal_id || 'none')
+// Sprint: one of its list's open sprints (or the closed one it was left in).
+watch(
+  () => task.value?.list_id,
+  (id) => {
+    if (id) void loadSprints(id)
+  },
+  { immediate: true },
+)
+const sprintList = computed(() => (task.value ? sprintsOf(task.value.list_id).filter((s) => !s.closed_at || s.id === task.value?.sprint_id) : []))
+const sprintSel = computed(() => task.value?.sprint_id || 'none')
 
 // Start focus: a session on it at once (the length picked last), shown on
 // the focus timer.
@@ -633,6 +644,20 @@ async function startFocus() {
                   <SelectContent>
                     <SelectItem value="none">{{ t('goals.noGoal') }}</SelectItem>
                     <SelectItem v-for="g in goalList" :key="g.id" :value="g.id">{{ g.icon ? `${g.icon} ` : '' }}{{ g.title }}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </template>
+            <template v-if="!task.parent_id && sprintList.length">
+              <Separator />
+              <div class="row" data-testid="task-sprint">
+                <Timer class="ico text-[#5856d6]" />
+                <span class="flex-1">{{ t('sprints.field') }}</span>
+                <Select :model-value="sprintSel" :disabled="!editable" @update:model-value="(v) => save({ sprint_id: v === 'none' ? '' : String(v) })">
+                  <SelectTrigger size="sm" class="w-40" :aria-label="t('sprints.field')"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{{ t('sprints.backlog') }}</SelectItem>
+                    <SelectItem v-for="s in sprintList" :key="s.id" :value="s.id" :disabled="!!s.closed_at">{{ s.name }}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

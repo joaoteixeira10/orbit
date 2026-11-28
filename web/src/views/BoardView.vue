@@ -17,6 +17,9 @@ import { tasksApi, type Column, type Member, type Task, type TaskList } from '@/
 import type { SortMove } from '@/lib/sortable'
 import { useTaskFilter } from '@/lib/taskFilter'
 import { Button } from '@/components/shadcn/button'
+import SprintPicker from '@/components/tasks/SprintPicker.vue'
+import SprintSheet from '@/components/tasks/SprintSheet.vue'
+import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
 
 // The Board: one list's tasks as kanban columns (its statuses). The lists
 // are a segmented strip at the top; the active one is in the URL. Cards are
@@ -82,6 +85,10 @@ function switchTo(id: string) {
 // cards that don't match.
 const me = computed(() => auth.user?.id ?? '')
 const { matches } = useTaskFilter(ws, lists, me)
+// The sprint shown (all tasks, the backlog, or one), and its sheet.
+const pick = computed(() => (list.value ? sprintPick(list.value.id) : ''))
+const newSprint = computed(() => sprintForNew(pick.value))
+const sprintSheet = ref(false)
 
 // The cards of each column: top-level tasks by rank. A task whose column
 // is gone (mid-update) shows in the first one.
@@ -91,7 +98,7 @@ const byColumn = computed<Record<string, Task[]>>(() => {
   const out: Record<string, Task[]> = Object.fromEntries(l.columns.map((c) => [c.id, [] as Task[]]))
   const first = l.columns[0]?.id
   for (const tk of tasks.tasksOf(ws.value)) {
-    if (tk.list_id !== l.id || tk.parent_id !== null || !matches(tk)) continue
+    if (tk.list_id !== l.id || tk.parent_id !== null || !matches(tk) || !inPick(pick.value, tk.sprint_id)) continue
     const col = out[tk.column_id] ? tk.column_id : first
     if (col) out[col].push(tk)
   }
@@ -350,6 +357,7 @@ watch(
                 <option value="priority">{{ t('board.lanes.priority') }}</option>
               </select>
             </label>
+            <SprintPicker :list-id="list.id" :editable="!readonly" @manage="sprintSheet = true" />
             <TaskFilter :ws="ws" />
           </template>
           <span v-if="readonly" class="pill shrink-0"><Eye class="h-3 w-3" />{{ t('board.readOnly') }}</span>
@@ -401,6 +409,7 @@ watch(
       <BoardLanes
         :ws="ws"
         :list-id="list.id"
+        :sprint-id="newSprint"
         :columns="list.columns"
         :lanes="lanes"
         :cards="laneCards"
@@ -419,6 +428,7 @@ watch(
     <div v-else ref="trackEl" class="track board mt-5" :class="{ dragging }" :style="{ height: `calc(100dvh - ${top}px - var(--board-bottom))` }">
       <BoardColumn
         v-for="(c, i) in list.columns"
+        :sprint-id="newSprint"
         :key="`${list.id}:${c.id}:${readonly ? 'ro' : 'rw'}`"
         :ws="ws"
         :list-id="list.id"
@@ -466,6 +476,7 @@ watch(
 
     <ListSheet :open="sheetOpen" :ws="ws" :list-id="sheetList" @close="sheetOpen = false" @saved="onSaved" />
     <TaskDetailSheet :open="!!openTask" :ws="ws" :task-id="openTask" @close="openTask = ''" />
+    <SprintSheet v-if="list" :open="sprintSheet" :ws="ws" :list-id="list.id" :editable="!readonly" :git="!!list.git" @close="sprintSheet = false" />
     <Confirm
       :open="!!toDelete"
       :title="t('board.deleteColumnTitle', { name: toDelete?.name ?? '' })"

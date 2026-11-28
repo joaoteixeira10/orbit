@@ -294,6 +294,9 @@ func (h *Handlers) deleteList(c *gin.Context) {
 		if err := tx.Where("list_id = ?", l.ID).Delete(&models.Task{}).Error; err != nil {
 			return err
 		}
+		if err := tx.Where("list_id = ?", l.ID).Delete(&models.Sprint{}).Error; err != nil {
+			return err
+		}
 		if err := tx.Where("list_id = ?", l.ID).Delete(&models.GitLink{}).Error; err != nil {
 			return err
 		}
@@ -463,6 +466,9 @@ type taskRequest struct {
 	GitMilestone   *string `json:"git_milestone" binding:"omitempty,max=255"`
 	// GoalID: a goal of the task's workspace it counts towards ("" none).
 	GoalID *string `json:"goal_id"`
+	// SprintID: a sprint of the task's list ("" the backlog). A closed one
+	// is refused.
+	SprintID *string `json:"sprint_id"`
 	// WaitsOn: the tasks of its workspace it starts after (the whole list).
 	WaitsOn *[]string `json:"waits_on" binding:"omitempty,max=20"`
 }
@@ -505,6 +511,23 @@ func (h *Handlers) applyTaskFields(req taskRequest, t *models.Task) string {
 				return "that goal isn't in this workspace"
 			}
 			t.GoalID = *req.GoalID
+		}
+	}
+	if req.SprintID != nil {
+		t.SprintID = ""
+		if *req.SprintID != "" {
+			var sp models.Sprint
+			if h.db.Where("id = ? AND list_id = ?", *req.SprintID, t.ListID).Limit(1).Find(&sp).Error != nil || sp.ID == "" {
+				return "that sprint isn't in this list"
+			}
+			if sp.ClosedAt != nil {
+				return "that sprint is closed"
+			}
+			t.SprintID = sp.ID
+			// a sprint that stands for a milestone: the issue gets it
+			if sp.GitMilestoneID != 0 && t.GitNumber != 0 && req.GitMilestoneID == nil {
+				t.GitMilestoneID, t.GitMilestone = sp.GitMilestoneID, sp.GitMilestone
+			}
 		}
 	}
 	if req.GitMilestoneID != nil {
@@ -779,6 +802,14 @@ func (h *Handlers) updateTask(c *gin.Context) {
 			return
 		}
 		list, t.ListID, moved = to, to.ID, true
+		// sprints are a list's own: another list's task is in its backlog
+		if t.SprintID != "" {
+			var n int64
+			h.db.Model(&models.Sprint{}).Where("id = ? AND list_id = ?", t.SprintID, t.ListID).Count(&n)
+			if n == 0 {
+				t.SprintID = ""
+			}
+		}
 	}
 	cols := planner.DecodeColumns(list.Columns)
 	col, found := planner.FindColumn(cols, t.ColumnID)

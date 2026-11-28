@@ -488,6 +488,14 @@ func (e *Engine) pull(ctx context.Context, link models.GitLink) error {
 	cs := columns{all: all, firstOpen: planner.FirstOpen(all), firstDone: planner.FirstDone(all)}
 	cm := DecodeColumnMap(link.ColumnMap)
 	ignore := decodeIDs(link.IgnoreIDs)
+	// Open sprints of the list that stand for a milestone: an issue with
+	// that milestone is in the sprint (and leaves it when it loses it).
+	msSprint, isMsSprint := map[int64]string{}, map[string]bool{}
+	var sprints []models.Sprint
+	e.db.Where("list_id = ? AND closed_at IS NULL AND git_milestone_id <> 0", link.ListID).Find(&sprints)
+	for _, sp := range sprints {
+		msSprint[sp.GitMilestoneID], isMsSprint[sp.ID] = sp.ID, true
+	}
 	byLogin, byUser := e.workspaceLogins(link.WorkspaceID, link.Host)
 
 	// The issues to look at, and (project) which board column each is in.
@@ -611,6 +619,11 @@ func (e *Engine) pull(ctx context.Context, link models.GitLink) error {
 		t.GitMilestone, t.GitMilestoneID = "", 0
 		if is.Milestone != nil {
 			t.GitMilestone, t.GitMilestoneID = truncate(is.Milestone.Title, 255), c.msRef(*is.Milestone)
+		}
+		if sid, ok := msSprint[t.GitMilestoneID]; ok && t.GitMilestoneID != 0 {
+			t.SprintID = sid
+		} else if isMsSprint[t.SprintID] {
+			t.SprintID = "" // its milestone went: back to the backlog
 		}
 		t.GitHost, t.GitRepo, t.GitNumber, t.GitIssueID = link.Host, link.Owner+"/"+link.Repo, is.Number, is.ID
 		t.GitURL, t.GitState, t.GitPull = is.HTMLURL, is.GitState(), false

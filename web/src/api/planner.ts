@@ -189,6 +189,7 @@ export interface Task {
   git_milestone_id?: number
   focus_minutes?: number // time focused on it
   goal_id?: string // the goal it counts towards
+  sprint_id?: string // the sprint of its list it's in (none: the backlog)
   waits_on?: string[] // tasks it starts after (finish-to-start)
 }
 export interface TaskInput {
@@ -202,6 +203,7 @@ export interface TaskInput {
   kind?: 'task' | 'exam' // "task" makes it a plain task again
   git_milestone_id?: number // a linked list's task: a milestone's ref (0 = none)
   goal_id?: string // a goal of its workspace ("" none)
+  sprint_id?: string // a sprint of its list ("" the backlog)
   git_milestone?: string
   tags?: string[]
   start?: string // "" clears

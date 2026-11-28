@@ -12,6 +12,11 @@ merge, not at release time.
   mirror one of its project boards: the board's Status options are the
   columns, kept in step both ways (through GitHub's GraphQL API; the
   `project` scope — sign in with GitHub again to grant it).
+- **Sprints** for a task list: a name, its first and last day, a goal; the
+  Board and Tasks show a sprint, the backlog or everything (a list with a
+  sprint running today opens on it); new tasks go in the sprint shown;
+  closing one moves its unfinished tasks to another sprint or the backlog;
+  a burndown; on a git-linked list a sprint can stand for a milestone.
 - **Today's habits on Today and the workspace Home**, with a tick to mark
   one done.
 - **Copy access token and Rotate token** in the user menu.

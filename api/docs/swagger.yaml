@@ -2093,6 +2093,14 @@ definitions:
         items:
           $ref: '#/definitions/api.taskResponse'
         type: array
+      habits:
+        description: |-
+          Habits: the caller's own (not archived), in the workspaces shown that
+          have the Habits module on, with their recent checks — the page shows
+          those that count today, with a tick.
+        items:
+          $ref: '#/definitions/api.habitResponse'
+        type: array
       mine:
         description: Mine is the caller's latest personal notes, not pinned (Today
           only).
@@ -3592,6 +3600,72 @@ definitions:
         description: RFC 3339 (instead of minutes)
         type: string
     type: object
+  api.sprintCloseRequest:
+    properties:
+      move_to:
+        description: |-
+          MoveTo: an open sprint of the same list for the unfinished tasks; ""
+          the backlog.
+        type: string
+    type: object
+  api.sprintRequest:
+    properties:
+      end:
+        description: YYYY-MM-DD, on or after start
+        type: string
+      git_milestone:
+        maxLength: 255
+        type: string
+      git_milestone_id:
+        description: |-
+          A linked list: the milestone it stands for (a ref from
+          GET /lists/{id}/git/milestones; 0 = none) and its title.
+        type: integer
+      goal:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        type: string
+      start:
+        description: YYYY-MM-DD
+        type: string
+    type: object
+  api.sprintResponse:
+    properties:
+      closed_at:
+        type: string
+      created_at:
+        type: string
+      done:
+        description: of which done
+        type: integer
+      end:
+        description: YYYY-MM-DD, on or after Start
+        type: string
+      git_milestone:
+        type: string
+      git_milestone_id:
+        type: integer
+      goal:
+        type: string
+      id:
+        type: string
+      list_id:
+        type: string
+      name:
+        type: string
+      start:
+        description: YYYY-MM-DD
+        type: string
+      tasks:
+        description: top-level tasks in it
+        type: integer
+      updated_at:
+        type: string
+      workspace_id:
+        type: string
+    type: object
   api.ssoButton:
     properties:
       id:
@@ -3684,6 +3758,11 @@ definitions:
         type: integer
       repeat:
         description: RRULE, "" clears
+        type: string
+      sprint_id:
+        description: |-
+          SprintID: a sprint of the task's list ("" the backlog). A closed one
+          is refused.
         type: string
       start:
         description: YYYY-MM-DD, "" clears
@@ -3788,6 +3867,9 @@ definitions:
       rank:
         type: number
       repeat:
+        type: string
+      sprint_id:
+        description: 'SprintID: the sprint of its list it''s in ("" the backlog).'
         type: string
       start:
         description: YYYY-MM-DD, on or before Due
@@ -8479,6 +8561,55 @@ paths:
       summary: Sync a list with git now
       tags:
       - git
+  /lists/{id}/sprints:
+    get:
+      parameters:
+      - description: List id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/api.sprintResponse'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: Sprints of a task list
+      tags:
+      - tasks
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: List id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Sprint
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.sprintRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.sprintResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a sprint
+      tags:
+      - tasks
   /me/api-tokens:
     get:
       produces:
@@ -11111,6 +11242,102 @@ paths:
       summary: Change a smart list
       tags:
       - smart lists
+  /sprints/{id}:
+    delete:
+      parameters:
+      - description: Sprint id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Delete a sprint
+      tags:
+      - tasks
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Sprint id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.sprintRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.sprintResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a sprint
+      tags:
+      - tasks
+  /sprints/{id}/burndown:
+    get:
+      parameters:
+      - description: Sprint id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'Local date (YYYY-MM-DD): the last day shown'
+        in: query
+        name: today
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: A sprint's burndown
+      tags:
+      - tasks
+  /sprints/{id}/close:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Sprint id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Where the unfinished tasks go
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/api.sprintCloseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Close a sprint
+      tags:
+      - tasks
   /subscriptions/{id}:
     delete:
       parameters:

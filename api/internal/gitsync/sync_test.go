@@ -1519,3 +1519,22 @@ func TestGitHubBoard(t *testing.T) {
 		t.Fatalf("added to the board: %q %v", f.fake.board[3], err)
 	}
 }
+
+// TestMilestoneSprint: an open sprint that stands for a milestone takes the
+// issues with it on a pull, and lets one go when its milestone is taken off.
+func TestMilestoneSprint(t *testing.T) {
+	f := setup(t)
+	sp := models.Sprint{WorkspaceID: f.link.WorkspaceID, ListID: f.link.ListID, Name: "v1", Start: "2026-01-01", End: "2026-01-14", GitMilestoneID: 501, GitMilestone: "v1.0"}
+	f.db.Create(&sp)
+	f.fake.add("In the milestone")
+	f.fake.edit(1, func(is *Issue) { m := f.fake.milestones[0]; is.Milestone = &m })
+	f.sync(t)
+	if task := f.task(t); task.SprintID != sp.ID {
+		t.Fatalf("sprint after the pull: %q, want %q", task.SprintID, sp.ID)
+	}
+	f.fake.edit(1, func(is *Issue) { is.Milestone = nil })
+	f.sync(t)
+	if task := f.task(t); task.SprintID != "" {
+		t.Fatalf("milestone gone, sprint kept: %q", task.SprintID)
+	}
+}

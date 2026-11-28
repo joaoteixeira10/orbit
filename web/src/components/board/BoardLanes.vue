@@ -32,6 +32,7 @@ const props = defineProps<{
   members: Record<string, Member>
   readonly: boolean
   by: 'person' | 'priority'
+  sprintId?: string // a card added here goes in this sprint
 }>()
 const emit = defineEmits<{ open: [id: string]; move: [m: SortMove]; dragging: [on: boolean] }>()
 const { t } = useI18n()
@@ -106,6 +107,7 @@ async function add(col: Column, lane: Lane) {
       title,
       list_id: props.listId,
       column_id: col.id,
+      ...(props.sprintId ? { sprint_id: props.sprintId } : {}),
       ...(props.by === 'person' ? (lane.key ? { assignee_ids: [lane.key] } : {}) : { priority: Number(lane.key) }),
     })
   } catch (e: any) {

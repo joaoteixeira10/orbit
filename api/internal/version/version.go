@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"regexp"
 	"runtime"
 	"runtime/debug"
 	"strconv"
@@ -155,8 +156,20 @@ func newer(a, b string) bool {
 			return pa[i] > pb[i]
 		}
 	}
+	// a git-describe build ("0.1.0-2-gabc1234": two commits after v0.1.0) is
+	// ahead of its release, not a pre-release of it: nothing newer to offer
+	if describeRe.MatchString(preB) {
+		return false
+	}
+	if describeRe.MatchString(preA) {
+		return preB != "" // a later build beats a pre-release, not the release
+	}
 	return preA == "" && preB != "" // 1.2.0 > 1.2.0-rc1
 }
+
+// describeRe is git describe's "<commits>-g<hash>" after the last tag, with
+// the "-dirty" the Makefile's --dirty adds for uncommitted changes.
+var describeRe = regexp.MustCompile(`^[0-9]+-g[0-9a-f]{4,}(-dirty)?$`)
 
 func parseSemver(v string) (nums [3]int, pre string, ok bool) {
 	v, pre, _ = strings.Cut(strings.TrimPrefix(v, "v"), "-")

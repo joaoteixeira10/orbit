@@ -67,6 +67,12 @@ func TestNewerIsSemver(t *testing.T) {
 		{"1.0.0-rc1", "1.0.0", false},
 		{"v2.0.1", "2.0.0", true},
 		{"latest", "1.0.0", false},
+		// a build two commits after v0.1.0 (git describe) is ahead of it
+		{"0.1.0", "0.1.0-2-g80eed61", false},
+		{"0.1.0", "v0.1.0-2-g80eed61-dirty", false},
+		{"0.1.1", "0.1.0-2-g80eed61", true},
+		{"0.1.0-2-g80eed61", "0.1.0-rc1", true},
+		{"0.1.0-2-g80eed61", "0.1.0", false},
 	}
 	for _, c := range cases {
 		if got := newer(c.a, c.b); got != c.want {

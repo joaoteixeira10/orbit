@@ -8,6 +8,14 @@ merge, not at release time.
 
 ### Added
 
+- **GitHub project boards.** A list linked to a GitHub repository can
+  mirror one of its project boards: the board's Status options are the
+  columns, kept in step both ways (through GitHub's GraphQL API; the
+  `project` scope — sign in with GitHub again to grant it).
+- **Today's habits on Today and the workspace Home**, with a tick to mark
+  one done.
+- **Copy access token and Rotate token** in the user menu.
+
 - **Restore a backup from the page** (Owner → Backups, as NTE's): a backup
   of this same Orbit replaces everything in the running server — accounts,
   settings, every workspace — after a confirmation (and step-up when it's

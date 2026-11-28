@@ -150,8 +150,8 @@ func AuthorizeURL(app OAuthApp, redirect, state, verifier string) string {
 	switch appKind(app) {
 	case KindGitHub:
 		// GitHub grants what's asked: the repositories (issues, labels,
-		// comments) and who the person is.
-		q.Set("scope", "repo read:user")
+		// comments), who the person is, and the project boards.
+		q.Set("scope", "repo read:user project")
 	case KindGitLab:
 		// GitLab: the API (issues, labels, notes, hooks) and who they are.
 		q.Set("scope", "api read_user")

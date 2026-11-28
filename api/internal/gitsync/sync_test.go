@@ -55,10 +55,13 @@ type fakeGitea struct {
 	// The repository o/r's branch main: its files, and the commits made.
 	repo    map[string][]byte
 	commits int
+	// GitHub's project board #1 (GraphQL): issue number → its Status option
+	// ("" on the board without one); not in the map: not on the board.
+	board map[int64]string
 }
 
 func newFake() *fakeGitea {
-	return &fakeGitea{clock: time.Now().UTC(), issues: map[int64]*Issue{}, comments: map[int64][]Comment{}, hooks: map[int64]map[string]any{}, files: map[string][]byte{}, repo: map[string][]byte{},
+	return &fakeGitea{clock: time.Now().UTC(), issues: map[int64]*Issue{}, comments: map[int64][]Comment{}, hooks: map[int64]map[string]any{}, files: map[string][]byte{}, repo: map[string][]byte{}, board: map[int64]string{},
 		milestones: []Milestone{{ID: 501, Number: 1, Title: "v1.0"}, {ID: 502, Number: 2, Title: "v2.0"}},
 		labels:     []Label{{ID: 1, Name: "Doing"}, {ID: 2, Name: "Review"}, {ID: 3, Name: "bug"}}}
 }
@@ -865,6 +868,14 @@ func (f *fakeGitea) githubHandler() http.Handler {
 		_ = json.NewEncoder(w).Encode(v)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/graphql" { // GitHub Enterprise's GraphQL
+			if r.Header.Get("Authorization") != "Bearer good" {
+				http.Error(w, `{"message":"Bad credentials"}`, http.StatusUnauthorized)
+				return
+			}
+			f.graphql(w, r)
+			return
+		}
 		if !strings.HasPrefix(r.URL.Path, "/api/v3/") {
 			http.Error(w, "<html>Not Found</html>", http.StatusNotFound)
 			return
@@ -1067,8 +1078,8 @@ func TestGitHub(t *testing.T) {
 	if repos, err := c.SearchRepos(context.Background(), "o/r"); err != nil || len(repos) != 1 || repos[0].FullName != "o/r" {
 		t.Fatalf("repos: %+v %v", repos, err)
 	}
-	if _, err := c.Projects(context.Background(), "o", "r"); !errors.Is(err, ErrNoProjects) {
-		t.Errorf("projects on GitHub: %v", err)
+	if ps, err := c.Projects(context.Background(), "o", "r"); err != nil || len(ps) != 1 {
+		t.Errorf("projects on GitHub (GraphQL): %+v %v", ps, err)
 	}
 
 	base, owner, repo, num, pull, err := ParseIssueURL("https://www.github.com/o/r/pull/5#discussion")
@@ -1078,7 +1089,7 @@ func TestGitHub(t *testing.T) {
 	if f.e.kindOf("https://github.com") != KindGitHub || apiRoot("https://github.com", KindGitHub) != "https://api.github.com" {
 		t.Error("github.com isn't GitHub")
 	}
-	if u := AuthorizeURL(OAuthApp{BaseURL: "https://github.com", ClientID: "x"}, "https://orbit/cb", "s", "v"); !strings.Contains(u, "scope=repo+read%3Auser") {
+	if u := AuthorizeURL(OAuthApp{BaseURL: "https://github.com", ClientID: "x"}, "https://orbit/cb", "s", "v"); !strings.Contains(u, "scope=repo+read%3Auser+project") {
 		t.Errorf("authorize: %s", u)
 	}
 }
@@ -1389,4 +1400,122 @@ func keys(m map[string][]byte) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// graphql answers the GitHub board queries the client sends: board #1
+// ("Roadmap", project P1, Status field F1 with Todo/In Progress/Done) and
+// #2 closed; items, an issue's items, adding one, setting its Status.
+func (f *fakeGitea) graphql(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Query     string         `json:"query"`
+		Variables map[string]any `json:"variables"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	num := func(k string) int64 { v, _ := in.Variables[k].(float64); return int64(v) }
+	str := func(k string) string { v, _ := in.Variables[k].(string); return v }
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var data any
+	q := in.Query
+	switch {
+	case strings.Contains(q, "updateProjectV2ItemFieldValue"):
+		n, _ := strconv.ParseInt(strings.TrimPrefix(str("item"), "IT"), 10, 64)
+		if str("project") != "P1" || str("field") != "F1" {
+			data = nil
+			break
+		}
+		f.board[n] = str("option")
+		f.writes++
+		data = map[string]any{"updateProjectV2ItemFieldValue": map[string]any{"projectV2Item": map[string]any{"id": str("item")}}}
+	case strings.Contains(q, "addProjectV2ItemById"):
+		n, _ := strconv.ParseInt(strings.TrimPrefix(str("content"), "I"), 10, 64)
+		f.board[n] = ""
+		data = map[string]any{"addProjectV2ItemById": map[string]any{"item": map[string]any{"id": "IT" + strconv.FormatInt(n, 10)}}}
+	case strings.Contains(q, "issueOrPullRequest"):
+		n := num("issue")
+		items := []any{}
+		if _, ok := f.board[n]; ok {
+			items = append(items, map[string]any{"id": "IT" + strconv.FormatInt(n, 10), "project": map[string]any{"id": "P1"}})
+		}
+		data = map[string]any{"repository": map[string]any{"issueOrPullRequest": map[string]any{"id": "I" + strconv.FormatInt(n, 10), "projectItems": map[string]any{"nodes": items}}}}
+	case strings.Contains(q, "items(first"):
+		nodes := []any{
+			map[string]any{"fieldValueByName": nil, "content": nil}, // a draft note
+			map[string]any{"fieldValueByName": map[string]any{"optionId": "o1"}, "content": map[string]any{"number": 1, "repository": map[string]any{"nameWithOwner": "o/elsewhere"}}},
+		}
+		for n, opt := range f.board {
+			var fv any
+			if opt != "" {
+				fv = map[string]any{"optionId": opt}
+			}
+			nodes = append(nodes, map[string]any{"fieldValueByName": fv, "content": map[string]any{"number": n, "repository": map[string]any{"nameWithOwner": "o/r"}}})
+		}
+		var p any
+		if num("number") == 1 {
+			p = map[string]any{"items": map[string]any{"pageInfo": map[string]any{"hasNextPage": false, "endCursor": ""}, "nodes": nodes}}
+		}
+		data = map[string]any{"repository": map[string]any{"projectV2": p}}
+	case strings.Contains(q, "projectV2(number"):
+		var p any
+		if num("number") == 1 && str("field") == "Status" {
+			p = map[string]any{"id": "P1", "field": map[string]any{"id": "F1", "options": []any{
+				map[string]any{"id": "o1", "name": "Todo"}, map[string]any{"id": "o2", "name": "In Progress"}, map[string]any{"id": "o3", "name": "Done"}}}}
+		}
+		data = map[string]any{"repository": map[string]any{"projectV2": p}}
+	case strings.Contains(q, "projectsV2(first"):
+		data = map[string]any{"repository": map[string]any{"projectsV2": map[string]any{"nodes": []any{
+			map[string]any{"number": 1, "title": "Roadmap", "closed": false}, map[string]any{"number": 2, "title": "Old", "closed": true}}}}}
+	default:
+		_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]any{"message": "unknown query"}}})
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+}
+
+// TestGitHubBoard: a GitHub project board (GraphQL) — its open boards, the
+// Status options as columns, issues on it placed by their Status (not the
+// ones off it, other repositories' or draft notes), a move pushed back.
+func TestGitHubBoard(t *testing.T) {
+	f := setupAs(t, true)
+	ctx := context.Background()
+	f.fake.add("On the board")
+	f.fake.add("Off the board")
+	f.fake.add("Added from Orbit")
+	f.fake.board[1] = "o2"
+	c, _ := f.e.ClientFor(f.ana, f.srv.URL)
+	ps, err := c.Projects(ctx, "o", "r")
+	if err != nil || len(ps) != 1 || ps[0].ID != 1 || ps[0].Title != "Roadmap" {
+		t.Fatalf("projects: %+v %v", ps, err)
+	}
+	cols, err := c.Columns(ctx, "o", "r", 1)
+	if err != nil || len(cols) != 3 || cols[1].Key != "o2" || cols[1].Title != "In Progress" {
+		t.Fatalf("columns: %+v %v", cols, err)
+	}
+	if _, err := c.Columns(ctx, "o", "r", 9); err == nil {
+		t.Error("a board that isn't linked")
+	}
+	// the list's Open/Doing/Review are the board's Todo/In Progress/Done
+	f.db.Model(&models.GitLink{}).Where("id = ?", f.link.ID).Updates(map[string]any{"mode": "project", "project_id": 1,
+		"column_map": ColumnMap{f.cols[0].ID: "o1", f.cols[1].ID: "o2", f.cols[2].ID: "o3"}.Encode()})
+	f.sync(t)
+	task := f.task(t)
+	if task.ColumnID != f.cols[1].ID {
+		t.Fatalf("#1 in %q, want Doing (In Progress)", task.ColumnID)
+	}
+	var n int64
+	f.db.Model(&models.Task{}).Where("list_id = ? AND git_number IN ?", f.link.ListID, []int64{2, 3}).Count(&n)
+	if n != 0 {
+		t.Fatalf("issues off the board came in: %d", n)
+	}
+	task.ColumnID = f.cols[2].ID
+	if err := f.e.Push(ctx, f.ana, &task, Change{Column: true}); err != nil {
+		t.Fatal(err)
+	}
+	if f.fake.board[1] != "o3" {
+		t.Fatalf("pushed move: #1 is %q on the board, want o3", f.fake.board[1])
+	}
+	// an issue not on the board yet: added, then its Status set
+	if err := c.MoveIssue(ctx, "o", "r", 1, 0, 3, "o1"); err != nil || f.fake.board[3] != "o1" {
+		t.Fatalf("added to the board: %q %v", f.fake.board[3], err)
+	}
 }

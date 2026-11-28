@@ -100,7 +100,10 @@ type Project struct {
 
 // Column is a column of a project board.
 type Column struct {
-	ID      int64  `json:"id"`
+	ID int64 `json:"id"`
+	// Key is what a list's column map keeps for it: the id as text (Gitea),
+	// or the Status option's id (GitHub).
+	Key     string `json:"key,omitempty"`
 	Title   string `json:"title"`
 	Color   string `json:"color"`
 	Default bool   `json:"default"`
@@ -507,7 +510,10 @@ func (c *Client) Labels(ctx context.Context, owner, repo string) ([]Label, error
 // Projects lists a repository's open project boards (ErrNoProjects when
 // the server has no projects API).
 func (c *Client) Projects(ctx context.Context, owner, repo string) ([]Project, error) {
-	if c.GitHub() || c.GitLab() {
+	if c.GitHub() {
+		return c.ghProjects(ctx, owner, repo)
+	}
+	if c.GitLab() {
 		return nil, ErrNoProjects
 	}
 	var ps []Project
@@ -520,9 +526,56 @@ func (c *Client) Projects(ctx context.Context, owner, repo string) ([]Project, e
 
 // Columns lists a project's columns, in their order.
 func (c *Client) Columns(ctx context.Context, owner, repo string, project int64) ([]Column, error) {
+	if c.GitHub() {
+		b, err := c.ghBoard(ctx, owner, repo, project)
+		return b.Columns, err
+	}
 	var cs []Column
 	err := c.do(ctx, "GET", fmt.Sprintf("%s/projects/%d/columns", repoPath(owner, repo), project), url.Values{"limit": {"50"}}, nil, &cs)
+	for i := range cs {
+		cs[i].Key = strconv.FormatInt(cs[i].ID, 10)
+	}
 	return cs, err
+}
+
+// BoardIssues lists the issues on a project board with the key of the
+// column each is in (Gitea: column by column; GitHub: the board's items,
+// then the repository's issues for the ones on it).
+func (c *Client) BoardIssues(ctx context.Context, owner, repo string, project int64) ([]Issue, map[int64]string, error) {
+	col := map[int64]string{} // issue id → column key
+	var out []Issue
+	if c.GitHub() {
+		pos, err := c.ghPositions(ctx, owner, repo, project)
+		if err != nil || len(pos) == 0 {
+			return nil, col, err
+		}
+		all, err := c.Issues(ctx, owner, repo, time.Time{})
+		if err != nil {
+			return nil, col, err
+		}
+		for _, is := range all {
+			if key, ok := pos[is.Number]; ok {
+				col[is.ID] = key
+				out = append(out, is)
+			}
+		}
+		return out, col, nil
+	}
+	pcs, err := c.Columns(ctx, owner, repo, project)
+	if err != nil {
+		return nil, col, err
+	}
+	for _, pc := range pcs {
+		iss, err := c.ColumnIssues(ctx, owner, repo, project, pc.ID)
+		if err != nil {
+			return nil, col, err
+		}
+		for _, is := range iss {
+			col[is.ID] = pc.Key
+			out = append(out, is)
+		}
+	}
+	return out, col, nil
 }
 
 // ColumnIssues lists the issues in a project column.
@@ -542,10 +595,17 @@ func (c *Client) ColumnIssues(ctx context.Context, owner, repo string, project, 
 	return all, nil
 }
 
-// MoveIssue puts an issue (by its global id) in a project column, adding it
-// to the project if it isn't there.
-func (c *Client) MoveIssue(ctx context.Context, owner, repo string, project, issueID, column int64) error {
-	err := c.do(ctx, "POST", fmt.Sprintf("%s/projects/%d/issues/%d/move", repoPath(owner, repo), project, issueID), nil, map[string]any{"column_id": column}, nil)
+// MoveIssue puts an issue (by its global id, and its number) in a project
+// column (its key), adding it to the project if it isn't there.
+func (c *Client) MoveIssue(ctx context.Context, owner, repo string, project, issueID, number int64, columnKey string) error {
+	if c.GitHub() {
+		return c.ghMove(ctx, owner, repo, project, number, columnKey)
+	}
+	column, err := strconv.ParseInt(columnKey, 10, 64)
+	if err != nil {
+		return fmt.Errorf("not a column of this board: %q", columnKey)
+	}
+	err = c.do(ctx, "POST", fmt.Sprintf("%s/projects/%d/issues/%d/move", repoPath(owner, repo), project, issueID), nil, map[string]any{"column_id": column}, nil)
 	if isStatus(err, http.StatusNotFound) || isStatus(err, http.StatusUnprocessableEntity) {
 		return c.do(ctx, "POST", fmt.Sprintf("%s/projects/%d/columns/%d/issues/%d", repoPath(owner, repo), project, column, issueID), nil, nil, nil)
 	}

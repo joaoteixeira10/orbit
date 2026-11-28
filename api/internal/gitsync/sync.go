@@ -494,24 +494,18 @@ func (e *Engine) pull(ctx context.Context, link models.GitLink) error {
 	var issues []Issue
 	projectCol := map[int64]string{}
 	if link.Mode == "project" {
-		back := map[string]string{} // project column id → list column id
+		back := map[string]string{} // project column key → list column id
 		for col, pc := range cm {
 			back[pc] = col
 		}
-		pcs, err := c.Columns(ctx, link.Owner, link.Repo, link.ProjectID)
+		iss, keys, err := c.BoardIssues(ctx, link.Owner, link.Repo, link.ProjectID)
 		if err != nil {
 			return err
 		}
-		for _, pc := range pcs {
-			iss, err := c.ColumnIssues(ctx, link.Owner, link.Repo, link.ProjectID, pc.ID)
-			if err != nil {
-				return err
-			}
-			for _, is := range iss {
-				projectCol[is.ID] = back[strconv.FormatInt(pc.ID, 10)]
-				issues = append(issues, is)
-			}
+		for _, is := range iss {
+			projectCol[is.ID] = back[keys[is.ID]]
 		}
+		issues = iss
 	} else {
 		var since time.Time
 		if link.SyncedAt != nil {
@@ -817,8 +811,7 @@ func (e *Engine) push(ctx context.Context, actor string, link *models.GitLink, t
 	}
 	if link != nil && ch.Column && link.Mode == "project" {
 		if pc, ok := DecodeColumnMap(link.ColumnMap)[t.ColumnID]; ok && pc != "" {
-			id, _ := strconv.ParseInt(pc, 10, 64)
-			if err := c.MoveIssue(ctx, owner, repo, link.ProjectID, t.GitIssueID, id); err != nil {
+			if err := c.MoveIssue(ctx, owner, repo, link.ProjectID, t.GitIssueID, t.GitNumber, pc); err != nil {
 				return err
 			}
 			is = Issue{}
@@ -931,8 +924,7 @@ func (e *Engine) createIssue(ctx context.Context, actor string, link models.GitL
 	if link.Mode == "project" {
 		cm := DecodeColumnMap(link.ColumnMap)
 		if pc, ok := cm[t.ColumnID]; ok && pc != "" {
-			id, _ := strconv.ParseInt(pc, 10, 64)
-			if err := c.MoveIssue(ctx, link.Owner, link.Repo, link.ProjectID, is.ID, id); err != nil {
+			if err := c.MoveIssue(ctx, link.Owner, link.Repo, link.ProjectID, is.ID, is.Number, pc); err != nil {
 				e.log.Warn("couldn't put the new issue on the board", zap.Error(err))
 			}
 		}

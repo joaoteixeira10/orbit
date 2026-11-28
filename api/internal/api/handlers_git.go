@@ -304,7 +304,9 @@ func (h *Handlers) gitLinkOf(listID, uid string) *gitLinkResponse {
 		return nil
 	}
 	url := l.Host + "/" + l.Owner + "/" + l.Repo
-	if l.Mode == "project" {
+	if l.Mode == "project" && strings.Contains(l.Host, "github") {
+		url += "/projects" // the repository's boards (a board's own address is its owner's)
+	} else if l.Mode == "project" {
 		url += "/projects/" + strconv.FormatInt(l.ProjectID, 10)
 	} else {
 		url += "/issues"
@@ -388,7 +390,7 @@ func (h *Handlers) createGitList(c *gin.Context) {
 			return
 		}
 		for _, pc := range cols {
-			names, keys = append(names, pc.Title), append(keys, strconv.FormatInt(pc.ID, 10))
+			names, keys = append(names, pc.Title), append(keys, pc.Key)
 		}
 		if len(names) == 0 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "that project has no columns"})

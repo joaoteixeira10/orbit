@@ -1017,8 +1017,14 @@ the repository and how its issues are laid out:
   with none of them), and moving the task changes its label.
 - **Project board** — one of the repository's boards, with its columns
   (Gitea servers whose API has project boards; the sheet tells you
-  otherwise). Not on GitHub, whose boards have no such API, nor on GitLab,
-  whose issue boards are lists of labels anyway: use labels.
+  otherwise). On **GitHub**, a project board linked to the repository: the
+  options of its **Status** field are the columns, and moving a task sets
+  its issue's Status (adding it to the board if needed). The account needs
+  GitHub's `project` scope — signing in with GitHub asks for it (sign in
+  again if the account was connected before); a classic token needs `repo`
+  and `project`. Moves made on GitHub come in with the next sync (GitHub
+  sends no repository webhook for them). Not on GitLab, whose issue boards
+  are lists of labels anyway: use labels.
 
 Then it goes both ways. Title, description, due date, labels (shown as
 tags; tags that aren't labels stay Orbit's own), who it's for (a member who

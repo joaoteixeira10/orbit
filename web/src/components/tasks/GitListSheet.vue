@@ -140,7 +140,7 @@ const gitlab = computed(() => kind.value === 'gitlab')
 const modes = computed(() => [
   { key: 'issues' as const, label: t('git.list.modeIssues'), hint: t('git.list.modeIssuesHint') },
   { key: 'labels' as const, label: t('git.list.modeLabels'), hint: t('git.list.modeLabelsHint') },
-  ...(github.value || gitlab.value ? [] : [{ key: 'project' as const, label: t('git.list.modeProject'), hint: t('git.list.modeProjectHint') }]),
+  ...(gitlab.value ? [] : [{ key: 'project' as const, label: t('git.list.modeProject'), hint: t('git.list.modeProjectHint') }]),
 ])
 </script>
 

@@ -74,7 +74,13 @@ function excalidrawFonts(): Plugin {
 // In prod the Go binary serves the built SPA directly, so no proxy is needed.
 // The UI shows the server's version (/about); the SPA doesn't bake its own.
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), scalar(), excalidrawFonts()],
+  plugins: [
+    // <search> is a native element (the search landmark) Vue doesn't list yet.
+    vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'search' } } }),
+    tailwindcss(),
+    scalar(),
+    excalidrawFonts(),
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

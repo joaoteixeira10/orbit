@@ -204,15 +204,15 @@ const fmt = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medi
         <p class="text-[12px] text-text-3">{{ t('bk.restoreDesc') }}</p>
         <div>
           <label class="label" for="bkFile">{{ t('bk.file') }}</label>
-          <input id="bkFile" ref="picker" type="file" accept=".json,application/json" class="input w-full text-[12.5px]" data-testid="backup-restore-file" @change="picked" />
+          <input id="bkFile" ref="picker" type="file" name="file" accept=".json,application/json" required class="input w-full text-[12.5px]" data-testid="backup-restore-file" @change="picked" />
         </div>
-        <p v-if="made" class="text-[12.5px] text-text-2">{{ made }}</p>
+        <p class="text-[12.5px] text-text-2 empty:hidden" aria-live="polite">{{ made }}</p>
         <div v-if="needsPass">
           <label class="label" for="bkRestorePass">{{ t('bk.itsPass') }}</label>
-          <Input id="bkRestorePass" v-model="rpass" type="password" autocomplete="off" maxlength="200" />
+          <Input id="bkRestorePass" v-model="rpass" type="password" name="passphrase" autocomplete="off" maxlength="200" required />
         </div>
         <div class="flex justify-end">
-          <Button type="submit" variant="destructive" :disabled="restoring || !file || (needsPass && !rpass)">{{ t('bk.restoreBtn') }}</Button>
+          <Button type="submit" variant="destructive" :disabled="restoring">{{ t('bk.restoreBtn') }}</Button>
         </div>
       </form>
 

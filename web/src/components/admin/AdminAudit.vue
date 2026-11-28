@@ -184,20 +184,24 @@ function details(a: AuditEntry) {
 <template>
   <section class="panel">
     <div class="panel-head flex-wrap">
-      <label class="search">
-        <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
-        <input v-model="q" type="search" :placeholder="t('audit.search')" :aria-label="t('audit.searchLabel')" autocomplete="off" />
-      </label>
-      <NativeSelect v-model="show" size="sm" :aria-label="t('audit.show')" class="w-full sm:w-60" data-testid="audit-show">
-        <option v-for="f in FILTERS" :key="f.v" :value="f.v">{{ f.label }}</option>
-      </NativeSelect>
+      <!-- the search and the filter: a search landmark -->
+      <search class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <label class="search">
+          <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
+          <input v-model="q" type="search" name="q" :placeholder="t('audit.search')" :aria-label="t('audit.searchLabel')" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+        </label>
+        <NativeSelect v-model="show" name="show" size="sm" :aria-label="t('audit.show')" class="w-full sm:w-60" data-testid="audit-show">
+          <option v-for="f in FILTERS" :key="f.v" :value="f.v">{{ f.label }}</option>
+        </NativeSelect>
+      </search>
       <Button variant="secondary" size="sm" type="button" :disabled="verifying" @click="verifyChain">{{ t('audit.verify') }}</Button>
       <Button variant="secondary" size="sm" type="button" :disabled="downloading" :title="t('audit.csvHint')" @click="downloadCsv">{{ t('audit.csv') }}</Button>
       <span v-if="verify" role="status" class="verify" :class="verify.ok ? 'ok' : 'bad'">
         {{ verify.ok ? t('audit.intact', { n: verify.checked }) : t('audit.broken', { id: verify.broken_at }) }}
       </span>
     </div>
-    <div class="table-wrap">
+    <!-- keyboard-scrollable, named region; the header row stays in view -->
+    <div class="table-wrap" tabindex="0" role="region" :aria-label="t('audit.title')">
       <table v-if="entries.length" class="list">
         <thead>
           <tr><th>{{ t('audit.when') }}</th><th>{{ t('audit.what') }}</th><th>{{ t('audit.who') }}</th><th>{{ t('audit.details') }}</th><th>{{ t('audit.result') }}</th></tr>
@@ -256,7 +260,9 @@ function details(a: AuditEntry) {
 .verify { font-size: 12px; font-weight: 550; }
 .verify.ok { color: var(--ok); }
 .verify.bad { color: var(--crit); }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow: auto; max-block-size: min(640px, 75vh); }
+.table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.list thead th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface); }
 table.list { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 12.5px; }
 table.list th { text-align: left; font-weight: 500; color: var(--text-2); font-size: 13px; padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 table.list td { padding: 9px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }

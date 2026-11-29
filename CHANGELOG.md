@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-29
+
 ### Added
 
 - **GitHub project boards.** A list linked to a GitHub repository can
@@ -64,6 +66,11 @@ merge, not at release time.
   workspaces, apps, owner settings) sits beside the search, and the CSV
   downloads what is shown. `GET /audit` and `/audit/export` take `prefix=`.
   The old `/audit` link opens the tab.
+- **The audit log on a phone**: one card per entry (When and What, then
+  Who, Details and Result with their labels).
+- **The Owner tab's two columns end level** (Google Calendar beside the
+  Assistant and Security alerts; Diagrams and Apps side by side below).
+- **The token items in the user menu** sit in a group of their own.
 - **Modern web pass.** The page targets ES2024 and uses its built-ins
   (`toSorted`, `toReversed`, `findLast`, `Promise.withResolvers`,
   `structuredClone`); Admin's new-user and reset-password fields are marked

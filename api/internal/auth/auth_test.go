@@ -233,3 +233,40 @@ func TestRefreshTokenExpired(t *testing.T) {
 		t.Errorf("expired refresh: want ErrInvalidRefresh, got %v", err)
 	}
 }
+
+// TestSessionIdleSetting: a device lasts the owner's number of days after
+// its last use (7 by default); a shortened limit ends the sessions already
+// open that were unused longer; a longer one lets them through again.
+func TestSessionIdleSetting(t *testing.T) {
+	db := testDB(t)
+	m := NewManager(db, "test-secret", 0, 0)
+	u := seedUser(t, db, "ivan", "password123", models.RoleMember)
+	if got := m.RefreshTTL(); got != 7*24*time.Hour {
+		t.Fatalf("default: %v, want 7 days", got)
+	}
+	now := time.Now()
+	// opened 10 days ago under a 30-day limit
+	db.Save(&models.Setting{Key: SettingSessionIdleDays, Value: "30"})
+	rt, _, _ := m.IssueRefreshToken(u.ID, "", "", now.AddDate(0, 0, -10))
+	// the owner shortens it to 7: unused for 10 days, it's over
+	db.Save(&models.Setting{Key: SettingSessionIdleDays, Value: "7"})
+	if _, _, _, err := m.Refresh(rt, "", "", now); err != ErrInvalidRefresh {
+		t.Fatalf("idle past the shortened limit: want ErrInvalidRefresh, got %v", err)
+	}
+	// back to 30: still within it, it refreshes (and the new token lasts 30 days)
+	db.Save(&models.Setting{Key: SettingSessionIdleDays, Value: "30"})
+	_, next, _, err := m.Refresh(rt, "", "", now)
+	if err != nil || next == "" {
+		t.Fatalf("within the limit: %v", err)
+	}
+	var row models.RefreshToken
+	db.Where("token_hash = ?", hashToken(next)).First(&row)
+	if d := row.ExpiresAt.Sub(now); d < 29*24*time.Hour || d > 31*24*time.Hour {
+		t.Errorf("new token lasts %v, want 30 days", d)
+	}
+	// a value that isn't a choice: the default
+	db.Save(&models.Setting{Key: SettingSessionIdleDays, Value: "5"})
+	if got := m.RefreshTTL(); got != 7*24*time.Hour {
+		t.Errorf("an odd value: %v, want the default", got)
+	}
+}

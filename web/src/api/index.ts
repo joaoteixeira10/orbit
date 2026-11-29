@@ -162,6 +162,7 @@ export interface SecurityConfig {
   hide_local_login: boolean
   passwordless_enabled: boolean
   auto_sso: boolean
+  session_idle_days: number // a signed-in device signs in again after this many days unused
 }
 export const securityApi = {
   get: () => api<SecurityConfig>('/security/config'),

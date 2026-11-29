@@ -6,6 +6,28 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **How long a signed-in device lasts** (Owner → Security): signed out
+  after 1, 7, 14, 30 or 90 days unused — **7 by default, was 30** — each
+  use starting the count again; it applies to devices already signed in.
+
+### Fixed
+
+- **The bell after a laptop slept** kept the old unread count: the page
+  now notices a live connection that died and catches up (also when you
+  come back to the window); marking read no longer hides a failed save.
+- **Notifications read elsewhere** no longer pop up on a device that
+  slept through them (pushes wait 3 hours at most; an open Orbit closes
+  the read ones).
+- **Roles on a phone**: the edit and delete buttons stay top-right.
+
+### Changed
+
+- **Phone layouts**: Admin's Users and API tokens as cards, the Admin and
+  Owner tab strips wrap instead of scrolling, the Owner page no longer runs
+  past the screen's edge.
+
 ## [0.9.0] - 2026-11-29
 
 ### Added

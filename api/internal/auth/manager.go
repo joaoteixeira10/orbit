@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/models"
@@ -13,8 +15,33 @@ import (
 	"gorm.io/gorm"
 )
 
-// RefreshTokenTTL is the lifetime of a refresh token.
-const RefreshTokenTTL = 30 * 24 * time.Hour
+// RefreshTokenTTL was the fixed lifetime of a refresh token; the owner's
+// setting (SessionIdleDays) decides it now, DefaultSessionIdleDays when unset.
+const RefreshTokenTTL = time.Duration(DefaultSessionIdleDays) * 24 * time.Hour
+
+// SettingSessionIdleDays is the Setting holding how many days a signed-in
+// device (a session's refresh token) lasts after its last use.
+const SettingSessionIdleDays = "session_idle_days"
+
+// DefaultSessionIdleDays: a device unused for a week signs in again.
+const DefaultSessionIdleDays = 7
+
+// SessionIdleChoices are the lengths the owner may pick, in days.
+var SessionIdleChoices = []int{1, 7, 14, 30, 90}
+
+// RefreshTTL is how long a refresh token lasts after its last use: the
+// owner's setting (one of SessionIdleChoices), else the default. Each use
+// renews it; there is no hard limit on a session in use.
+func (m *Manager) RefreshTTL() time.Duration {
+	var row models.Setting
+	days := DefaultSessionIdleDays
+	if m.db.Where("key = ?", SettingSessionIdleDays).Limit(1).Find(&row).Error == nil && row.Value != "" {
+		if n, err := strconv.Atoi(row.Value); err == nil && slices.Contains(SessionIdleChoices, n) {
+			days = n
+		}
+	}
+	return time.Duration(days) * 24 * time.Hour
+}
 
 // RefreshReuseGrace is how long a just-rotated refresh token may still be
 // presented. It absorbs benign races (two tabs refreshing with the same cookie,
@@ -164,7 +191,7 @@ func (m *Manager) IssueRefreshToken(userID string, ua, ip string, now time.Time)
 		UserAgent:  ua,
 		IP:         ip,
 		LastUsedAt: now,
-		ExpiresAt:  now.Add(RefreshTokenTTL),
+		ExpiresAt:  now.Add(m.RefreshTTL()),
 	}
 	if err = m.db.Create(&rt).Error; err != nil {
 		return "", "", err
@@ -204,7 +231,9 @@ func (m *Manager) Refresh(token, ua, ip string, now time.Time) (*models.User, st
 			return nil, "", "", ErrInvalidRefresh
 		}
 	}
-	if now.After(rt.ExpiresAt) {
+	// Expired, or unused for longer than the owner's limit now allows (a
+	// shortened limit applies to the sessions already open too).
+	if now.After(rt.ExpiresAt) || now.Sub(rt.LastUsedAt) > m.RefreshTTL() {
 		return nil, "", "", ErrInvalidRefresh
 	}
 
@@ -239,7 +268,7 @@ func (m *Manager) Refresh(token, ua, ip string, now time.Time) (*models.User, st
 		UserAgent:  ua,
 		IP:         ip,
 		LastUsedAt: now,
-		ExpiresAt:  now.Add(RefreshTokenTTL),
+		ExpiresAt:  now.Add(m.RefreshTTL()),
 	}
 	if err := m.db.Create(&row).Error; err != nil {
 		return nil, "", "", err

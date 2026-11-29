@@ -2,8 +2,11 @@ package api
 
 import (
 	"net/http"
+	"slices"
+	"strconv"
 	"time"
 
+	"github.com/joaoteixeira10/orbit/api/internal/auth"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 
 	"github.com/gin-gonic/gin"
@@ -33,6 +36,11 @@ func (h *Handlers) setBoolSetting(key string, v bool) error {
 	if v {
 		val = "true"
 	}
+	return h.saveSetting(key, val)
+}
+
+// saveSetting stores one Setting's value.
+func (h *Handlers) saveSetting(key, val string) error {
 	return h.db.Save(&models.Setting{Key: key, Value: val, UpdatedAt: time.Now()}).Error
 }
 
@@ -62,6 +70,9 @@ type securityConfigRequest struct {
 	HideLocalLogin      *bool `json:"hide_local_login"`
 	PasswordlessEnabled *bool `json:"passwordless_enabled"`
 	AutoSSO             *bool `json:"auto_sso"`
+	// SessionIdleDays: a signed-in device signs in again after this many days
+	// unused (1, 7, 14, 30 or 90).
+	SessionIdleDays *int `json:"session_idle_days"`
 }
 
 func (h *Handlers) securityConfig() gin.H {
@@ -70,6 +81,7 @@ func (h *Handlers) securityConfig() gin.H {
 		"hide_local_login":     h.hideLocalLogin(),
 		"passwordless_enabled": h.passwordlessEnabled(),
 		"auto_sso":             h.autoSSO(),
+		"session_idle_days":    int(h.auth.RefreshTTL().Hours() / 24),
 	}
 }
 
@@ -110,6 +122,10 @@ func (h *Handlers) updateSecurityConfig(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "enable SSO before auto-starting it"})
 		return
 	}
+	if req.SessionIdleDays != nil && !slices.Contains(auth.SessionIdleChoices, *req.SessionIdleDays) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "session length must be 1, 7, 14, 30 or 90 days"})
+		return
+	}
 	apply := func(key string, v *bool) bool {
 		if v == nil {
 			return true
@@ -119,7 +135,8 @@ func (h *Handlers) updateSecurityConfig(c *gin.Context) {
 	if !apply(settingOTPEnforced, req.OTPEnforced) ||
 		!apply(settingHideLocalLogin, req.HideLocalLogin) ||
 		!apply(settingPasswordless, req.PasswordlessEnabled) ||
-		!apply(settingAutoSSO, req.AutoSSO) {
+		!apply(settingAutoSSO, req.AutoSSO) ||
+		(req.SessionIdleDays != nil && h.saveSetting(auth.SettingSessionIdleDays, strconv.Itoa(*req.SessionIdleDays)) != nil) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save policy"})
 		return
 	}

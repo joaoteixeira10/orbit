@@ -75,7 +75,10 @@ the next sign-in.
   The page keeps it **in memory only**, never in `localStorage`, and sends it
   as a bearer header, so ordinary API calls can't be forged cross-site. Tokens
   signed with any other algorithm are rejected.
-- **Refresh token:** 32 random bytes, valid 30 days, stored only as a SHA-256
+- **Refresh token:** 32 random bytes, valid for the owner's session length
+  after its last use (Owner → Security: 1, 7 — the default — 14, 30 or 90
+  days; a shortened length ends the sessions already idle longer; no hard
+  limit on a session in use), stored only as a SHA-256
   hash. It lives in the `orbit_refresh` cookie: `HttpOnly`, `SameSite=Strict`,
   `Secure` in release, and sent only to `/api/v1/auth`. Every refresh **rotates**
   it.

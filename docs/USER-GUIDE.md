@@ -2272,6 +2272,7 @@ Reminders). Click **Save**.
 
 | Switch | Effect |
 |---|---|
+| **Sign a device out after it's unused for** | 1, 7 (the default), 14, 30 or 90 days. A signed-in device stays so while it's used — each use starts the count again — and one left unused this long signs in again. Applies to the devices already signed in. |
 | **Enforce two-factor authentication** | Every local user without two-factor must set it up at the next sign-in. SSO accounts are exempt (the provider handles MFA). |
 | **Hide password login** | Hides the user name and password form when SSO is on. It is always back at `/login?local=1`. |
 | **Auto-start SSO sign-in** | Opening the sign-in page goes straight to the SSO provider. Skipped at `/login?local=1`. Needs SSO on. |

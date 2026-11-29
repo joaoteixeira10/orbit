@@ -130,3 +130,24 @@ func TestReadOnlyTokenWritesNothing(t *testing.T) {
 		}
 	}
 }
+
+// TestSessionIdleConfig: Owner → Security's session length — 7 days by
+// default, one of the choices, anything else refused.
+func TestSessionIdleConfig(t *testing.T) {
+	r := newTestRouter(t)
+	owner := loginTok(t, r, "admin", "adminpass")
+	var cfg struct {
+		Days int `json:"session_idle_days"`
+	}
+	decode(t, authdo(r, "GET", "/api/v1/security/config", "", owner), &cfg)
+	if cfg.Days != 7 {
+		t.Fatalf("default: %d days, want 7", cfg.Days)
+	}
+	if w := authdo(r, "PUT", "/api/v1/security/config", `{"session_idle_days":5}`, owner); w.Code != http.StatusBadRequest {
+		t.Errorf("5 days: %d, want 400", w.Code)
+	}
+	decode(t, authdo(r, "PUT", "/api/v1/security/config", `{"session_idle_days":14}`, owner), &cfg)
+	if cfg.Days != 14 {
+		t.Errorf("after setting 14: %d", cfg.Days)
+	}
+}

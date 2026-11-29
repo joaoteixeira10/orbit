@@ -601,6 +601,8 @@ const otpEnforced = ref(false)
 const hideLocalLogin = ref(false)
 const passwordlessEnabled = ref(true)
 const autoSso = ref(false)
+const sessionDays = ref(7)
+const SESSION_DAYS = [1, 7, 14, 30, 90]
 const secLoaded = ref(false)
 async function loadSecurity() {
   const c = await securityApi.get()
@@ -608,7 +610,16 @@ async function loadSecurity() {
   hideLocalLogin.value = c.hide_local_login
   passwordlessEnabled.value = c.passwordless_enabled
   autoSso.value = c.auto_sso
+  sessionDays.value = c.session_idle_days || 7
   secLoaded.value = true
+}
+async function setSessionDays(v: number) {
+  try {
+    sessionDays.value = (await securityApi.update({ session_idle_days: v })).session_idle_days
+    toast.success(t('common.saved'))
+  } catch (e: any) {
+    toast.error(e.message)
+  }
 }
 async function setEnforce(v: boolean) {
   try {
@@ -1361,6 +1372,15 @@ function switchTab(t: Tab) {
     <!-- ===== Security ===== -->
     <section v-else-if="tab === 'security'" class="max-w-3xl">
       <div class="card flex flex-col divide-y divide-border">
+        <div class="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div class="min-w-0 flex-1">
+            <label class="text-[13px] font-semibold" for="sessionDays">{{ t('adm.security.sessionDays') }}</label>
+            <div class="text-[12px] text-text-3">{{ t('adm.security.sessionDaysHint') }}</div>
+          </div>
+          <NativeSelect id="sessionDays" v-model.number="sessionDays" class="w-40" data-testid="session-days" @change="(e: Event) => setSessionDays(Number((e.target as HTMLSelectElement).value))">
+            <option v-for="d in SESSION_DAYS" :key="d" :value="d">{{ t('adm.security.days', { n: d }, d) }}</option>
+          </NativeSelect>
+        </div>
         <div class="flex items-center justify-between gap-4 p-5">
           <div>
             <div class="text-[13px] font-semibold">{{ t('adm.security.enforce') }}</div>

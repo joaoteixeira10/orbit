@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
 ### Changed
 
 - **A task ticked done goes sooner**: about a third of a second with

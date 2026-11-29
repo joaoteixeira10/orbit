@@ -105,6 +105,12 @@ set); passwords and tokens are secrets only.
   commit you want to ship.
 - [`CHANGELOG.md`](../CHANGELOG.md) `[Unreleased]` says what's in it (it's filled as changes
   merge, not at release time).
+- **The documentation matches what ships**: go through every change since
+  the last tag and update every mention — all Markdown (README, `docs/*.md`,
+  the user guide, configuration, security, troubleshooting, `deploy/`), the
+  compose files (`compose*.yml`) and the env samples (`.env.example`): new
+  or changed settings, env vars, defaults, routes, commands, services and
+  screens. Grep the old names and values across the repo.
 - Pick the **bare** semver: patch (`1.0.1`) for fixes, minor (`1.1.0`) for
   features, major for breaking changes.
 - The Gitea runner builds amd64 and arm64 and needs a few GB of free disk.

@@ -1771,7 +1771,9 @@ macOS Chrome), a push has a **Snooze 1 h** button.
 - **This device** — **Turn on** makes notifications appear as system
   notifications, even with Orbit closed (Web Push). **Send a test** checks it.
   Each browser or installed app is its own device; your devices are listed
-  with **Remove**. On iPhone and iPad, add Orbit to the Home Screen first and
+  with **Remove**. A device that can't be reached for more than 3 hours
+  (a laptop asleep) skips the pop-ups it missed — they're all in the bell —
+  and opening Orbit closes the ones already read elsewhere. On iPhone and iPad, add Orbit to the Home Screen first and
   turn it on from there.
 - **What reaches you** — per kind, a switch for **Devices** and, when the
   owner set up channels, one for **Channels**. By default, what's about you

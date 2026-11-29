@@ -119,7 +119,7 @@ How the app asks for an authenticator code, taken from PKI Management
 
 | Concern | Choice |
 |---|---|
-| Browser session | **Access JWT (HS256, 15 min) in JS memory only** + **refresh token (opaque, 30 d) in an `HttpOnly; SameSite=Strict; Path=/api/v1/auth` cookie** |
+| Browser session | **Access JWT (HS256, 15 min) in JS memory only** + **refresh token (opaque, the owner's session length after its last use — 7 d by default, Owner → Security) in an `HttpOnly; SameSite=Strict; Path=/api/v1/auth` cookie** |
 | CSRF | Double-submit cookie (`pki_csrf` readable cookie ↔ `X-CSRF-Token` header), enforced only on `/auth/refresh` + `/auth/logout`, the two endpoints that read the cookie. Every other route uses a bearer header, so CSRF can't reach it. |
 | Refresh | Rotating: each refresh marks the used row rotated and mints a new one with the **same stable `SessionID`**. A rotated token replayed within **30 s** is accepted (tab race). Past that it counts as **reuse**, which revokes the whole session plus an audit entry and alert. |
 | Instant revoke | `users.token_version` is embedded in the JWT (`tv`). Bumping it kills every live access token on the next request |
@@ -287,15 +287,21 @@ type Claims struct {
 - Parse **pins the alg family** (`*jwt.SigningMethodHMAC`) to block alg confusion.
 - `JWT_SECRET` must be ≥ 32 chars in release mode, or startup fails.
 
-### 3.2 Refresh token (opaque, 30 d, rotating)
+### 3.2 Refresh token (opaque, rotating, the owner's session length)
 - `base64url(32 random bytes)`, stored as sha256.
+- Lifetime: `Manager.RefreshTTL()` — the `session_idle_days` setting (1, 7,
+  14, 30 or 90 days; 7 when unset), counted from the token's last use; each
+  refresh issues a token with that lifetime, so a session in use never
+  expires, and `Refresh` also refuses a token unused for longer than the
+  current setting (a shortened length ends sessions already idle). The
+  cookie's `Max-Age` follows it.
 - `IssueRefreshToken` runs on every fresh login and creates a new `SessionID` (16 random bytes hex).
 - `Refresh`: look up by hash, then:
   - revoked with no `rotated_at` (logout/admin) → invalid;
   - rotated **> 30 s ago** → **reuse**: revoke the whole session and return `ErrRefreshReuse` with the user.
     The handler audits `auth.refresh_reuse`, raises the `refresh_reuse` alert and clears the cookies;
   - rotated ≤ 30 s ago → allowed if the session is still live (benign tab race), minting a sibling;
-  - then expired/user disabled → invalid; else set `revoked=true, rotated_at=now` (only if still unrevoked)
+  - then expired, unused past the session length, or user disabled → invalid; else set `revoked=true, rotated_at=now` (only if still unrevoked)
     and insert a new row with the same SessionID → new access token with `sid`.
 - Logout revokes the **whole session**, so a just-rotated predecessor can't resurrect it inside the grace window.
 - Sessions list = distinct live SessionIDs ordered by `last_used_at`.

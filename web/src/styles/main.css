@@ -626,6 +626,16 @@ textarea.outline-hidden:focus-visible,
   .subtab.on {
     @apply bg-background text-foreground shadow-sm dark:border-(--border-strong) dark:bg-(--fill-strong) dark:text-foreground;
   }
+  /* On a phone the tabs wrap onto as many rows as they need, each row
+     filled, instead of scrolling sideways with the last ones cut off. */
+  @media (max-width: 639px) {
+    .subtabs {
+      @apply flex w-full flex-wrap gap-0.5 overflow-visible;
+    }
+    .subtab {
+      @apply min-h-8 flex-auto;
+    }
+  }
   .subtab .count {
     @apply rounded-4xl bg-secondary px-1.5 text-xs text-text-2;
   }
@@ -642,6 +652,46 @@ textarea.outline-hidden:focus-visible,
   }
   tbody tr:hover {
     background: color-mix(in srgb, var(--fill) 50%, transparent);
+  }
+  /* table-stack (on a table's scrolling wrapper): narrow (a phone, a small
+     window), each row is a card — the header row hidden, each cell with
+     its label from data-label (a cell without one: the row's title), the
+     actions cell (.cell-actions) left-aligned under them. The
+     responsive-table guide's stacked layout. */
+  .table-stack {
+    container-type: inline-size;
+  }
+  @container (width < 640px) {
+    .table-stack table {
+      min-width: 0 !important;
+    }
+    .table-stack table,
+    .table-stack tbody,
+    .table-stack tr,
+    .table-stack td {
+      display: block;
+    }
+    .table-stack thead {
+      display: none;
+    }
+    .table-stack tr {
+      padding: 10px 14px;
+    }
+    .table-stack td {
+      padding: 2px 0;
+    }
+    .table-stack td[data-label]::before {
+      content: attr(data-label) ": ";
+      color: var(--text-3);
+      font-size: 12px;
+    }
+    .table-stack td.cell-actions > div {
+      justify-content: flex-start;
+      margin: 4px 0 0 -8px;
+    }
+    .table-stack td.cell-actions {
+      text-align: left;
+    }
   }
   .panel {
     border-radius: 12px;

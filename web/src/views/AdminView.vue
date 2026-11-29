@@ -915,7 +915,7 @@ function switchTab(t: Tab) {
         <Button @click="showUser = true"><Plus class="h-4 w-4" /> {{ t('admin.newUser') }}</Button>
       </div>
       <div class="card overflow-hidden">
-        <div class="overflow-x-auto"><table class="w-full min-w-[640px]">
+        <div class="table-stack overflow-x-auto"><table class="w-full min-w-[640px]">
           <thead class="border-b border-border">
             <tr><th class="th">{{ t('admin.colUsername') }}</th><th class="th">{{ t('common.type') }}</th><th class="th">{{ t('admin.colEmail') }}</th><th class="th">{{ t('admin.colRoles') }}</th><th class="th">{{ t('common.status') }}</th><th class="th">{{ t('admin.colLastLogin') }}</th><th class="th text-right">{{ t('common.actions') }}</th></tr>
           </thead>
@@ -928,21 +928,21 @@ function switchTab(t: Tab) {
                 </div>
                 <div v-if="u.display_name && u.display_name !== u.username" class="text-[12px] text-text-3">{{ u.display_name }}</div>
               </td>
-              <td class="td">
+              <td class="td" :data-label="t('common.type')">
                 <span
                   class="rounded-full px-2 py-0.5 text-[11px] font-medium"
                   :class="u.oidc ? 'bg-accent-bg text-accent-text' : 'bg-surface-3 text-text-2'"
                 >{{ u.oidc ? 'SSO' : t('admin.local') }}</span>
               </td>
-              <td class="td text-text-2">{{ u.email || '—' }}</td>
-              <td class="td text-text-2">{{ roleNames(u) }}</td>
-              <td class="td">
-                <div class="flex flex-wrap gap-1">
+              <td class="td text-text-2" :data-label="t('admin.colEmail')">{{ u.email || '—' }}</td>
+              <td class="td text-text-2" :data-label="t('admin.colRoles')">{{ roleNames(u) }}</td>
+              <td class="td" :data-label="t('common.status')">
+                <div class="inline-flex flex-wrap gap-1">
                   <span v-for="c in userChips(u)" :key="c.label" class="rounded-full px-2 py-0.5 text-[11px] font-medium" :class="chipClass[c.tone]" :title="c.title">{{ c.label }}</span>
                 </div>
               </td>
-              <td class="td whitespace-nowrap text-text-2" :title="u.last_login_at ? fmtDate(u.last_login_at) : ''">{{ u.last_login_at ? ago(u.last_login_at) : t('admin.never') }}</td>
-              <td class="td">
+              <td class="td whitespace-nowrap text-text-2" :data-label="t('admin.colLastLogin')" :title="u.last_login_at ? fmtDate(u.last_login_at) : ''">{{ u.last_login_at ? ago(u.last_login_at) : t('admin.never') }}</td>
+              <td class="td cell-actions">
                 <div class="flex justify-end gap-1">
                   <Button variant="ghost" class="px-2 py-1" :title="t('admin.edit')" @click="openEditUser(u)"><Pencil class="h-4 w-4" /></Button>
                   <Button variant="ghost" v-if="u.locked_until" class="px-2 py-1" :title="t('admin.unlock')" @click="unlockUser(u)"><LockOpen class="h-4 w-4" /></Button>
@@ -1028,24 +1028,24 @@ function switchTab(t: Tab) {
     <section v-else-if="tab === 'tokens'">
       <p class="mb-3 text-[12.5px] text-text-2">{{ t('admin.tokensHint') }}</p>
       <div class="card overflow-hidden">
-        <div class="overflow-x-auto"><table class="w-full min-w-[720px]">
+        <div class="table-stack overflow-x-auto"><table class="w-full min-w-[720px]">
           <thead class="border-b border-border">
             <tr><th class="th">{{ t('common.name') }}</th><th class="th">{{ t('admin.colOwner') }}</th><th class="th">{{ t('admin.colScope') }}</th><th class="th">{{ t('admin.colLastUsed') }}</th><th class="th">{{ t('admin.colExpires') }}</th><th class="th text-right">{{ t('common.actions') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="tk in allTokens" :key="tk.id" class="border-b border-line-soft last:border-0">
               <td class="td"><span class="font-medium">{{ tk.name }}</span> <span class="font-mono text-[11px] text-text-3">{{ tk.prefix }}…</span></td>
-              <td class="td font-mono">{{ tk.username || '—' }}</td>
-              <td class="td">
+              <td class="td font-mono" :data-label="t('admin.colOwner')">{{ tk.username || '—' }}</td>
+              <td class="td" :data-label="t('admin.colScope')">
                 <span v-if="!tk.privileges?.length && !tk.read_only" class="text-text-3">{{ t('admin.tokenFull') }}</span>
-                <span v-else class="flex flex-wrap gap-1">
+                <span v-else class="inline-flex flex-wrap gap-1">
                   <span v-if="tk.read_only" class="pill text-[11px]!">{{ t('settings.tokenReadOnly') }}</span>
                   <span v-for="p in tk.privileges ?? []" :key="p" class="pill text-[11px]!">{{ privLabel(p) }}</span>
                 </span>
               </td>
-              <td class="td text-text-2">{{ tk.last_used_at ? ago(tk.last_used_at) : t('admin.never') }}</td>
-              <td class="td text-text-2">{{ tk.expires_at ? fmtDate(tk.expires_at) : t('admin.never') }}</td>
-              <td class="td text-right">
+              <td class="td text-text-2" :data-label="t('admin.colLastUsed')">{{ tk.last_used_at ? ago(tk.last_used_at) : t('admin.never') }}</td>
+              <td class="td text-text-2" :data-label="t('admin.colExpires')">{{ tk.expires_at ? fmtDate(tk.expires_at) : t('admin.never') }}</td>
+              <td class="td text-right cell-actions">
                 <Button variant="ghost" class="px-2 py-1 text-crit-text" :title="t('admin.revoke')" @click="revokeTarget = tk"><Trash2 class="h-4 w-4" /></Button>
               </td>
             </tr>
@@ -1060,7 +1060,7 @@ function switchTab(t: Tab) {
       <AdminAudit />
     </section>
 
-    <section v-else-if="tab === 'branding'" class="grid items-start gap-5 lg:grid-cols-2">
+    <section v-else-if="tab === 'branding'" class="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <!-- LEFT column: Identity -->
       <div class="flex flex-col gap-5">
       <!-- Identity -->
@@ -1414,7 +1414,7 @@ function switchTab(t: Tab) {
 
     <!-- ===== Owner (god mode) ===== -->
     <section v-else-if="tab === 'owner'" class="flex flex-col gap-5">
-      <div class="grid items-start gap-5 lg:grid-cols-2">
+      <div class="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <!-- LEFT column: Feature flags -->
       <div class="flex flex-col gap-5">
       <!-- Feature flags -->
@@ -1517,7 +1517,7 @@ function switchTab(t: Tab) {
       </div>
 
       <!-- Diagrams and Apps: the two small ones, side by side -->
-      <div class="grid gap-5 lg:grid-cols-2">
+      <div class="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <!-- Diagrams: the draw.io editor's address -->
       <div class="card overflow-hidden" data-testid="drawio-admin">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3">

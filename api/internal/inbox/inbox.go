@@ -221,7 +221,7 @@ func (s *Service) sendAs(n models.Notification, p models.UserPrefs, d Delivery) 
 	v := ToView(n)
 	title, body := Render(p.Locale, v)
 	if d.Push && s.PushReady() {
-		pl := pushPayload{Title: title, Body: body, URL: n.Link, Tag: tagOf(n), Kind: n.Kind}
+		pl := pushPayload{Title: title, Body: body, URL: n.Link, Tag: tagOf(n), Kind: n.Kind, ID: n.ID}
 		if n.ID != "" {
 			pl.Snooze, pl.SnoozeLabel = s.snoozeURL(n.ID), "Snooze 1 h"
 			if lang(p.Locale) == "pt" {

@@ -148,7 +148,7 @@ func TestPush(t *testing.T) {
 	mu.Lock()
 	r := got[0]
 	mu.Unlock()
-	if !strings.HasPrefix(r.Header.Get("Authorization"), "vapid t=") || r.Header.Get("Content-Encoding") != "aes128gcm" || r.Header.Get("TTL") == "" {
+	if !strings.HasPrefix(r.Header.Get("Authorization"), "vapid t=") || r.Header.Get("Content-Encoding") != "aes128gcm" || r.Header.Get("TTL") != "10800" {
 		t.Errorf("headers: %v", r.Header)
 	}
 

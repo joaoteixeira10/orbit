@@ -66,6 +66,9 @@ type pushPayload struct {
 	URL   string `json:"url"`
 	Tag   string `json:"tag"`
 	Kind  string `json:"kind"`
+	// ID is the notification's: an Orbit page closes the system notification
+	// once it's read (on this device or another).
+	ID string `json:"id,omitempty"`
 	// Snooze is the signed address of the notification's "Snooze" button.
 	Snooze      string `json:"snooze,omitempty"`
 	SnoozeLabel string `json:"snooze_label,omitempty"`
@@ -93,6 +96,9 @@ func (s *Service) push(userID string, p pushPayload) {
 
 var errGone = errors.New("subscription gone")
 
+// pushTTL is how long a push service keeps a push for a device it can't reach.
+const pushTTL = 3 * 3600
+
 func (s *Service) sendOne(sub models.PushSubscription, msg []byte) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -100,7 +106,10 @@ func (s *Service) sendOne(sub models.PushSubscription, msg []byte) error {
 		Endpoint: sub.Endpoint, Keys: webpush.Keys{P256dh: sub.P256dh, Auth: sub.Auth},
 	}, &webpush.Options{
 		HTTPClient: s.client, Subscriber: s.subscriber, VAPIDPublicKey: s.vapidPub, VAPIDPrivateKey: s.vapidPriv,
-		TTL: 24 * 3600, Urgency: webpush.UrgencyNormal,
+		// A push that couldn't be delivered in 3 hours is dropped: a device
+		// asleep all day mustn't wake to the day's notifications, already
+		// read elsewhere (the inbox still has them all).
+		TTL: pushTTL, Urgency: webpush.UrgencyNormal,
 	})
 	if err != nil {
 		return err

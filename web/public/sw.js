@@ -22,7 +22,8 @@ self.addEventListener('push', (event) => {
         renotify: !!data.tag,
         icon: '/favicon-192.png',
         badge: '/favicon-192.png',
-        data: { url: data.url || '/', snooze: data.snooze || '' },
+        // id: the page closes it once the notification is read (anywhere).
+        data: { url: data.url || '/', snooze: data.snooze || '', id: data.id || '' },
         // A "Snooze" button where the system shows buttons (Android, desktop).
         actions: data.snooze ? [{ action: 'snooze', title: data.snooze_label || 'Snooze 1 h' }] : [],
       })

@@ -8,6 +8,20 @@ import { useToastStore } from '@/stores/toast'
 // The notification inbox (the bell): the newest notifications, how many are
 // unread, and live updates — a new one is added (or a grouped one moves to
 // the top) as it happens.
+// closeRead closes this device's system notifications (Web Push) for
+// notifications already read — on this device or another: a push that came
+// late (the device was asleep) mustn't sit there once it's been seen.
+async function closeRead(readIds: Set<string>) {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration()
+    for (const n of (await reg?.getNotifications()) ?? []) {
+      if (n.data?.id && readIds.has(n.data.id)) n.close()
+    }
+  } catch {
+    /* no service worker here */
+  }
+}
+
 export const useInboxStore = defineStore('inbox', {
   state: () => ({
     items: [] as InboxItem[],
@@ -22,6 +36,7 @@ export const useInboxStore = defineStore('inbox', {
       this.unread = r.unread
       this.more = r.more
       this.loaded = true
+      void closeRead(new Set(r.items.filter((n) => n.read).map((n) => n.id)))
     },
     async loadMore() {
       const last = this.items[this.items.length - 1]
@@ -41,6 +56,7 @@ export const useInboxStore = defineStore('inbox', {
       if (!fresh.length) return
       for (const n of fresh) n.read = true
       this.unread = Math.max(0, this.unread - fresh.length)
+      void closeRead(new Set(fresh.map((n) => n.id)))
       await inboxApi.read({ ids: fresh.map((n) => n.id) }).catch(() => {})
     },
     // snooze puts one off until then: it leaves the list (and comes back
@@ -53,6 +69,7 @@ export const useInboxStore = defineStore('inbox', {
     },
     async markAll() {
       for (const n of this.items) n.read = true
+      void closeRead(new Set(this.items.map((n) => n.id)))
       this.unread = 0
       await inboxApi.read({ all: true }).catch(() => {})
     },

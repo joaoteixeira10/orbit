@@ -6,6 +6,12 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Changed
+
+- **A task ticked done goes sooner**: about 0.7 s with animations (the
+  tick shows, the row fades), 0.3 s without — it took close to 2 s; on
+  Home the moment counts from the tick, not from the server's answer.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added

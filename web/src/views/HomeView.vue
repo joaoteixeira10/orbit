@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vCountUp, celebrate } from '@/lib/motion'
+import { vCountUp, celebrate, doneHold } from '@/lib/motion'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -142,6 +142,8 @@ async function toggle(x: Task) {
   // The last one for today done: a little celebration.
   const day = data.value ? [...data.value.overdue, ...data.value.today] : []
   if (x.done && day.includes(x) && day.every((y) => y.done)) celebrate()
+  // It goes after a moment counted from the tick, not from the server's answer.
+  const gone = new Promise((ok) => setTimeout(ok, doneHold()))
   try {
     const r = await tasksApi.update(x.id, { completed: x.done })
     if (r.repeated) toast.success(t('tasks.repeated', { date: relDay(r.task.due!) }))
@@ -150,10 +152,9 @@ async function toggle(x: Task) {
     x.done = !x.done
     toast.error(e.message)
   }
-  setTimeout(() => {
-    justDone.value.delete(x.id)
-    void load()
-  }, 1200)
+  await gone
+  justDone.value.delete(x.id)
+  void load()
 }
 const openTask = ref<{ ws: string; id: string } | null>(null)
 async function open(x: Task) {

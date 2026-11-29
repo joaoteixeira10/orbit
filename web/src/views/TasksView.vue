@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vCountUp, vFlip, celebrate } from '@/lib/motion'
+import { vCountUp, vFlip, celebrate, doneHold } from '@/lib/motion'
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -336,7 +336,7 @@ async function toggle(x: Task) {
   const done = !x.done
   if (done) {
     justDone.value.add(x.id)
-    setTimeout(() => justDone.value.delete(x.id), 1400)
+    setTimeout(() => justDone.value.delete(x.id), doneHold())
   }
   try {
     const forToday = !!x.due && x.due <= today && counts.value.today > 0
@@ -759,15 +759,16 @@ html.holiday .lists-pane {
   padding-left: 4px;
 }
 .row-wrap.leaving {
-  animation: leave 1.4s var(--ease) forwards;
+  /* the tick shows, then the row fades as it goes (doneHold: 0.7 s) */
+  animation: leave 0.7s var(--ease) forwards;
 }
 @keyframes leave {
   0%,
-  70% {
+  30% {
     opacity: 1;
   }
   100% {
-    opacity: 0.35;
+    opacity: 0;
   }
 }
 .add-row {

@@ -22,6 +22,13 @@ export function moving(): boolean {
   return !document.documentElement.classList.contains('no-motion')
 }
 
+/** How long a task just ticked done stays in a list before it goes: long
+ *  enough to see the tick (and, with motion, the row fade), short enough
+ *  not to wait for it. */
+export function doneHold(): number {
+  return moving() ? 700 : 300
+}
+
 type VTDocument = Document & { startViewTransition?: (cb: () => Promise<void> | void) => { finished: Promise<void> } }
 
 /** Light ↔ dark: the new look rises from the bottom of the window with a soft

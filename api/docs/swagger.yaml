@@ -119,6 +119,46 @@ definitions:
         additionalProperties: {}
         type: object
     type: object
+  api.appCard:
+    properties:
+      lines:
+        items:
+          $ref: '#/definitions/api.appCardLine'
+        type: array
+      link:
+        type: string
+      sections:
+        items:
+          $ref: '#/definitions/api.appSection'
+        type: array
+      subtitle:
+        type: string
+      title:
+        type: string
+    type: object
+  api.appCardItem:
+    properties:
+      done:
+        type: boolean
+      id:
+        type: string
+      link:
+        type: string
+      note:
+        type: string
+      text:
+        type: string
+      toggle:
+        description: Orbit may tick it
+        type: boolean
+    type: object
+  api.appCardLine:
+    properties:
+      link:
+        type: string
+      text:
+        type: string
+    type: object
   api.appCheckResponse:
     properties:
       frameable:
@@ -132,6 +172,33 @@ definitions:
       why:
         description: 'no: headers | elsewhere'
         type: string
+    type: object
+  api.appNoticeRequest:
+    properties:
+      body:
+        maxLength: 1000
+        type: string
+      group:
+        description: |-
+          Group folds a repeat within a few minutes into the unread entry
+          (e.g. one per reminder kind).
+        maxLength: 60
+        type: string
+      link:
+        maxLength: 500
+        type: string
+      title:
+        maxLength: 200
+        type: string
+    required:
+    - title
+    type: object
+  api.appProgress:
+    properties:
+      done:
+        type: integer
+      total:
+        type: integer
     type: object
   api.appRequest:
     properties:
@@ -164,6 +231,27 @@ definitions:
         type: string
       workspace_id:
         type: string
+    type: object
+  api.appSection:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/api.appCardItem'
+        type: array
+      progress:
+        $ref: '#/definitions/api.appProgress'
+      title:
+        type: string
+    type: object
+  api.appTickRequest:
+    properties:
+      done:
+        type: boolean
+      item:
+        maxLength: 100
+        type: string
+    required:
+    - item
     type: object
   api.assistantApplyRequest:
     properties:
@@ -813,6 +901,54 @@ definitions:
       updated_at:
         type: string
       workspace_id:
+        type: string
+    type: object
+  api.connAppRequest:
+    properties:
+      card_url:
+        maxLength: 500
+        type: string
+      clear_token:
+        type: boolean
+      incoming:
+        description: 'create: make an incoming address too'
+        type: boolean
+      name:
+        maxLength: 60
+        type: string
+      show_on_home:
+        type: boolean
+      token:
+        description: '"" keeps the one there; send clear_token to remove it'
+        maxLength: 2000
+        type: string
+    type: object
+  api.connAppResponse:
+    properties:
+      card_url:
+        type: string
+      checked_at:
+        type: string
+      created_at:
+        type: string
+      has_token:
+        type: boolean
+      id:
+        type: string
+      incoming:
+        description: an incoming address is set
+        type: boolean
+      incoming_url:
+        description: 'IncomingURL is shown once: when the address is made (or made
+          again).'
+        type: string
+      last_error:
+        type: string
+      name:
+        type: string
+      show_on_home:
+        type: boolean
+      updated_at:
         type: string
     type: object
   api.courseRequest:
@@ -3358,6 +3494,11 @@ definitions:
         type: boolean
       passwordless_enabled:
         type: boolean
+      session_idle_days:
+        description: |-
+          SessionIdleDays: a signed-in device signs in again after this many days
+          unused (1, 7, 14, 30 or 90).
+        type: integer
     type: object
   api.shareLinkRequest:
     properties:
@@ -5742,6 +5883,28 @@ paths:
       security:
       - BearerAuth: []
       summary: Can an app be shown in a frame?
+      tags:
+      - apps
+  /apps/incoming/{id}:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: App id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The notification
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.appNoticeRequest'
+      responses:
+        "202":
+          description: Accepted
+      summary: A connected app sends a notification
       tags:
       - apps
   /assistant:
@@ -8665,6 +8828,154 @@ paths:
       summary: Revoke an API token
       tags:
       - auth
+  /me/apps:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/api.connAppResponse'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: My connected apps
+      tags:
+      - apps
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: The app
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.connAppRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.connAppResponse'
+      security:
+      - BearerAuth: []
+      summary: Connect an app
+      tags:
+      - apps
+  /me/apps/{id}:
+    delete:
+      parameters:
+      - description: App id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Disconnect an app
+      tags:
+      - apps
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: App id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.connAppRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.connAppResponse'
+      security:
+      - BearerAuth: []
+      summary: Update a connected app
+      tags:
+      - apps
+  /me/apps/{id}/card:
+    get:
+      parameters:
+      - description: App id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.appCard'
+      security:
+      - BearerAuth: []
+      summary: A connected app's card
+      tags:
+      - apps
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: App id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The item
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.appTickRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.appCard'
+      security:
+      - BearerAuth: []
+      summary: Tick an item of a connected app's card
+      tags:
+      - apps
+  /me/apps/{id}/incoming:
+    post:
+      parameters:
+      - description: App id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.connAppResponse'
+      security:
+      - BearerAuth: []
+      summary: Make (or remove) a connected app's incoming address
+      tags:
+      - apps
   /me/assistant:
     get:
       produces:

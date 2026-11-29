@@ -28,6 +28,8 @@ import HolidayCorner from '@/components/holiday/HolidayCorner.vue'
 import HolidayHang from '@/components/holiday/HolidayHang.vue'
 import { useHolidayStore } from '@/stores/holiday'
 import { habitsApi, counts as habitCounts, doneInWeek, mondayOf, type Habit } from '@/lib/habits'
+import AppCard from '@/components/AppCard.vue'
+import { appsApi, type ConnectedApp } from '@/lib/connectedApps'
 import { Button } from '@/components/shadcn/button'
 
 // Home. At / it is Today across every workspace: what's late and due, the
@@ -69,6 +71,15 @@ async function toggleHabit(h: Habit) {
     toast.error(e.message)
   }
 }
+// Connected apps' cards (your own Home only): those with a card to show.
+const apps = ref<ConnectedApp[]>([])
+watch(
+  wsId,
+  async (w) => {
+    apps.value = !w && auth.features.connected_apps !== false ? (await appsApi.list().catch(() => [])).filter((a) => a.card_url && a.show_on_home) : []
+  },
+  { immediate: true },
+)
 const habitsLink = computed(() => {
   const ws = wsId.value || todayHabits.value[0]?.workspace_id
   return ws ? { name: 'ws-habits', params: { ws } } : null
@@ -394,6 +405,9 @@ const nothing = computed(() => !!data.value && !data.value.overdue.length && !da
           </button>
         </div>
       </section>
+
+      <!-- Connected apps' cards -->
+      <AppCard v-for="a in apps" :key="a.id" :app="a" />
 
       <!-- Exams to count down to -->
       <section v-if="data.exams?.length" class="widget card relative p-5" data-testid="exams">

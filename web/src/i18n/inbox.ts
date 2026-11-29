@@ -40,6 +40,7 @@ export const inboxEn = {
       focus_done: { title: 'Time for a break', body: '{minutes} min of focus · {title}' },
       git_issue: { title: '{actor} opened an issue', body: '{title} · {repo}', titleMany: '{n} new issues on {repo}', bodyMany: 'The latest, by {actor}: {title}' },
       git_assigned: { title: 'Assigned to you on {forge}', body: '{title} · {ws}' },
+      app_notice: { title: '{title}', body: '{body} · {app}' },
     },
     digest: {
       tasks: 'no tasks | 1 task | {n} tasks',
@@ -73,6 +74,7 @@ export const inboxEn = {
       workspace: { label: 'Workspaces', desc: 'Added to one, your role changed, removed' },
       activity: { label: 'Shared workspace activity', desc: 'Others adding and completing things (mute a workspace from its ⋯ menu)' },
       git: { label: 'Issues from git', desc: 'A new issue on a repository a list is linked to (not on the list’s first sync)' },
+      app: { label: 'From your apps', desc: 'What your connected apps send you (Settings → Connected apps)' },
       digest: { label: 'Daily summary', desc: 'Your tasks and events of the day' },
     },
     digest: 'Daily summary',
@@ -155,6 +157,7 @@ export const inboxPt: typeof inboxEn = {
       focus_done: { title: 'Hora de uma pausa', body: '{minutes} min de foco · {title}' },
       git_issue: { title: '{actor} abriu uma issue', body: '{title} · {repo}', titleMany: '{n} issues novas em {repo}', bodyMany: 'A mais recente, de {actor}: {title}' },
       git_assigned: { title: 'Atribuída a si no {forge}', body: '{title} · {ws}' },
+      app_notice: { title: '{title}', body: '{body} · {app}' },
     },
     digest: {
       tasks: 'sem tarefas | 1 tarefa | {n} tarefas',
@@ -188,6 +191,7 @@ export const inboxPt: typeof inboxEn = {
       workspace: { label: 'Espaços', desc: 'Acesso a um espaço, mudança de papel, remoção' },
       activity: { label: 'Atividade nos espaços partilhados', desc: 'Outros a adicionar e concluir coisas (silencie um espaço no seu menu ⋯)' },
       git: { label: 'Issues do git', desc: 'Uma issue nova num repositório a que uma lista está ligada (não na primeira sincronização da lista)' },
+      app: { label: 'Das suas apps', desc: 'O que as suas apps ligadas lhe enviam (Definições → Apps ligadas)' },
       digest: { label: 'Resumo diário', desc: 'As suas tarefas e eventos do dia' },
     },
     digest: 'Resumo diário',

@@ -1129,3 +1129,20 @@ const InOpenList = "list_id NOT IN (SELECT id FROM task_lists WHERE archived_at 
 
 // AssigneeArg is MineOrUnassigned's argument for uid.
 func AssigneeArg(uid string) string { return `%"` + uid + `"%` }
+
+// ConnectedApp is another app a person connected (Settings → Connected
+// apps): its card, fetched by the server with the app's own token (sealed)
+// and shown on their Home, and an incoming address (its secret stored as a
+// hash) through which the app sends them notifications. Nothing about any
+// one app: the formats are docs/INTEGRATIONS.md.
+type ConnectedApp struct {
+	Base
+	UserID       string     `gorm:"size:36;not null;index" json:"-"`
+	Name         string     `gorm:"size:60;not null" json:"name"`
+	CardURL      string     `gorm:"size:500" json:"card_url"`
+	TokenSealed  []byte     `json:"-"`
+	ShowOnHome   bool       `gorm:"not null;default:true" json:"show_on_home"`
+	IncomingHash string     `gorm:"size:64;index" json:"-"`
+	LastError    string     `gorm:"size:300" json:"last_error,omitempty"`
+	CheckedAt    *time.Time `json:"checked_at,omitempty"`
+}

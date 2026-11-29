@@ -39,6 +39,7 @@ var guides = []Guide{
 	{"troubleshooting", "Troubleshooting", "TROUBLESHOOTING.md"},
 	{"security", "Security", "SECURITY.md"},
 	{"api", "API for scripts", "API.md"},
+	{"integrations", "Integrating with Orbit", "INTEGRATIONS.md"},
 	{"changelog", "What's new", "CHANGELOG.md"},
 }
 

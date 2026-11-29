@@ -114,6 +114,10 @@ type Config struct {
 	// people may use as their own assistant's even on a private network;
 	// any other must be public and use https.
 	AIServers []string // AI_SERVERS (comma list of addresses)
+	// AppServers are connected apps' servers people may add even on a
+	// private network or over plain http (your own app on the LAN); any
+	// other app must be public and use https.
+	AppServers []string // APP_SERVERS (comma list of addresses)
 	// DrawioURL is where the draw.io editor for Diagrams is loaded from:
 	// draw.io's own (the default), or your own (the jgraph/drawio container).
 	// An admin can change it in Settings.
@@ -196,6 +200,7 @@ func Load() (*Config, error) {
 		TrustedProxies:      splitNonEmpty(env("TRUSTED_PROXIES", "")),
 		GitServers:          splitNonEmpty(env("GIT_SERVERS", "")),
 		AIServers:           splitNonEmpty(env("AI_SERVERS", "")),
+		AppServers:          splitNonEmpty(env("APP_SERVERS", "")),
 		DrawioURL:           env("DRAWIO_URL", "https://embed.diagrams.net"),
 		EmbedSites:          splitNonEmpty(env("EMBED_SITES", "")),
 		MaxBodyBytes:        int64(envInt("MAX_BODY_BYTES", 4<<20)), // 4 MiB

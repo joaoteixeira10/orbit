@@ -51,6 +51,10 @@ const (
 	// read-only website (at /site/<name>, or a domain of its own). On by
 	// default.
 	PublicSites = "public_sites"
+	// ConnectedApps lets each person connect other apps (Settings →
+	// Connected apps): their cards on Home, their notifications in the bell.
+	// On by default.
+	ConnectedApps = "connected_apps"
 )
 
 const settingKey = "features"
@@ -72,6 +76,7 @@ var Defaults = map[string]bool{
 	GuestLinks:            true,
 	PublicForms:           true,
 	PublicSites:           true,
+	ConnectedApps:         true,
 }
 
 // All returns every known flag with its effective value (stored value, else

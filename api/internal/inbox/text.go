@@ -40,6 +40,7 @@ var phrases = map[string]map[string]phrase{
 		"focus_done":    {title: "Time for a break", body: "{minutes} min of focus · {title}"},
 		"git_issue":     {title: "{actor} opened an issue", body: "{title} · {repo}", titleMany: "{n} new issues on {repo}", bodyMany: "The latest, by {actor}: {title}"},
 		"git_assigned":  {title: "Assigned to you on {forge}", body: "{title} · {ws}"},
+		"app_notice":    {title: "{title}", body: "{body} · {app}"},
 	},
 	"pt": {
 		"test":          {title: "As notificações estão ligadas", body: "Este dispositivo vai receber as notificações do Orbit."},
@@ -65,6 +66,7 @@ var phrases = map[string]map[string]phrase{
 		"focus_done":    {title: "Hora de uma pausa", body: "{minutes} min de foco · {title}"},
 		"git_issue":     {title: "{actor} abriu uma issue", body: "{title} · {repo}", titleMany: "{n} issues novas em {repo}", bodyMany: "A mais recente, de {actor}: {title}"},
 		"git_assigned":  {title: "Atribuída a si no {forge}", body: "{title} · {ws}"},
+		"app_notice":    {title: "{title}", body: "{body} · {app}"},
 	},
 }
 
@@ -175,6 +177,7 @@ var pings = map[string]map[string]string{
 		Workspace: "A change in your workspaces",
 		Activity:  "New activity in a shared workspace",
 		Git:       "A new issue on a linked repository",
+		App:       "A notification from one of your apps",
 		Digest:    "Your daily summary is ready",
 		"":        "You have a new notification",
 		"open":    "Open Orbit to see it",
@@ -186,6 +189,7 @@ var pings = map[string]map[string]string{
 		Workspace: "Uma alteração nos seus espaços",
 		Activity:  "Nova atividade num espaço partilhado",
 		Git:       "Uma nova issue num repositório ligado",
+		App:       "Uma notificação de uma das suas apps",
 		Digest:    "O seu resumo do dia está pronto",
 		"":        "Tem uma nova notificação",
 		"open":    "Abra o Orbit para a ver",

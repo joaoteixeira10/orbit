@@ -781,6 +781,7 @@ const featureMeta = computed<{ key: string; label: string; hint: string }[]>(() 
   { key: 'guest_links', label: t('share.feature'), hint: t('share.featureHint') },
   { key: 'public_forms', label: t('forms.feature'), hint: t('forms.featureHint') },
   { key: 'public_sites', label: t('site.feature'), hint: t('site.featureHint') },
+  { key: 'connected_apps', label: t('connected.feature'), hint: t('connected.featureHint') },
   { key: 'personal_channels', label: t('adm.owner.feature.ownChannels'), hint: t('adm.owner.feature.ownChannelsHint') },
   { key: 'step_up_auth', label: t('adm.owner.feature.stepUp'), hint: t('adm.owner.feature.stepUpHint') },
 ])

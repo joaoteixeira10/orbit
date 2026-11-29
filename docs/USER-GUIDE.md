@@ -1741,6 +1741,32 @@ Orbit's owner allows** (Owner → Owner → Apps).
 - If the owner later takes a site off the list, its apps stay but show
   that it isn't allowed any more.
 
+### Connected apps
+
+**Settings → Connected apps** links another app you use to Orbit — yours
+alone, not the workspace's: a **card** of its own on your Home (Today), and
+its **notifications** in your bell. Any app that follows
+[Integrating with Orbit](INTEGRATIONS.md) can be connected.
+
+- **Connect an app**: a **name**, the app's **card address** (the app tells
+  you; leave it empty for notifications only), a **token** you made in the
+  app for Orbit (kept sealed, never shown again), and **Let it send me
+  notifications** — Orbit then shows an **incoming address** once: paste it
+  in the app's settings.
+- **The card** shows what the app says — a title, sections with progress
+  bars, items you can tick (the app is told), links back to it. Orbit's
+  server fetches it, never your browser. **Show its card on Home** hides or
+  shows it.
+- **Its notifications** reach you as **From your apps** (Settings →
+  Notifications decides devices and channels; quiet hours apply). **New
+  address** makes another (the old one stops); **Stop notifications** ends
+  them.
+- **Disconnect** removes the card and the address; nothing changes in the
+  app.
+- An app must be public and use https, unless Orbit's operator allows its
+  server (`APP_SERVERS`). The owner can turn connected apps off (Owner →
+  Feature flags).
+
 ## 24. Notifications
 
 Everything lands in the **bell** (top of the sidebar; top bar on a phone),
@@ -1760,6 +1786,8 @@ all as read** clears the count. What you get:
   notes and events, completing tasks, joining. A burst of the same thing by
   the same person is one notification (*Ana added 4 tasks*). To quiet a
   workspace, `⋯` next to its name → **Mute activity**.
+- **From your apps** — what your [connected apps](#connected-apps) send
+  you. Reaches your devices by default.
 - **Issues from git** — someone opens an issue on a repository a list of the
   workspace is linked to: its new task, and who opened it. Several within a
   few minutes are one notification (*3 new issues on team/app*). Not for the

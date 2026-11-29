@@ -8,6 +8,12 @@ merge, not at release time.
 
 ### Added
 
+- **Connected apps** (Settings → Connected apps): link another app to
+  Orbit — its card on your Home (fetched by the server with the app's
+  token; items you can tick), its notifications in your bell as "From your
+  apps". Any app can integrate through two small formats, described in the
+  new guide **Integrating with Orbit** (`docs/INTEGRATIONS.md`). Apps on a
+  private network need `APP_SERVERS`; the owner can turn the feature off.
 - **Notifications for git issues**: a new issue on a linked repository
   tells the workspace's members (a new kind, "Issues from git" — the bell
   by default), with a line in its Activity; an issue assigned to someone

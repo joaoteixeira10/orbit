@@ -4648,6 +4648,57 @@ test('sprints on the Board: one made, the board shows it, a new card goes in it,
   await expect(page.locator('.board-card', { hasText: 'Sprint work' })).toBeVisible()
 })
 
+test('a connected app: connected in Settings, its card on Home with an item ticked through it, its notification in the bell', async ({ page, request }) => {
+  // The app: a card at /card for the token "plant-token", an item to tick.
+  let watered = false
+  const app = createServer((req, res) => {
+    if (req.headers.authorization !== 'Bearer plant-token') {
+      res.writeHead(401).end()
+      return
+    }
+    let body = ''
+    req.on('data', (c) => (body += c))
+    req.on('end', () => {
+      if (req.method === 'POST') watered = JSON.parse(body || '{}').done === true
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ title: 'Plantwise', subtitle: '1 plant needs water', sections: [{ title: 'Today', progress: { done: watered ? 1 : 0, total: 1 }, items: [{ id: 'cactus', text: 'Cactus', done: watered, toggle: true }] }] }))
+    })
+  })
+  await new Promise<void>((ok) => app.listen(18089, '127.0.0.1', ok))
+  try {
+    await signIn(page, NEW_PASSWORD)
+    await page.goto('/settings')
+    const box = page.getByTestId('connected-apps')
+    await box.getByTestId('app-add').click()
+    await box.getByLabel('Name').fill('Plantwise')
+    await box.getByLabel('Card address').fill('http://127.0.0.1:18089/card')
+    await box.getByLabel('The app’s token').fill('plant-token')
+    await box.getByTestId('app-connect').click()
+    const address = (await box.getByTestId('incoming-url').textContent())!.trim()
+    expect(address).toContain('/api/v1/apps/incoming/')
+
+    // the card on Home; ticking tells the app
+    await page.goto('/')
+    const card = page.getByTestId('app-card')
+    await expect(card).toContainText('Plantwise')
+    await expect(card).toContainText('1 plant needs water')
+    await card.getByTestId('app-card-tick').click()
+    await expect(card.getByTestId('app-card-tick')).toHaveAttribute('aria-pressed', 'true')
+    expect(watered).toBe(true)
+
+    // the app sends a notification through its address: it's in the bell
+    const path = new URL(address).pathname
+    const secret = address.split('#')[1]
+    const sent = await request.post(path, { headers: { Authorization: `Bearer ${secret}` }, data: { title: 'Water the cactus', body: 'It has been 14 days' } })
+    expect(sent.status()).toBe(202)
+    const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+    const inbox = await (await request.get('/api/v1/me/notifications', { headers: { Authorization: `Bearer ${login.access_token}` } })).json()
+    expect(inbox.items.some((n: { verb: string; params?: { title?: string } }) => n.verb === 'app_notice' && n.params?.title === 'Water the cactus')).toBe(true)
+  } finally {
+    app.close()
+  }
+})
+
 // Keep this the last test: a restore rewinds the instance to the backup.
 test('a backup of this Orbit restored from Owner → Backups: what came after is gone, everyone signs in again', async ({ page, request }) => {
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()

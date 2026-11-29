@@ -26,7 +26,7 @@ import Overlay from '@/components/ui/Overlay.vue'
 import Confirm from '@/components/ui/Confirm.vue'
 import OtpSetup from '@/components/ui/OtpSetup.vue'
 import CodeInput from '@/components/ui/CodeInput.vue'
-import { User, Palette, Globe, Lock, Bell, ShieldCheck, KeyRound, Fingerprint, Trash2, Terminal, Copy, Sun, Moon, Monitor, SunMoon, Eye, EyeOff, Upload, MonitorSmartphone, Smartphone, Laptop, LogOut, CalendarRange, Plus, ExternalLink, GitBranch, Bot, Sparkles, LockKeyhole } from '@lucide/vue'
+import { User, Palette, Globe, Lock, Bell, ShieldCheck, KeyRound, Fingerprint, Trash2, Terminal, Copy, Sun, Moon, Monitor, SunMoon, Eye, EyeOff, Upload, MonitorSmartphone, Smartphone, Laptop, LogOut, CalendarRange, Plus, ExternalLink, GitBranch, Bot, Sparkles, LockKeyhole , Plug } from '@lucide/vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import { calendarApi, type Feed } from '@/api/planner'
 import { useWorkspacesStore } from '@/stores/workspaces'
@@ -36,6 +36,7 @@ import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { NativeSelect } from '@/components/shadcn/native-select'
 import { Slider } from '@/components/shadcn/slider'
+import ConnectedApps from '@/components/settings/ConnectedApps.vue'
 
 const prefs = usePrefsStore()
 // The system's reduced motion holds the app still whatever the switch says.
@@ -63,6 +64,7 @@ const sections = computed(() => [
     { id: 'notifications', label: t('settings.notifications'), icon: Bell },
     ...(auth.features.git_integration !== false ? [{ id: 'git', label: t('git.settings.title'), icon: GitBranch }] : []),
     ...(auth.features.calendar_feeds !== false ? [{ id: 'feeds', label: t('settings.feeds'), icon: CalendarRange }] : []),
+    ...(auth.features.connected_apps !== false ? [{ id: 'apps', label: t('connected.title'), icon: Plug }] : []),
     ...(assistant.status?.own_allowed ? [{ id: 'assistant', label: t('assistant.title'), icon: Sparkles }] : []),
   ] },
   { group: t('settings.security'), items: [
@@ -682,6 +684,12 @@ onMounted(loadSessions)
         <section id="notifications" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Bell class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.notifications') }}</h2></div>
           <div class="p-5"><NotificationSettings /></div>
+        </section>
+
+        <!-- Connected apps -->
+        <section v-if="auth.features.connected_apps !== false" id="apps" class="card overflow-hidden scroll-mt-4">
+          <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Plug class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('connected.title') }}</h2></div>
+          <div class="p-5"><ConnectedApps /></div>
         </section>
 
         <!-- Git accounts -->

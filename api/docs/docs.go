@@ -94,6 +94,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/apps/incoming/{id}": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "A connected app sends a notification",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The notification",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.appNoticeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    }
+                }
+            }
+        },
         "/apps/{id}": {
             "put": {
                 "security": [
@@ -4921,6 +4955,248 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/me/apps": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "My connected apps",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.connAppResponse"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "Connect an app",
+                "parameters": [
+                    {
+                        "description": "The app",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.connAppRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/api.connAppResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/apps/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "Update a connected app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to change",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.connAppRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.connAppResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "Disconnect an app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/me/apps/{id}/card": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "A connected app's card",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.appCard"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "Tick an item of a connected app's card",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The item",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.appTickRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.appCard"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/apps/{id}/incoming": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "Make (or remove) a connected app's incoming address",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.connAppResponse"
+                        }
                     }
                 }
             }
@@ -13823,6 +14099,67 @@ const docTemplate = `{
                 }
             }
         },
+        "api.appCard": {
+            "type": "object",
+            "properties": {
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.appCardLine"
+                    }
+                },
+                "link": {
+                    "type": "string"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.appSection"
+                    }
+                },
+                "subtitle": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.appCardItem": {
+            "type": "object",
+            "properties": {
+                "done": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "link": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "toggle": {
+                    "description": "Orbit may tick it",
+                    "type": "boolean"
+                }
+            }
+        },
+        "api.appCardLine": {
+            "type": "object",
+            "properties": {
+                "link": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
         "api.appCheckResponse": {
             "type": "object",
             "properties": {
@@ -13836,6 +14173,42 @@ const docTemplate = `{
                 "why": {
                     "description": "no: headers | elsewhere",
                     "type": "string"
+                }
+            }
+        },
+        "api.appNoticeRequest": {
+            "type": "object",
+            "required": [
+                "title"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "group": {
+                    "description": "Group folds a repeat within a few minutes into the unread entry\n(e.g. one per reminder kind).",
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "link": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 200
+                }
+            }
+        },
+        "api.appProgress": {
+            "type": "object",
+            "properties": {
+                "done": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
@@ -13881,6 +14254,38 @@ const docTemplate = `{
                 },
                 "workspace_id": {
                     "type": "string"
+                }
+            }
+        },
+        "api.appSection": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.appCardItem"
+                    }
+                },
+                "progress": {
+                    "$ref": "#/definitions/api.appProgress"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.appTickRequest": {
+            "type": "object",
+            "required": [
+                "item"
+            ],
+            "properties": {
+                "done": {
+                    "type": "boolean"
+                },
+                "item": {
+                    "type": "string",
+                    "maxLength": 100
                 }
             }
         },
@@ -14793,6 +15198,74 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "workspace_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.connAppRequest": {
+            "type": "object",
+            "properties": {
+                "card_url": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "clear_token": {
+                    "type": "boolean"
+                },
+                "incoming": {
+                    "description": "create: make an incoming address too",
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "show_on_home": {
+                    "type": "boolean"
+                },
+                "token": {
+                    "description": "\"\" keeps the one there; send clear_token to remove it",
+                    "type": "string",
+                    "maxLength": 2000
+                }
+            }
+        },
+        "api.connAppResponse": {
+            "type": "object",
+            "properties": {
+                "card_url": {
+                    "type": "string"
+                },
+                "checked_at": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "has_token": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "incoming": {
+                    "description": "an incoming address is set",
+                    "type": "boolean"
+                },
+                "incoming_url": {
+                    "description": "IncomingURL is shown once: when the address is made (or made again).",
+                    "type": "string"
+                },
+                "last_error": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "show_on_home": {
+                    "type": "boolean"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
@@ -18403,6 +18876,10 @@ const docTemplate = `{
                 },
                 "passwordless_enabled": {
                     "type": "boolean"
+                },
+                "session_idle_days": {
+                    "description": "SessionIdleDays: a signed-in device signs in again after this many days\nunused (1, 7, 14, 30 or 90).",
+                    "type": "integer"
                 }
             }
         },

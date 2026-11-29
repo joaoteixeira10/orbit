@@ -202,6 +202,8 @@ func New(d Deps) *gin.Engine {
 		v1.POST("/git/hook/:link", feedLimit, h.gitHook)
 		// A push notification's "Snooze" button (a signed link).
 		v1.POST("/notifications/:id/snooze", feedLimit, h.snoozeByLink)
+		// A connected app's notification to its person (a secret in the header).
+		v1.POST("/apps/incoming/:id", feedLimit, h.appNotify)
 		v1.POST("/invites/:token/signup", authLimit, h.signupInvite)
 		// Guest links and public forms: no account, the link's secret.
 		v1.GET("/shared/:token", feedLimit, h.guestShared)
@@ -272,6 +274,15 @@ func New(d Deps) *gin.Engine {
 			authed.PATCH("/me/webauthn/:id", notImpersonating(), h.renameWebAuthnCredential)
 			authed.DELETE("/me/webauthn/:id", notImpersonating(), h.deleteWebAuthnCredential)
 			authed.GET("/me/notifications", h.listNotifications)
+			// Connected apps: their cards on Home, their notifications in.
+			authed.GET("/me/apps", h.listConnectedApps)
+			authed.POST("/me/apps", notImpersonating(), h.connectApp)
+			authed.PUT("/me/apps/:id", notImpersonating(), h.updateConnectedApp)
+			authed.DELETE("/me/apps/:id", notImpersonating(), h.disconnectApp)
+			authed.POST("/me/apps/:id/incoming", notImpersonating(), h.appIncoming)
+			authed.DELETE("/me/apps/:id/incoming", notImpersonating(), h.appIncoming)
+			authed.GET("/me/apps/:id/card", h.appCardGet)
+			authed.POST("/me/apps/:id/card", h.appCardTick)
 			authed.POST("/me/notifications/read", h.readNotifications)
 			authed.POST("/me/notifications/:id/snooze", h.snoozeNotification)
 			authed.GET("/me/push", h.pushInfo)

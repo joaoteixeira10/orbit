@@ -402,12 +402,16 @@ user. Release mode refuses either secret under 32 characters.
   SSRF-guarded client: it won't connect to loopback, link-local (including the
   cloud metadata address) or unspecified addresses, checks the IP it actually
   dials, and never follows redirects. Private LAN addresses stay reachable.
-- **Web Push, git servers and personal notification channels** — addresses
-  any user can name — use the
+- **Web Push, git servers, connected apps and personal notification
+  channels** — addresses any user can name — use the
   **public-only** variant, which also refuses private networks (RFC 1918,
   carrier-grade NAT, IPv6 unique-local), so they can't be used to probe the
   LAN. A git server on your network is allowed only when the operator lists it
-  in `GIT_SERVERS` (then dialed directly, no redirects). Git tokens are sealed;
+  in `GIT_SERVERS` (then dialed directly, no redirects); a connected app's
+  server likewise in `APP_SERVERS`. A connected app's token is sealed and
+  used only by Orbit's server (the browser never gets it); its card is shown
+  as text only, links `http(s)`, sizes bounded; its incoming address checks a
+  secret stored as a hash and takes 60 notifications an hour at most. Git tokens are sealed;
   a list linked to a repository stops syncing when whoever linked it leaves the
   workspace (their token isn't used any more, unless the list has a bot
   account). **Nobody's change goes to git as someone else:** a change is sent

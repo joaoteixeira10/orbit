@@ -6,6 +6,7 @@
 
 import { plEn, plPt } from './planner'
 import { boardEn, boardPt } from './board'
+import { connectedEn, connectedPt } from './connected'
 import { edEn, edPt } from './editor'
 import { calEn, calPt } from './calendar'
 import { notesEn, notesPt } from './notes'
@@ -40,6 +41,7 @@ export type LocaleCode = (typeof SUPPORTED_LOCALES)[number]['code']
 const en = {
   ...plEn,
   ...boardEn,
+  ...connectedEn,
   ...edEn,
   ...calEn,
   ...notesEn,
@@ -341,6 +343,7 @@ const en = {
 const pt: typeof en = {
   ...plPt,
   ...boardPt,
+  ...connectedPt,
   ...edPt,
   ...calPt,
   ...notesPt,

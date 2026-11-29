@@ -3,6 +3,7 @@ package api
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"github.com/joaoteixeira10/orbit/api/internal/auth"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -24,8 +25,12 @@ const (
 // readable CSRF companion cookie. Secure is gated on config (TLS/release).
 func (h *Handlers) setAuthCookies(c *gin.Context, refresh string) {
 	secure := h.cfg.CookieSecure
-	domain := h.cfg.CookieDomain                 // "" = host-only; set to share across subdomains
-	maxAge := int(h.auth.RefreshTTL().Seconds()) // the owner's session length
+	domain := h.cfg.CookieDomain // "" = host-only; set to share across subdomains
+	ttl := auth.RefreshTokenTTL  // the default, for handlers built without a manager
+	if h.auth != nil {
+		ttl = h.auth.RefreshTTL() // the owner's session length
+	}
+	maxAge := int(ttl.Seconds())
 	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(refreshCookieName, refresh, maxAge, refreshCookiePath, domain, secure, true) // HttpOnly
 	c.SetCookie(csrfCookieName, randomCSRFToken(), maxAge, "/", domain, secure, false)       // readable by JS

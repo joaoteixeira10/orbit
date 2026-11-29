@@ -4726,3 +4726,25 @@ test('a backup of this Orbit restored from Owner → Backups: what came after is
   await page.goto('/admin?tab=audit')
   await expect(page.locator('td.what', { hasText: 'Restored a backup' })).toBeVisible()
 })
+
+test('a task ticked done leaves its list; un-ticked in Completed, it leaves Completed', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Ticks', kind: 'work', modules: ['tasks'] } })).json()
+  const list = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Chores', color: '#ff9500' } })).json()
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Water the fern', list_id: list.id } })
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 860 })
+  await page.goto(`/w/${ws.id}/tasks/${list.id}`)
+  const fern = page.getByRole('checkbox', { name: 'Water the fern' })
+  await fern.click()
+  await expect(fern).toHaveCount(0)
+  // In Completed, un-ticked: it goes from there without a reload, back to its list.
+  await page.goto(`/w/${ws.id}/tasks/completed`)
+  await expect(fern).toHaveAttribute('aria-checked', 'true')
+  await fern.click()
+  await expect(fern).toHaveCount(0)
+  await page.goto(`/w/${ws.id}/tasks/${list.id}`)
+  await expect(fern).toHaveAttribute('aria-checked', 'false')
+})

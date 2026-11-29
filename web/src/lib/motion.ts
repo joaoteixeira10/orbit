@@ -26,7 +26,7 @@ export function moving(): boolean {
  *  enough to see the tick (and, with motion, the row fade), short enough
  *  not to wait for it. */
 export function doneHold(): number {
-  return moving() ? 700 : 300
+  return moving() ? 350 : 150
 }
 
 type VTDocument = Document & { startViewTransition?: (cb: () => Promise<void> | void) => { finished: Promise<void> } }

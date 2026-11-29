@@ -8,9 +8,15 @@ merge, not at release time.
 
 ### Changed
 
-- **A task ticked done goes sooner**: about 0.7 s with animations (the
-  tick shows, the row fades), 0.3 s without — it took close to 2 s; on
-  Home the moment counts from the tick, not from the server's answer.
+- **A task ticked done goes sooner**: about a third of a second with
+  animations (the tick shows, the row fades), 0.15 s without — it took close
+  to 2 s; on Home the moment counts from the tick, not from the server's
+  answer.
+
+### Fixed
+
+- **Un-ticking a task in Completed** takes it out of Completed at once (it
+  stayed, still ticked, until the page was reloaded).
 
 ## [0.10.0] - 2026-11-29
 

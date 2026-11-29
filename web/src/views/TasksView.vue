@@ -276,7 +276,7 @@ const grouped = computed<Section[]>(() => {
       return byList()
     case 'completed': {
       const groups = new Map<string, Task[]>()
-      for (const x of doneTasks.value.filter((x) => !x.parent_id)) {
+      for (const x of doneTasks.value.filter((x) => !x.parent_id && (x.done || justDone.value.has(x.id)))) {
         const d = (x.completed_at ?? '').slice(0, 10)
         groups.set(d, [...(groups.get(d) ?? []), x])
       }
@@ -334,7 +334,12 @@ const total = computed(() => sections.value.reduce((n, s) => n + s.tasks.filter(
 async function toggle(x: Task) {
   if (!editable.value) return
   const done = !x.done
-  if (done) {
+  // Completed shows its own copy: un-ticking one there clears it in that copy
+  // too, and the row goes as a ticked one goes elsewhere.
+  const inDone = sel.value === 'completed'
+  const mark = (v: boolean) => (doneTasks.value = doneTasks.value.map((y) => (y.id === x.id ? { ...y, done: v } : y)))
+  if (inDone) mark(done)
+  if (done || inDone) {
     justDone.value.add(x.id)
     setTimeout(() => justDone.value.delete(x.id), doneHold())
   }
@@ -345,6 +350,7 @@ async function toggle(x: Task) {
     // The last one for today done: a little celebration.
     else if (done && forToday && counts.value.today === 0) celebrate()
   } catch (e: any) {
+    if (inDone) mark(!done)
     toast.error(e.message)
   }
 }
@@ -588,7 +594,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
           <span class="font-normal text-text-3">{{ s.tasks.filter((x) => !x.done).length || '' }}</span>
         </h3>
         <div :ref="(el) => { if (el) sectionEls[i] = el as HTMLElement }" v-flip class="rows" :data-group="s.key">
-          <div v-for="x in s.tasks" :key="x.id" :data-id="x.id" class="row-wrap" :class="{ leaving: x.done && justDone.has(x.id) && !showDone }">
+          <div v-for="x in s.tasks" :key="x.id" :data-id="x.id" class="row-wrap" :class="{ leaving: justDone.has(x.id) && (sel === 'completed' ? !x.done : x.done && !showDone) }">
             <TaskRow
               :task="x"
               :color="listById.get(x.list_id)?.color"
@@ -759,12 +765,12 @@ html.holiday .lists-pane {
   padding-left: 4px;
 }
 .row-wrap.leaving {
-  /* the tick shows, then the row fades as it goes (doneHold: 0.7 s) */
-  animation: leave 0.7s var(--ease) forwards;
+  /* the tick shows, then the row fades as it goes (doneHold: 0.35 s) */
+  animation: leave 0.35s var(--ease) forwards;
 }
 @keyframes leave {
   0%,
-  30% {
+  15% {
     opacity: 1;
   }
   100% {

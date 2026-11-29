@@ -4,6 +4,7 @@ import { onLiveEvent } from '@/lib/live'
 import { renderNotification } from '@/lib/inbox'
 import { pushState } from '@/lib/push'
 import { useToastStore } from '@/stores/toast'
+import { i18n } from '@/i18n'
 
 // The notification inbox (the bell): the newest notifications, how many are
 // unread, and live updates — a new one is added (or a grouped one moves to
@@ -57,7 +58,13 @@ export const useInboxStore = defineStore('inbox', {
       for (const n of fresh) n.read = true
       this.unread = Math.max(0, this.unread - fresh.length)
       void closeRead(new Set(fresh.map((n) => n.id)))
-      await inboxApi.read({ ids: fresh.map((n) => n.id) }).catch(() => {})
+      try {
+        await inboxApi.read({ ids: fresh.map((n) => n.id) })
+      } catch (e: any) {
+        // Not saved: show what the server has (still unread), and say so.
+        useToastStore().error(i18n.global.t('inbox.readFailed', { error: e?.message ?? '' }))
+        await this.load().catch(() => {})
+      }
     },
     // snooze puts one off until then: it leaves the list (and comes back
     // as a new notification).
@@ -71,7 +78,12 @@ export const useInboxStore = defineStore('inbox', {
       for (const n of this.items) n.read = true
       void closeRead(new Set(this.items.map((n) => n.id)))
       this.unread = 0
-      await inboxApi.read({ all: true }).catch(() => {})
+      try {
+        await inboxApi.read({ all: true })
+      } catch (e: any) {
+        useToastStore().error(i18n.global.t('inbox.readFailed', { error: e?.message ?? '' }))
+        await this.load().catch(() => {})
+      }
     },
   },
 })

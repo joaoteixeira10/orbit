@@ -973,15 +973,17 @@ function switchTab(t: Tab) {
       </div>
       <div class="flex flex-col gap-4">
         <div v-for="r in roles" :key="r.id" class="card role-card overflow-hidden" :class="roleFlashing(r.id) && 'row-flash'">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <div class="min-w-0">
+          <!-- The edit and delete buttons stay top-right, however long the
+               description (it wraps beside them, never pushes them down). -->
+          <div class="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
+            <div class="min-w-0 flex-1">
               <h3 class="font-mono text-[13.5px] font-semibold">
                 {{ r.name }}
                 <span v-if="r.builtin" class="pill ml-1 font-sans">{{ t('admin.builtin') }}</span>
               </h3>
               <div class="text-[12px] text-text-3">{{ roleDescription(r) || roleSummary(r) }}</div>
             </div>
-            <div class="flex gap-1">
+            <div class="flex shrink-0 gap-1">
               <Button variant="ghost" class="px-2 py-1" :disabled="r.builtin" :title="r.builtin ? t('admin.builtinImmutable') : t('admin.edit')" @click="!r.builtin && openEditRole(r)"><Pencil class="h-4 w-4" /></Button>
               <Button variant="ghost" class="px-2 py-1 text-crit-text" :disabled="r.builtin" :title="t('common.delete')" @click="!r.builtin && (deleteRoleTarget = r)"><Trash2 class="h-4 w-4" /></Button>
             </div>

@@ -15,6 +15,11 @@ import { api, getAccessToken } from '@/lib/api'
 
 const STREAM = '/api/v1/auth/events'
 const RECONNECT_MS = 5000
+// The server pings every 25 s: nothing for this long and the stream is
+// taken for dead (a laptop woke from sleep on a connection that died
+// silently) — reconnect, and catch up.
+const SILENT_MS = 70_000
+let lastHeard = 0
 
 export interface LiveEvent {
   type: string
@@ -59,9 +64,14 @@ async function open() {
     if (!running) return // stopped while the ticket was in flight
     const source = new EventSource(`${STREAM}?ticket=${encodeURIComponent(ticket)}`)
     es = source
-    source.onmessage = (e) => dispatch(e.data)
+    source.onmessage = (e) => {
+      lastHeard = Date.now()
+      dispatch(e.data)
+    }
+    source.addEventListener('ping', () => (lastHeard = Date.now()))
     // Connected again after a break: what came meanwhile wasn't heard.
     source.onopen = () => {
+      lastHeard = Date.now()
       if (connectedBefore) resync()
       connectedBefore = true
     }
@@ -81,6 +91,35 @@ async function open() {
 let connectedBefore = false
 function resync() {
   handlers.get('resync')?.forEach((h) => h({ type: 'resync' }))
+}
+// reconnectNow drops the stream (if any) and opens a fresh one.
+function reconnectNow() {
+  es?.close()
+  es = null
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer)
+    reconnectTimer = null
+  }
+  void open()
+}
+// The watchdog: a stream silent past SILENT_MS is dead — reconnect (its
+// onopen catches up).
+if (typeof window !== 'undefined') {
+  setInterval(() => {
+    if (running && es && lastHeard && Date.now() - lastHeard > SILENT_MS) {
+      lastHeard = 0
+      reconnectNow()
+    }
+  }, 15_000)
+  // Back to the window (a desktop: focus changes where visibility may not):
+  // catch up, at most every 30 s.
+  let lastFocusSync = 0
+  window.addEventListener('focus', () => {
+    if (!running || Date.now() - lastFocusSync < 30_000) return
+    lastFocusSync = Date.now()
+    if (!es || es.readyState === EventSource.CLOSED) reconnectNow()
+    else resync()
+  })
 }
 // Back on screen (a phone app reopened, a tab shown again): reconnect now if
 // the stream dropped, and catch up either way.

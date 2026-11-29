@@ -65,7 +65,10 @@ func (h *Handlers) eventStream(c *gin.Context) {
 			_, _ = fmt.Fprintf(c.Writer, "data: %s\n\n", msg)
 			c.Writer.Flush()
 		case <-heartbeat.C:
-			_, _ = fmt.Fprint(c.Writer, ": ping\n\n")
+			// A named event the page can hear (a comment it can't): with
+			// none for a while it knows the stream died (a laptop asleep)
+			// and reconnects and catches up.
+			_, _ = fmt.Fprint(c.Writer, "event: ping\ndata: {}\n\n")
 			c.Writer.Flush()
 		}
 	}

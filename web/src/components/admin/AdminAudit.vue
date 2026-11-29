@@ -186,7 +186,7 @@ function details(a: AuditEntry) {
     <div class="panel-head flex-wrap">
       <!-- the search and the filter: a search landmark -->
       <search class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        <label class="search">
+        <label class="search w-full sm:w-auto">
           <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
           <input v-model="q" type="search" name="q" :placeholder="t('audit.search')" :aria-label="t('audit.searchLabel')" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
         </label>
@@ -210,7 +210,7 @@ function details(a: AuditEntry) {
           <tr v-for="a in entries" :key="a.id" :class="{ failed: !result(a).ok }">
             <td class="nowrap small faint">{{ fmtDate(a.created_at) }}</td>
             <td :class="result(a).ok ? 'what' : 'what err'">{{ what(a) }}</td>
-            <td>
+            <td :data-label="t('audit.who')">
               <!-- Done by an admin signed in as them: said plainly, beside the name. -->
               <span class="who">
                 <b>{{ who(a) }}</b>
@@ -220,8 +220,8 @@ function details(a: AuditEntry) {
               </span>
               <div v-if="where(a)" class="faint small mono">{{ where(a) }}</div>
             </td>
-            <td class="details muted" :title="details(a)"><div class="clamp">{{ details(a) }}</div></td>
-            <td>
+            <td class="details muted" :class="{ empty: !details(a) }" :data-label="t('audit.details')" :title="details(a)"><div class="clamp">{{ details(a) }}</div></td>
+            <td :data-label="t('audit.result')">
               <span v-if="result(a).ok" class="ok-mark">{{ t('audit.ok') }}</span>
               <span v-else class="err">{{ t('audit.failed') }}</span>
               <div v-if="result(a).error" class="err small">{{ result(a).error }}</div>
@@ -260,7 +260,7 @@ function details(a: AuditEntry) {
 .verify { font-size: 12px; font-weight: 550; }
 .verify.ok { color: var(--ok); }
 .verify.bad { color: var(--crit); }
-.table-wrap { overflow: auto; max-block-size: min(640px, 75vh); }
+.table-wrap { overflow: auto; max-block-size: min(640px, 75vh); container-type: inline-size; }
 .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 table.list thead th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface); }
 table.list { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 12.5px; }
@@ -275,4 +275,21 @@ table.list tr.failed td:first-child { box-shadow: inset 3px 0 var(--crit); }
 .nowrap { white-space: nowrap; }
 .mono { font-family: var(--font-mono); }
 .ok-mark { color: var(--ok); font-weight: 550; }
+/* Narrow (a phone, a small window): each entry a card — When and What on
+   top, then Who, Details and Result, each with its label (the header row
+   hidden). The responsive-table guide's stacked layout. */
+@container (width < 640px) {
+  table.list { min-width: 0; }
+  table.list, table.list tbody, table.list tr, table.list td { display: block; }
+  table.list thead { display: none; }
+  table.list tr { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+  table.list tr:last-child { border-bottom: 0; }
+  table.list td { padding: 1px 0; border-bottom: 0; }
+  table.list tr.failed { background: color-mix(in srgb, var(--crit) 5%, transparent); box-shadow: inset 3px 0 var(--crit); }
+  table.list tr.failed td { background: none; box-shadow: none; }
+  table.list td[data-label]::before { content: attr(data-label) ": "; color: var(--text-3); font-size: 11.5px; }
+  .details { max-width: none; }
+  .details.empty { display: none; }
+  .details .clamp { -webkit-line-clamp: 3; line-clamp: 3; }
+}
 </style>

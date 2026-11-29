@@ -643,6 +643,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
       <button class="menu-item" data-testid="menu-docs" @click="go('docs')"><LifeBuoy class="h-4 w-4 text-text-2" />{{ t('nav.docs') }}</button>
       <a class="menu-item" href="/api/docs" target="_blank" rel="noopener" @click="userMenu = false"><BookOpen class="h-4 w-4 text-text-2" />{{ t('nav.apiDocs') }}</a>
       <template v-if="!auth.impersonator">
+        <div class="menu-sep" />
         <button class="menu-item" data-testid="menu-copy-token" @click="copyToken"><Copy class="h-4 w-4 text-text-2" />{{ t('nav.copyToken') }}</button>
         <button class="menu-item" data-testid="menu-rotate-token" :title="t('nav.rotateHint')" @click="rotateToken"><RefreshCw class="h-4 w-4 text-text-2" />{{ t('nav.rotateToken') }}</button>
       </template>

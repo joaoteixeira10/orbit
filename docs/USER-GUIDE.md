@@ -1027,8 +1027,11 @@ the repository and how its issues are laid out:
   options of its **Status** field are the columns, and moving a task sets
   its issue's Status (adding it to the board if needed). The account needs
   GitHub's `project` scope — signing in with GitHub asks for it (sign in
-  again if the account was connected before); a classic token needs `repo`
-  and `project`. Moves made on GitHub come in with the next sync (GitHub
+  again if the account was connected before). With a token instead: an
+  organization's board takes a fine-grained token whose owner is the
+  organization, with **Organization permissions → Projects: read and
+  write**; a board owned by your own account needs a classic token with
+  `repo` and `project` (fine-grained tokens can't reach those). Moves made on GitHub come in with the next sync (GitHub
   sends no repository webhook for them). Not on GitLab, whose issue boards
   are lists of labels anyway: use labels.
 

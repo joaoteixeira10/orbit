@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-29
+
 ### Added
 
 - **Connected apps** (Settings → Connected apps): link another app to

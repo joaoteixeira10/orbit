@@ -5773,7 +5773,7 @@ info:
   contact: {}
   description: 'Workspaces for school, work and life: pages, tasks, boards and calendars.'
   title: Orbit API
-  version: 0.9.0
+  version: 0.10.0
 paths:
   /about:
     get:

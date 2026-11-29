@@ -22,7 +22,8 @@ and season themes.
   comments with @mentions, smart lists (and your own, saved from a filter).
   Quick add understands "Essay tomorrow 14:30 !! #maths" and "Bins every
   other Tuesday".
-- **Boards, Timeline, Charts** — the same tasks as kanban columns, as bars on
+- **Boards, Timeline, Charts** — the same tasks as kanban columns (with
+  sprints: a board shows the current one, the backlog or everything), as bars on
   a Gantt chart (with dependencies: move one and what waits on it moves
   too), and as charts (a workload view; each downloads as PNG or CSV).
 - **Calendar** — month, week and day (drag to move and resize); events with
@@ -44,8 +45,12 @@ and season themes.
   tasks; a private page a day with a mood and "on this day"; links with a
   preview, tags and read later.
 - **Git** — lists that are a GitHub, GitLab, Gitea or Forgejo repository's issues,
-  kept in step both ways (comments, labels, milestones, webhooks for
-  instant updates); each person acts with their own account.
+  kept in step both ways (comments, labels, milestones, project boards,
+  webhooks for instant updates; new issues and assignments notify you);
+  each person acts with their own account.
+- **Connected apps** — your other apps on Orbit: a card of theirs on your
+  Home, their notifications in your bell. Any app can integrate through two
+  small formats ([Integrating with Orbit](docs/INTEGRATIONS.md)).
 - **Search** — full text across everything you can see (⌘K).
 - **Notifications** — a bell, push to your devices, and email, ntfy,
   Telegram, Discord, Slack, Teams or Gotify; a daily summary; snooze; quiet

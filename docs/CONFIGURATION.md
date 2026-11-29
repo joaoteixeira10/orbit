@@ -18,14 +18,14 @@ passes the whole `.env` to the container. The first sign-in is in the
   `GIN_MODE=release`. A dash means it is optional and falls back to the default.
 - **Default**: what Orbit uses when the variable is unset or empty. An empty
   cell means "unset, feature off".
-- **Release mode** (`GIN_MODE=release`, what `docker-compose.yml` sets):
+- **Release mode** (`GIN_MODE=release`, what `compose.yml` sets):
   `JWT_SECRET` and `ORBIT_MASTER_KEY` must be set and at least **32 characters**,
   and auth cookies are `Secure` by default.
 - **Dev mode** (`GIN_MODE=debug`, the default): missing secrets fall back to
   fixed, insecure dev values, and passkeys work on `localhost` out of the box.
   Never run production in dev mode.
 
-> **The compose file wins over `.env`.** `docker-compose.yml` sets `GIN_MODE`,
+> **The compose file wins over `.env`.** `compose.yml` sets `GIN_MODE`,
 > `DB_DRIVER`, `DB_URL`, `JWT_SECRET` and `ORBIT_MASTER_KEY` in its `environment:`
 > block, which overrides the same keys in `.env`. So the production stack is
 > always in release mode, with the database at `/data/orbit.db`.
@@ -36,10 +36,10 @@ These are read by `docker compose`, not by Orbit.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `ORBIT_IMAGE` | – | `ghcr.io/joaoteixeira10/orbit` | Image `docker-compose.yml` runs. Point it at your own registry to run a different build. |
+| `ORBIT_IMAGE` | – | `ghcr.io/joaoteixeira10/orbit` | Image `compose.yml` runs. Point it at your own registry to run a different build. |
 | `ORBIT_VERSION` | – | `latest` | Image tag. **Pin a release** (e.g. `v0.1.0`) for repeatable deploys. Update with `docker compose pull && docker compose up -d`. |
 | `ORBIT_PORT` | – | `8080` | Host port mapped to the container's `:8080`. |
-| `VERSION`, `COMMIT`, `BUILD_TIME` | – | from git | Build arguments for `docker-compose-build.yml` (`make up-build` fills them). They stamp the version shown in About. |
+| `VERSION`, `COMMIT`, `BUILD_TIME` | – | from git | Build arguments for `compose-build.yml` (`make up-build` fills them). They stamp the version shown in About. |
 
 The image is distroless and runs as the `nonroot` user. It keeps its data in
 the `/data` volume and has a built-in health check (see
@@ -72,7 +72,7 @@ Used once, when the database has no users. Later changes have no effect.
 | Variable | Req | Default | Notes |
 |---|---|---|---|
 | `ADMIN_USER` | – | `admin` | User name of the first admin. This account is also the instance **owner**. |
-| `ADMIN_PASSWORD` | – | random | Its first password. Leave it empty and Orbit prints a random temporary password once in the log (`docker compose logs api \| grep -A1 "First sign-in"`). Either way the admin must choose a new password at first sign-in. |
+| `ADMIN_PASSWORD` | – | random | Its first password. Leave it empty and Orbit prints a random temporary password once in the log (`docker compose logs orbit \| grep -A1 "First sign-in"`). Either way the admin must choose a new password at first sign-in. |
 
 ## HTTP, TLS and cookies
 
@@ -112,8 +112,8 @@ database, sealed secrets), then the search index built there. Keep
 compose, into PostgreSQL:
 
 1. Create the empty `orbit` database on the PostgreSQL server.
-2. `docker compose stop api`
-3. `docker compose run --rm api copy-db postgres "postgres://orbit:secret@db:5432/orbit?sslmode=disable"`
+2. `docker compose stop orbit`
+3. `docker compose run --rm orbit copy-db postgres "postgres://orbit:secret@db:5432/orbit?sslmode=disable"`
 4. In `.env`: `DB_DRIVER=postgres`, `DB_URL=` that address; `docker compose up -d`.
 
 Back into SQLite the same way: `copy-db sqlite /data/orbit.db` (a new file),
@@ -177,7 +177,7 @@ move them: `orbit move-files dir` (or `db`, `s3`) copies every file to the
 new store — each checked against its SHA-256 — with both stores' settings
 set; then set `UPLOAD_STORE` and start Orbit. `--clean` also removes the old
 copies (moving out of `db` then shrinks the SQLite file). In Docker:
-`docker compose stop api`, `docker compose run --rm api move-files dir --clean`, set `UPLOAD_STORE=dir`, `docker compose up -d`.
+`docker compose stop orbit`, `docker compose run --rm orbit move-files dir --clean`, set `UPLOAD_STORE=dir`, `docker compose up -d`.
 
 Files kept the old way (before 2026-10, one row per file) move into the
 store by themselves on the first start.
@@ -191,7 +191,7 @@ store by themselves on the first start.
 draw.io's own editor needs the browser to reach the internet; the diagram is
 handed to it inside the browser (`postMessage`) and saved only in Orbit. To
 load nothing from outside, run draw.io's container next to Orbit and point
-`DRAWIO_URL` at it — the commented `drawio` service in `docker-compose.yml`
+`DRAWIO_URL` at it — the commented `drawio` service in `compose.yml`
 (`jgraph/drawio`, Apache 2.0). Serve it on HTTPS when Orbit is (a browser
 won't frame `http://` in an `https://` page).
 
@@ -302,7 +302,7 @@ Each of the last three may come from a file instead: `INFISICAL_CLIENT_ID_FILE`,
 `INFISICAL_CLIENT_SECRET_FILE`, `INFISICAL_TOKEN_FILE` (a Docker or Kubernetes
 secret) — whatever `SECRETS_BACKEND` is.
 
-> **Using file, vault or infisical with compose.** `docker-compose.yml` insists on
+> **Using file, vault or infisical with compose.** `compose.yml` insists on
 > `JWT_SECRET` and `ORBIT_MASTER_KEY` in `.env` (`${VAR:?}`). To keep them out of
 > `.env`, remove those two lines from the `environment:` block of your copy.
 
@@ -310,8 +310,8 @@ secret) — whatever `SECRETS_BACKEND` is.
 
 | Variable | Used by | Notes |
 |---|---|---|
-| `CORS_ORIGINS` | API | `http://localhost:5180,http://localhost:5173` in `docker-compose.dev.yml` (the second is Vite seen from inside its container, for screenshots and E2E). |
-| `VITE_PROXY_TARGET` | Vite dev server | Where `/api` is proxied (`http://api:8080` in the dev container; default `http://localhost:8080`). |
+| `CORS_ORIGINS` | API | `http://localhost:5180,http://localhost:5173` in `compose.dev.yml` (the second is Vite seen from inside its container, for screenshots and E2E). |
+| `VITE_PROXY_TARGET` | Vite dev server | Where `/api` is proxied (`http://orbit-dev:8080` in the dev container; default `http://localhost:8080`). |
 | `VITE_POLL` | Vite dev server | Any value makes Vite poll for file changes (Docker Desktop bind mounts). |
 
 The dev compose file also sets throwaway secrets and `ADMIN_PASSWORD=admin` on
@@ -333,7 +333,7 @@ For backups to a directory, mount a volume where the page says (e.g.
 |---|---|
 | `orbit` | Starts the server. |
 | `orbit healthcheck` | Calls `http://127.0.0.1:<port of HTTP_ADDR>/api/v1/healthz` (`https://` when `TLS_CERT_FILE` and `TLS_KEY_FILE` are set; the loopback certificate isn't checked) and exits `0` on `200`, else `1`. The image's `HEALTHCHECK` uses it (distroless has no shell or curl). |
-| `orbit restore-backup <archive> [--force]` | Writes the database inside an encrypted backup to `DB_URL`, **with Orbit stopped**, then exits (a backup of this same install can also be restored from Owner → Backups, with Orbit running). A master-key archive opens with `ORBIT_MASTER_KEY`; a passphrase archive with `BACKUP_PASSPHRASE` (or `BACKUP_PASSPHRASE_FILE`). An existing database is refused unless `--force`, and is then kept as `<DB_URL>.before-restore-<time>`. With compose: `docker compose stop api`, `docker compose run --rm -v ./backup.json:/restore.json:ro api restore-backup /restore.json --force`, `docker compose start api`. |
+| `orbit restore-backup <archive> [--force]` | Writes the database inside an encrypted backup to `DB_URL`, **with Orbit stopped**, then exits (a backup of this same install can also be restored from Owner → Backups, with Orbit running). A master-key archive opens with `ORBIT_MASTER_KEY`; a passphrase archive with `BACKUP_PASSPHRASE` (or `BACKUP_PASSPHRASE_FILE`). An existing database is refused unless `--force`, and is then kept as `<DB_URL>.before-restore-<time>`. With compose: `docker compose stop orbit`, `docker compose run --rm -v ./backup.json:/restore.json:ro orbit restore-backup /restore.json --force`, `docker compose start orbit`. |
 | `orbit copy-db <sqlite\|postgres> <address> [--force]` | Copies the database Orbit is set up with (`DB_DRIVER`, `DB_URL`) into another — SQLite into PostgreSQL or back — **with Orbit stopped**, then exits; then point `DB_DRIVER` / `DB_URL` at the copy. A target holding an Orbit is refused unless `--force`. See [Database](#database). |
 | `orbit move-files <db\|dir\|s3> [--clean]` | Copies every file's bytes from where they're kept now (as recorded) to another store, **with Orbit stopped**, checking each against its SHA-256, and records the new one; then set `UPLOAD_STORE` to it. `--clean` removes the old copies. See [Uploads](#uploads). |
 

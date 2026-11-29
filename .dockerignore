@@ -18,3 +18,5 @@ lab
 !CHANGELOG.md
 # Design handoffs (reference only; not built into the image)
 docs/design
+# Compose files (the stack, not the image)
+compose*.yml

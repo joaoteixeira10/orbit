@@ -7,7 +7,8 @@
 # password is printed once in the log when ADMIN_PASSWORD is empty).
 
 services:
-  api:
+  orbit:
+    container_name: orbit
     image: ${ORBIT_IMAGE:-ghcr.io/joaoteixeira10/orbit}:${ORBIT_VERSION:-latest}
     ports:
       - "${ORBIT_PORT:-8080}:8080"
@@ -32,9 +33,10 @@ services:
   # Optional: PostgreSQL instead of the SQLite file. Set in .env:
   #   DB_DRIVER=postgres
   #   DB_URL=postgres://orbit:<password>@db:5432/orbit?sslmode=disable
-  # and remove DB_DRIVER / DB_URL from the api service's environment above.
+  # and remove DB_DRIVER / DB_URL from the orbit service's environment above.
   # Back it up with pg_dump (Orbit's own backups are of SQLite).
   # db:
+  #   container_name: orbit-db
   #   image: postgres:17-alpine
   #   environment:
   #     POSTGRES_USER: orbit
@@ -49,6 +51,7 @@ services:
   # DRAWIO_URL=https://drawio.example.org in .env (or Owner → Owner →
   # Diagrams). Pin a version you've checked.
   # drawio:
+  #   container_name: orbit-drawio
   #   image: jgraph/drawio:latest
   #   ports:
   #     - "${DRAWIO_PORT:-8081}:8080"

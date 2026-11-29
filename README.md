@@ -100,7 +100,7 @@ docker compose up -d        # on http://localhost:8080
 - without it, a temporary password is printed once in the log:
 
   ```sh
-  docker compose logs api | grep "First sign-in"
+  docker compose logs orbit | grep "First sign-in"
   ```
 
 Either way you choose your own password at the first sign-in. Then **New
@@ -120,7 +120,7 @@ TLS (or set `TLS_CERT_FILE` / `TLS_KEY_FILE`), and set:
 - `TRUSTED_PROXIES` — your reverse proxy, so rate limits and the audit log
   see real client addresses.
 
-`docker-compose-build.yml` builds from source instead of pulling. Backups:
+`compose-build.yml` builds from source instead of pulling. Backups:
 Owner → Owner → Backups (download now, or automatic to a directory or S3). Every
 variable: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
@@ -137,7 +137,7 @@ make swag                   # regenerate the OpenAPI spec after changing handler
 
 | Target | Does |
 |---|---|
-| `make dev` | the dev stack (`docker-compose.dev.yml`): API on :8090, app on :5180 |
+| `make dev` | the dev stack (`compose.dev.yml`): API on :8090, app on :5180 |
 | `make test` / `vet` / `lint` / `vuln` | Go checks, in a pinned container |
 | `make web-test` / `web-typecheck` / `web-lint` / `web-build` | the web checks |
 | `make check` | what CI's Test workflow runs (minus lint) |

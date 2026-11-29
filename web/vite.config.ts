@@ -93,7 +93,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         // Defaults to the local API; in the dev container it points at the
-        // `api` service (VITE_PROXY_TARGET=http://api:8080).
+        // `orbit-dev` service (VITE_PROXY_TARGET=http://orbit-dev:8080).
         target: process.env.VITE_PROXY_TARGET || 'http://localhost:8080',
         changeOrigin: true,
       },

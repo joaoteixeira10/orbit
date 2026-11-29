@@ -17,7 +17,7 @@ Replace `orbit.example.org` with Orbit's public host name throughout.
   paths, so a sub-path such as `https://example.org/lb/` doesn't work.
 - Proxy **everything** on that host to Orbit's port `8080`: the pages, the
   API, and the API reference at `/api/docs`.
-- Keep port `8080` off the public network. With the stock `docker-compose.yml`,
+- Keep port `8080` off the public network. With the stock `compose.yml`,
   set `LB_PORT=127.0.0.1:8080` in `.env` so the port is published on loopback
   only, or don't publish it at all when the proxy is on the same Docker
   network.
@@ -226,7 +226,7 @@ Then `TRUSTED_PROXIES=127.0.0.1` (or the Docker gateway, see step 2).
 
 Traefik and Orbit on one Docker network, with Traefik's certificate
 resolver (here `le`) and a `websecure` entrypoint on `:443` already set up.
-Add this to Orbit's service, for example in a `docker-compose.override.yml`:
+Add this to Orbit's service, for example in a `compose.override.yml`:
 
 ```yaml
 services:

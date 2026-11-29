@@ -10,8 +10,8 @@ reminders don't arrive, or the dev loop misbehaves. Each entry is a
 Most answers start with the log:
 
 ```sh
-docker compose logs --tail=200 api          # production (docker-compose.yml)
-docker compose -f docker-compose.dev.yml logs --tail=200 api   # dev
+docker compose logs --tail=200 orbit        # production (compose.yml)
+docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
 ```
 
 ## Sign-in
@@ -21,7 +21,7 @@ docker compose -f docker-compose.dev.yml logs --tail=200 api   # dev
   password. Without it, a temporary password is printed **once** in the log:
 
   ```sh
-  docker compose logs api | grep "First sign-in"
+  docker compose logs orbit | grep "First sign-in"
   #   First sign-in: user admin, temporary password k7mq-8ra2-xw4n-p3de
   ```
 
@@ -234,13 +234,13 @@ docker compose -f docker-compose.dev.yml logs --tail=200 api   # dev
   own serves only a placeholder page.
 - **A port is taken.** The dev stack uses 8090 and 5180 on the host. Stop
   whatever holds them, or change the left-hand ports in
-  `docker-compose.dev.yml` (and `CORS_ORIGINS`, `WEBAUTHN_RP_ORIGINS`,
+  `compose.dev.yml` (and `CORS_ORIGINS`, `WEBAUTHN_RP_ORIGINS`,
   `PUBLIC_URL` there to match).
 - **I forgot my dev password.** `admin` / `admin` applies only to an empty
   database. With the dev stack stopped, remove the `orbit_orbit-dev-data`
   volume (`docker volume ls | grep dev-data`) and start again.
 - **Go or package changes aren't picked up.** Source edits reload by
   themselves (both watchers poll). New dependencies need a restart:
-  `docker compose -f docker-compose.dev.yml restart web api`.
+  `docker compose -f compose.dev.yml restart orbit-web-dev orbit-dev`.
 - **The API reference is blank in dev.** Open it through Vite,
   **http://localhost:5180/api/docs**: in dev, Vite serves Scalar's script.

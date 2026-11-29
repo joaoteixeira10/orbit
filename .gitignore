@@ -25,6 +25,7 @@ api/internal/helpdocs/files/*
 .claude/
 /.gocache/
 # Local dev override with real secrets
+compose.override.yml
 docker-compose.override.yml
 
 # Design source packs (only the files the app uses are copied into web/public)

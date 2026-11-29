@@ -1,5 +1,5 @@
 # Orbit — development: Go API (air) + Vite SPA, both live-reloading.
-#   docker compose -f docker-compose.dev.yml up      → http://localhost:5180
+#   docker compose -f compose.dev.yml up      → http://localhost:5180
 # Bind mounts on Docker Desktop don't deliver inotify events, so both watchers
 # poll (api/.air.toml, VITE_POLL). Caches and node_modules live in named volumes.
 # Insecure throwaway secrets on purpose: dev only. Sign in as admin / admin
@@ -8,7 +8,8 @@
 # projects' dev stacks (LB Admin and PKI use 8080 / 5173).
 
 services:
-  api:
+  orbit-dev:
+    container_name: orbit-dev
     image: golang:1.26.11
     working_dir: /src/api
     command: sh -c "go install github.com/air-verse/air@v1.67.1 && exec air"
@@ -42,17 +43,18 @@ services:
       - orbit-go-bin:/go/bin # keeps the installed `air` across restarts
       - orbit-dev-data:/data
 
-  web:
+  orbit-web-dev:
+    container_name: orbit-web-dev
     image: node:24.22.2-alpine3.24
     working_dir: /src/web
     command: sh -c "npm ci --no-audit --no-fund && npm run dev"
     ports:
       - "5180:5173"
     environment:
-      VITE_PROXY_TARGET: http://api:8080 # proxy /api to the api service
+      VITE_PROXY_TARGET: http://orbit-dev:8080 # proxy /api to the orbit-dev service
       VITE_POLL: "1"
     depends_on:
-      - api
+      - orbit-dev
     volumes:
       - .:/src
       # The container's node_modules (Linux/musl binaries) stay apart from the host's.

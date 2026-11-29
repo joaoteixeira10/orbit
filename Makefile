@@ -79,7 +79,7 @@ check: vet test web-lint web-typecheck web-test  ## what CI's Test workflow runs
 
 ## --- Dev loop ---
 dev:             ## API (air) + SPA (Vite) with live reload → http://localhost:5180
-	docker compose -f docker-compose.dev.yml up
+	docker compose -f compose.dev.yml up
 
 ## --- Image / compose ---
 VERSION    ?= $(shell git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always --dirty 2>/dev/null || echo dev)
@@ -101,10 +101,10 @@ release-image:   ## multi-arch build + push (local fallback for the Build & Push
 
 pull:            ## pull the published image
 	docker compose pull
-up:              ## start the production stack (docker-compose.yml)
+up:              ## start the production stack (compose.yml)
 	docker compose up -d
 up-build:        ## build from source and start (stamped from git)
-	VERSION=$(VERSION) COMMIT=$(COMMIT) BUILD_TIME=$(BUILD_TIME) docker compose -f docker-compose-build.yml up -d --build
+	VERSION=$(VERSION) COMMIT=$(COMMIT) BUILD_TIME=$(BUILD_TIME) docker compose -f compose-build.yml up -d --build
 down:            ## stop the stack
 	docker compose down
 

@@ -26,7 +26,7 @@ with the default registry.
 ## Run it
 
 ```sh
-cd deploy && docker compose -f docker-compose.monitoring.yml up -d
+cd deploy && docker compose -f compose.monitoring.yml up -d
 ```
 
 Prometheus (`:9090`) scrapes `host.docker.internal:8080` (Orbit on the host).

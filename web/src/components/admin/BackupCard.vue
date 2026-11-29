@@ -218,9 +218,9 @@ const fmt = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medi
 
       <div class="border-t border-border pt-4 text-[12px] text-text-3">
         {{ t('bk.restoreHint') }}
-        <pre class="mt-1.5 overflow-x-auto whitespace-pre rounded-lg bg-fill-2 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-text">docker compose stop api
-docker compose run --rm -v ./orbit-backup.json:/restore.json:ro api restore-backup /restore.json --force
-docker compose start api</pre>
+        <pre class="mt-1.5 overflow-x-auto whitespace-pre rounded-lg bg-fill-2 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-text">docker compose stop orbit
+docker compose run --rm -v ./orbit-backup.json:/restore.json:ro orbit restore-backup /restore.json --force
+docker compose start orbit</pre>
       </div>
     </div>
     <Confirm :open="asking" :title="t('bk.askTitle')" :message="t('bk.askBody', { made })" :confirm-label="t('bk.restore')" danger @confirm="restore" @close="asking = false" />

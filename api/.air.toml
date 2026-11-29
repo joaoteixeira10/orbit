@@ -1,4 +1,4 @@
-# air live-reload config for the dev API (see docker-compose.dev.yml).
+# air live-reload config for the dev API (see compose.dev.yml).
 # Watches the Go sources and rebuilds + restarts the server on save, so a
 # `git pull` or local edit is picked up without manually restarting the
 # container. Dev-only — the production image still builds the static binary.

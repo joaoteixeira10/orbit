@@ -46,6 +46,16 @@ merge, not at release time.
 
 ### Changed
 
+- **Compose: `compose.yml`, and the container named as its service.**
+  `docker-compose.yml` is now `compose.yml` (and `compose-build.yml`,
+  `compose.dev.yml`, `deploy/compose.monitoring.yml`); the service is
+  `orbit` with the container `orbit` (in dev `orbit-dev` and
+  `orbit-web-dev`). An existing install: rename your copy to `compose.yml`,
+  rename its service `api` to `orbit` (with `container_name: orbit`), then
+  `docker compose up -d --remove-orphans` — the data volume keeps its name
+  (`<folder>_orbit-data`), so nothing is lost. Commands that named the
+  service now say `orbit` (`docker compose logs orbit`, `run --rm orbit
+  restore-backup …`).
 - **The audit log is a tab under Admin**, laid out as every project's
   (NTE's first): When in each person's clock, What in plain words, Who with
   how and from where, Details with what it was done to — and, for a

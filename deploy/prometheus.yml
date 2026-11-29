@@ -1,6 +1,6 @@
-# Prometheus config for the turnkey stack (docker-compose.monitoring.yml).
+# Prometheus config for the turnkey stack (compose.monitoring.yml).
 # Scrapes Orbit's /metrics (METRICS_ENABLED=true). If Orbit runs in the
-# same compose project, use its service name, e.g. "api:8080".
+# same compose project, use its service name, e.g. "orbit:8080".
 global:
   scrape_interval: 30s
   evaluation_interval: 30s

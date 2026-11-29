@@ -29,17 +29,20 @@ const (
 
 // Issue is an issue (or pull request) on the server.
 type Issue struct {
-	ID          int64      `json:"id"`     // global
-	Number      int64      `json:"number"` // in the repository
-	Title       string     `json:"title"`
-	Body        string     `json:"body"`
-	State       string     `json:"state"` // open | closed
-	HTMLURL     string     `json:"html_url"`
-	Labels      []Label    `json:"labels"`
-	Assignees   []User     `json:"assignees"`
-	DueDate     *string    `json:"due_date"`
-	UpdatedAt   time.Time  `json:"updated_at"`
-	ClosedAt    *time.Time `json:"closed_at"`
+	ID        int64      `json:"id"`     // global
+	Number    int64      `json:"number"` // in the repository
+	Title     string     `json:"title"`
+	Body      string     `json:"body"`
+	State     string     `json:"state"` // open | closed
+	HTMLURL   string     `json:"html_url"`
+	Labels    []Label    `json:"labels"`
+	Assignees []User     `json:"assignees"`
+	DueDate   *string    `json:"due_date"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	ClosedAt  *time.Time `json:"closed_at"`
+	// Who opened it, and when (Gitea and GitHub: "user"; GitLab: its author).
+	User        *User     `json:"user"`
+	CreatedAt   time.Time `json:"created_at"`
 	PullRequest *struct {
 		Merged   bool       `json:"merged"`
 		MergedAt *time.Time `json:"merged_at"` // GitHub

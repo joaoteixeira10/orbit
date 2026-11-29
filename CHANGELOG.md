@@ -8,6 +8,11 @@ merge, not at release time.
 
 ### Added
 
+- **Notifications for git issues**: a new issue on a linked repository
+  tells the workspace's members (a new kind, "Issues from git" — the bell
+  by default), with a line in its Activity; an issue assigned to someone
+  on GitHub, Gitea or GitLab tells them as "Assigned to you". Not for the
+  issues a list finds when it's first linked.
 - **How long a signed-in device lasts** (Owner → Security): signed out
   after 1, 7, 14, 30 or 90 days unused — **7 by default, was 30** — each
   use starting the count again; it applies to devices already signed in.

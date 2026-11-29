@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/models"
@@ -68,6 +69,13 @@ func (h *Handlers) workspaceActivity(c *gin.Context) {
 		name := u.DisplayName
 		if name == "" {
 			name = u.Username
+		}
+		// An issue opened on the forge by someone who isn't a member: its
+		// title ends " (@login)" — the login is the name.
+		if r.ActorID == "" && r.Verb == "issue_opened" {
+			if i := strings.LastIndex(r.Title, " (@"); i > 0 && strings.HasSuffix(r.Title, ")") {
+				name, r.Title = "@"+r.Title[i+3:len(r.Title)-1], r.Title[:i]
+			}
 		}
 		out = append(out, activityLine{Activity: r, ActorName: name, ActorAvatar: u.AvatarURL})
 	}

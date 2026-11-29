@@ -101,7 +101,7 @@ export function wireInboxLive() {
     const n = e.notification as InboxItem | undefined
     if (!n) return
     s.put(n)
-    if (n.count > 1 || n.kind === 'activity' || n.kind === 'digest') return
+    if (n.count > 1 || n.kind === 'activity' || n.kind === 'git' || n.kind === 'digest') return
     const { title, body } = renderNotification(n)
     useToastStore().info(body ? `${title} — ${body}` : title)
     if (n.kind === 'reminder' && pushState.value !== 'on' && 'Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {

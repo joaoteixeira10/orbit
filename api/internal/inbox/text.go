@@ -38,6 +38,8 @@ var phrases = map[string]map[string]phrase{
 		"note_reminder": {title: "{title}", body: "Note · {ws}"},
 		"habit_due":     {title: "{title}", body: "Not done yet today · {ws}"},
 		"focus_done":    {title: "Time for a break", body: "{minutes} min of focus · {title}"},
+		"git_issue":     {title: "{actor} opened an issue", body: "{title} · {repo}", titleMany: "{n} new issues on {repo}", bodyMany: "The latest, by {actor}: {title}"},
+		"git_assigned":  {title: "Assigned to you on {forge}", body: "{title} · {ws}"},
 	},
 	"pt": {
 		"test":          {title: "As notificações estão ligadas", body: "Este dispositivo vai receber as notificações do Orbit."},
@@ -61,6 +63,8 @@ var phrases = map[string]map[string]phrase{
 		"note_reminder": {title: "{title}", body: "Nota · {ws}"},
 		"habit_due":     {title: "{title}", body: "Ainda por fazer hoje · {ws}"},
 		"focus_done":    {title: "Hora de uma pausa", body: "{minutes} min de foco · {title}"},
+		"git_issue":     {title: "{actor} abriu uma issue", body: "{title} · {repo}", titleMany: "{n} issues novas em {repo}", bodyMany: "A mais recente, de {actor}: {title}"},
+		"git_assigned":  {title: "Atribuída a si no {forge}", body: "{title} · {ws}"},
 	},
 }
 
@@ -170,6 +174,7 @@ var pings = map[string]map[string]string{
 		Comment:   "A new comment or mention for you",
 		Workspace: "A change in your workspaces",
 		Activity:  "New activity in a shared workspace",
+		Git:       "A new issue on a linked repository",
 		Digest:    "Your daily summary is ready",
 		"":        "You have a new notification",
 		"open":    "Open Orbit to see it",
@@ -180,6 +185,7 @@ var pings = map[string]map[string]string{
 		Comment:   "Um novo comentário ou menção para si",
 		Workspace: "Uma alteração nos seus espaços",
 		Activity:  "Nova atividade num espaço partilhado",
+		Git:       "Uma nova issue num repositório ligado",
 		Digest:    "O seu resumo do dia está pronto",
 		"":        "Tem uma nova notificação",
 		"open":    "Abra o Orbit para a ver",

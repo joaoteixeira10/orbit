@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/events"
+	"github.com/joaoteixeira10/orbit/api/internal/inbox"
 	"github.com/joaoteixeira10/orbit/api/internal/keystore"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/planner"
@@ -47,6 +48,9 @@ type Engine struct {
 	log     *zap.Logger
 	// Changed is told which workspace's tasks a background sync changed.
 	Changed func(workspaceID string)
+	// Inbox, when set, tells people what a sync brought in: new issues and
+	// forge assignments (notices.go).
+	Inbox *inbox.Service
 
 	mu        sync.Mutex
 	locks     map[string]*sync.Mutex // one sync or push per list at a time
@@ -497,6 +501,7 @@ func (e *Engine) pull(ctx context.Context, link models.GitLink) error {
 		msSprint[sp.GitMilestoneID], isMsSprint[sp.ID] = sp.ID, true
 	}
 	byLogin, byUser := e.workspaceLogins(link.WorkspaceID, link.Host)
+	notices := e.noticeContext(link, c.kind)
 
 	// The issues to look at, and (project) which board column each is in.
 	var issues []Issue
@@ -579,6 +584,7 @@ func (e *Engine) pull(ctx context.Context, link models.GitLink) error {
 			continue
 		}
 		fresh := t.ID == ""
+		assignedBefore := t.AssigneeList()
 		t.Title = truncate(strings.TrimSpace(is.Title), 500)
 		if t.Title == "" {
 			t.Title = fmt.Sprintf("#%d", is.Number)
@@ -643,6 +649,11 @@ func (e *Engine) pull(ctx context.Context, link models.GitLink) error {
 		if err := e.db.Save(t).Error; err != nil {
 			return err
 		}
+		author := ""
+		if is.User != nil {
+			author = byLogin[strings.ToLower(is.User.Login)]
+		}
+		e.noticeIssue(notices, link, *t, is, fresh, assignedBefore, author)
 		e.pullComments(ctx, c, t, byLogin)
 		changed = true
 	}

@@ -24,7 +24,7 @@ const auth = useAuthStore()
 const toast = useToastStore()
 const { t } = useI18n()
 
-const KINDS: NotifyKind[] = ['reminder', 'assigned', 'comment', 'workspace', 'activity', 'digest']
+const KINDS: NotifyKind[] = ['reminder', 'assigned', 'comment', 'workspace', 'activity', 'git', 'digest']
 const prefs = ref<NotifyPrefs | null>(null)
 const enabledChannels = ref<string[]>([])
 const personalKinds = ref<string[]>([])

@@ -1044,7 +1044,11 @@ which also shows when it last synced and why it failed, if it did. (GitHub's
 issues have no due date: there a task's date stays in Orbit. On GitLab,
 projects in subgroups work as well, and a merge request linked to a task by
 hand is read — its state, merged or not — but not changed.) A **new
-task** in the list opens an issue. **Deleting** a task leaves its issue
+task** in the list opens an issue. A new **issue** on the repository
+notifies the workspace's members (**Issues from git**), adds a line to its
+Activity (*ana opened an issue*, or the author's git login when they're no
+member), and one assigned to someone there tells them as **Assigned to
+you**. **Deleting** a task leaves its issue
 alone (and it doesn't come back). Each task shows its issue's number in
 green (open) or purple (closed): click it to open the issue. If git refuses
 a change (the server is down, the token expired), the change is kept, you're
@@ -1748,13 +1752,19 @@ all as read** clears the count. What you get:
   remind); an **event with an Alert** reminds every member of its workspace
   before each occurrence.
 - **Assigned to you** — someone gives you a task (when they create it, or
-  later).
+  later), or an issue of a [git-linked list](#git-issues-as-tasks) is
+  assigned to you on GitHub, Gitea or GitLab.
 - **Workspaces** — someone adds you to a workspace, changes your role or
   removes you.
 - **Shared workspace activity** — the other members adding tasks, pages,
   notes and events, completing tasks, joining. A burst of the same thing by
   the same person is one notification (*Ana added 4 tasks*). To quiet a
   workspace, `⋯` next to its name → **Mute activity**.
+- **Issues from git** — someone opens an issue on a repository a list of the
+  workspace is linked to: its new task, and who opened it. Several within a
+  few minutes are one notification (*3 new issues on team/app*). Not for the
+  issues a list finds when it's first linked, and in the bell only unless
+  you choose more. Muting a workspace quiets these too.
 - **Daily summary** — when turned on, every morning at the time you choose:
   today's events, the tasks due today and the overdue ones. Nothing is sent on
   an empty day.

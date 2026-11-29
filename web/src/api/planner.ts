@@ -264,7 +264,7 @@ export interface NoteInput {
 // params), not the sentence: lib/inbox.ts words it in the reader's language.
 export interface InboxItem {
   id: string
-  kind: 'reminder' | 'assigned' | 'workspace' | 'activity' | 'digest'
+  kind: 'reminder' | 'assigned' | 'comment' | 'workspace' | 'activity' | 'git' | 'digest'
   verb: string
   workspace_id: string
   actor_id: string

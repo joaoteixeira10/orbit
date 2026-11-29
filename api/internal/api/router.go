@@ -108,6 +108,9 @@ func New(d Deps) *gin.Engine {
 		h.git = gitsync.New(d.DB, d.Sealer, d.Cfg.GitServers, d.Log)
 		h.git.NotifyHub(d.Events)
 	}
+	if h.git.Inbox == nil {
+		h.git.Inbox = h.inbox // new issues and forge assignments, told to people
+	}
 	h.git.Quota = d.Cfg.UploadQuotaBytes
 	migratePagesToMarkdown(d.DB, d.Log)
 	exportDomainMetrics(d.DB)

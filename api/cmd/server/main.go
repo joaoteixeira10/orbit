@@ -388,6 +388,7 @@ func main() {
 	// Git: lists that hold a repository's issues, kept in step both ways.
 	git := gitsync.New(gdb, sealer, cfg.GitServers, log)
 	git.NotifyHub(hub)
+	git.Inbox = notes // new issues and forge assignments, told to people
 	// CalDAV: workspace calendars kept in step with iCloud / Nextcloud ones.
 	dav := caldav.New(gdb, sealer, log).NotifyHub(hub)
 	router := api.New(api.Deps{

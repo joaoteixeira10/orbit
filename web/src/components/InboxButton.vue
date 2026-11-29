@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { shake, pop } from '@/lib/motion'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Bell, AlarmClock, UserCheck, Users, Sparkles, Sun, CheckCheck, BellOff, Clock } from '@lucide/vue'
+import { Bell, AlarmClock, UserCheck, Users, Sparkles, Sun, CheckCheck, BellOff, Clock, MessageSquare, CircleDot } from '@lucide/vue'
 import RemindPicker from '@/components/ui/RemindPicker.vue'
 import { useToastStore } from '@/stores/toast'
 import { fmtDate, fmtTime } from '@/lib/dates'
@@ -29,8 +29,8 @@ const anchor = ref<HTMLElement | null>(null)
 const open = ref(false)
 onMounted(() => void inbox.load().catch(() => {}))
 
-const kindIcon = { reminder: AlarmClock, assigned: UserCheck, workspace: Users, activity: Sparkles, digest: Sun }
-const kindColor = { reminder: '#FF9500', assigned: '#007AFF', workspace: '#34C759', activity: '#AF52DE', digest: '#FFCC00' }
+const kindIcon = { reminder: AlarmClock, assigned: UserCheck, comment: MessageSquare, workspace: Users, activity: Sparkles, git: CircleDot, digest: Sun }
+const kindColor = { reminder: '#FF9500', assigned: '#007AFF', comment: '#5AC8FA', workspace: '#34C759', activity: '#AF52DE', git: '#30B0C7', digest: '#FFCC00' }
 
 const now = ref(Date.now())
 function toggle() {

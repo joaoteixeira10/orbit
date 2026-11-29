@@ -79,6 +79,8 @@ type glIssue struct {
 	Assignees   []glUser     `json:"assignees"`
 	DueDate     *string      `json:"due_date"`
 	UpdatedAt   time.Time    `json:"updated_at"`
+	CreatedAt   time.Time    `json:"created_at"`
+	Author      *glUser      `json:"author"`
 	ClosedAt    *time.Time   `json:"closed_at"`
 	MergedAt    *time.Time   `json:"merged_at"`
 	Milestone   *glMilestone `json:"milestone"`
@@ -89,7 +91,11 @@ type glIssue struct {
 
 // issue is a GitLab issue (or, pull, merge request) as the sync knows them.
 func (g glIssue) issue(pull bool) Issue {
-	i := Issue{ID: g.ID, Number: g.IID, Title: g.Title, Body: g.Description, HTMLURL: g.WebURL, DueDate: g.DueDate, UpdatedAt: g.UpdatedAt, ClosedAt: g.ClosedAt}
+	i := Issue{ID: g.ID, Number: g.IID, Title: g.Title, Body: g.Description, HTMLURL: g.WebURL, DueDate: g.DueDate, UpdatedAt: g.UpdatedAt, ClosedAt: g.ClosedAt, CreatedAt: g.CreatedAt}
+	if g.Author != nil {
+		u := g.Author.user()
+		i.User = &u
+	}
 	i.State = "open"
 	if g.State == "closed" || g.State == "merged" || g.State == "locked" {
 		i.State = "closed"

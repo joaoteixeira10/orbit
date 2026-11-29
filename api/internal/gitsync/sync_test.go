@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joaoteixeira10/orbit/api/internal/inbox"
 	"github.com/joaoteixeira10/orbit/api/internal/keystore"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/planner"
@@ -1536,5 +1537,50 @@ func TestMilestoneSprint(t *testing.T) {
 	f.sync(t)
 	if task := f.task(t); task.SprintID != "" {
 		t.Fatalf("milestone gone, sprint kept: %q", task.SprintID)
+	}
+}
+
+// TestIssueNotices: a new issue (opened after the list was linked) tells the
+// workspace's members — not on the list's first sync, not the one it's
+// assigned to (who hears "assigned to you on Gitea" instead) — and adds an
+// Activity line naming its author by their forge login when they're no member.
+func TestIssueNotices(t *testing.T) {
+	f := setup(t)
+	f.e.Inbox = inbox.New(f.db, nil, nil, nil, zap.NewNop(), "")
+	f.fake.add("Old one")
+	f.fake.edit(1, func(is *Issue) { is.CreatedAt = time.Now().Add(-48 * time.Hour); is.User = &User{Login: "someone"} })
+	f.sync(t) // the first sync: nothing told
+	var n int64
+	f.db.Model(&models.Notification{}).Count(&n)
+	if n != 0 {
+		t.Fatalf("first sync told %d", n)
+	}
+	f.fake.add("Broken login")
+	f.fake.edit(2, func(is *Issue) {
+		is.CreatedAt = time.Now()
+		is.User = &User{Login: "outsider"}
+		is.Assignees = []User{{Login: "ana"}}
+	})
+	f.sync(t)
+	var notes []models.Notification
+	f.db.Order("verb").Find(&notes)
+	got := map[string]string{} // user → verb
+	for _, x := range notes {
+		got[x.UserID] = x.Verb
+	}
+	if got[f.ana] != "git_assigned" || got[f.bo] != "git_issue" || len(notes) != 2 {
+		t.Fatalf("notices: %+v (ana %s, bo %s)", got, f.ana, f.bo)
+	}
+	var act models.Activity
+	f.db.Where("verb = ?", "issue_opened").First(&act)
+	if !strings.Contains(act.Title, "#2 Broken login") || !strings.HasSuffix(act.Title, "(@outsider)") {
+		t.Errorf("activity: %q", act.Title)
+	}
+	// a later edit of the same issue tells no one again
+	f.fake.edit(2, func(is *Issue) { is.Title = "Broken login (again)"; is.UpdatedAt = f.fake.tick() })
+	f.sync(t)
+	f.db.Model(&models.Notification{}).Count(&n)
+	if n != 2 {
+		t.Errorf("an edit told again: %d notifications", n)
 	}
 }

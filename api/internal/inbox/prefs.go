@@ -22,6 +22,7 @@ func defaults(p models.UserPrefs) map[string]Delivery {
 		Comment:   {Push: true},
 		Workspace: {Push: true},
 		Activity:  {},
+		Git:       {}, // others' issues: the bell, unless one chooses more
 		Digest:    {Push: true},
 	}
 }

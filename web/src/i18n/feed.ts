@@ -11,6 +11,7 @@ export const feedEn = {
     event_added: '{actor} added an event | {actor} added {n} events',
     commented: '{actor} commented | {actor} commented {n} times',
     member_joined: '{actor} joined | {actor} joined',
+    issue_opened: '{actor} opened an issue | {actor} opened {n} issues',
     andMore: 'and {n} more',
   },
 }
@@ -27,6 +28,7 @@ export const feedPt: typeof feedEn = {
     event_added: '{actor} adicionou um evento | {actor} adicionou {n} eventos',
     commented: '{actor} comentou | {actor} comentou {n} vezes',
     member_joined: '{actor} entrou | {actor} entrou',
+    issue_opened: '{actor} abriu uma issue | {actor} abriu {n} issues',
     andMore: 'e mais {n}',
   },
 }

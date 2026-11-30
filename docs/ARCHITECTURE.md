@@ -84,8 +84,8 @@ Every planner handler loads the resource, then calls `wsAccess(ws, need)`:
 3. role below `need` (viewer < editor < owner) → 403;
 4. a write in an **archived** workspace → 409.
 
-Instance roles (`admin`, `member`, `none`) only gate administration and
-`workspaces.create` — a person's own plus their groups' (`auth.GroupRoles`).
+Instance roles (`admin`, `member`, `none`) only gate administration,
+`system.updates` (update status in About) and `workspaces.create` — a person's own plus their groups' (`auth.GroupRoles`).
 **Groups in workspaces** stay plain membership rows: `Role` is the higher of
 the person's `DirectRole` and their groups' roles there, kept so by
 `planner.SyncGroupAccess` after any change to groups, their people or direct

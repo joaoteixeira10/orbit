@@ -6,6 +6,15 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **Check for updates now, and choose how often**: About (the status line
+  under the sidebar) has **Check now**, when Orbit last looked, and **Check
+  every** hour, 6 hours (the default), 12 hours, day or week. For the owner
+  and a new privilege, **Check for updates** (`system.updates`; the `admin`
+  role has it, a custom role can be given it). Everyone else now sees the
+  version and *Online*, not the update status.
+
 ### Fixed
 
 - **Settings → Appearance on a phone**: the four theme choices ran off the

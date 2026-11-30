@@ -54,7 +54,7 @@ ignores `.github/` while that folder exists), GitHub runs `.github/workflows/`.
   and the same commit on both forges.
 - **Release does not build.** Run it after Build & Push is green. Otherwise
   the release page (and the update check of every running instance, which
-  reads the latest release every 6 hours) announces a version whose image
+  reads the latest release every 6 hours by default) announces a version whose image
   doesn't exist yet.
 - **Gitea before GitHub.** The tests run on Gitea; GitHub only builds and
   releases what Gitea already released.

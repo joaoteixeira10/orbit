@@ -70,7 +70,7 @@ The § numbers refer to `docs/PROJECT-BLUEPRINT.md`, removed from this repo
 |---|---|---|---|
 | 0–6 | Tokens, refresh rotation, CSRF, passwords, TOTP, passkeys, OIDC | **Adopt** | As LB Admin (no client-certificate login) |
 | 5.5 | API tokens | **Adapt** | Narrowed by instance privileges and/or **read-only** (can read workspaces, not change them). Scope rules are gone |
-| 7 | RBAC | **Adapt** | Instance privileges only: `users.manage`, `roles.manage`, `audit.read`, `workspaces.create` + the owner-gated three. Workspace roles (owner / editor / viewer) live on the membership |
+| 7 | RBAC | **Adapt** | Instance privileges only: `users.manage`, `roles.manage`, `audit.read`, `workspaces.create`, `system.updates` + the owner-gated three. Workspace roles (owner / editor / viewer) live on the membership |
 | 7 | Owner | **Adopt** | |
 | 8 | Step-up, impersonation, sessions | **Adopt, flags off** | Impersonation shows the impersonated user's workspaces — keep it off unless you need it |
 | 12 | SSE ticket | **Adopt** | |

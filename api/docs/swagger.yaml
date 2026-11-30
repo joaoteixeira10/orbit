@@ -5790,6 +5790,72 @@ paths:
       summary: About / version info
       tags:
       - system
+  /about/check-updates:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: the update check is off (UPDATE_CHECK=false)
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Check for an update now
+      tags:
+      - system
+  /about/update-check:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 1, 6, 12, 24 or 168
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            hours:
+              type: integer
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Choose how often to check for updates
+      tags:
+      - system
   /api-tokens:
     get:
       produces:

@@ -256,6 +256,13 @@ func New(d Deps) *gin.Engine {
 			authed.POST("/me/sessions/revoke-others", h.revokeOtherSessions)
 			authed.DELETE("/me/sessions/:sid", h.revokeSession)
 			authed.GET("/about", h.about)
+			updates := func(c *gin.Context) {
+				if !canSeeUpdates(c) {
+					c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "insufficient privileges"})
+				}
+			}
+			authed.POST("/about/check-updates", updates, h.checkUpdatesNow)
+			authed.PUT("/about/update-check", updates, h.setUpdateCheck)
 			authed.PUT("/me/profile", h.updateProfile)
 			authed.PUT("/me/password", authLimit, notImpersonating(), h.changePassword)
 			authed.POST("/me/rotate-token", notImpersonating(), h.rotateToken)

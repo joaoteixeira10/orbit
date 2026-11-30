@@ -6,6 +6,7 @@
 export const sysEn = {
   priv: {
     workspacesCreate: { label: 'Create workspaces', desc: 'Start their own workspaces (invited ones need nothing)' },
+    systemUpdates: { label: 'Check for updates', desc: 'See whether a newer Orbit is out, check now, and choose how often Orbit checks' },
     usersManage: { label: 'Manage users', desc: 'Create, disable, reset and sign out accounts' },
     rolesManage: { label: 'Manage roles', desc: 'Create roles and choose their privileges' },
     auditRead: { label: 'View audit log', desc: 'Read all audit events' },
@@ -258,6 +259,7 @@ export const sysEn = {
 export const sysPt: typeof sysEn = {
   priv: {
     workspacesCreate: { label: 'Criar espaços', desc: 'Criar os seus próprios espaços (os convidados não precisam de nada)' },
+    systemUpdates: { label: 'Verificar atualizações', desc: 'Ver se há um Orbit mais recente, verificar agora e escolher de quanto em quanto tempo o Orbit verifica' },
     usersManage: { label: 'Gerir utilizadores', desc: 'Criar, desativar, repor e terminar a sessão de contas' },
     rolesManage: { label: 'Gerir perfis', desc: 'Criar perfis e escolher os seus privilégios' },
     auditRead: { label: 'Ver o registo de auditoria', desc: 'Ler todos os eventos de auditoria' },

@@ -5,11 +5,13 @@ package version
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -82,6 +84,28 @@ type Checker struct {
 	enabled  bool
 	mu       sync.RWMutex
 	latest   string
+	checked  time.Time // when the last check ended (zero: none yet)
+	lastErr  string    // why the last check failed ("" when it didn't)
+}
+
+// How often the update check runs: a Setting (who holds the
+// system.updates privilege chooses it), in hours.
+const (
+	SettingUpdateCheckHours = "update_check_hours"
+	DefaultUpdateCheckHours = 6
+)
+
+// UpdateCheckChoices are the intervals offered (hours): an hour, 6, 12, a day,
+// a week.
+var UpdateCheckChoices = []int{1, 6, 12, 24, 168}
+
+// UpdateCheckHours reads the stored setting: one of the choices, or the
+// default.
+func UpdateCheckHours(stored string) int {
+	if n, err := strconv.Atoi(stored); err == nil && slices.Contains(UpdateCheckChoices, n) {
+		return n
+	}
+	return DefaultUpdateCheckHours
 }
 
 // NewChecker builds a release checker. repoURL defaults to RepositoryURL when
@@ -188,11 +212,35 @@ func parseSemver(v string) (nums [3]int, pre string, ok bool) {
 	return nums, pre, true
 }
 
-// Check fetches the latest release tag and caches it. No-op when disabled.
-func (c *Checker) Check(ctx context.Context) error {
+// CheckedAt is when the last check ended (zero before the first).
+func (c *Checker) CheckedAt() time.Time {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.checked
+}
+
+// LastError is why the last check failed ("" when it didn't).
+func (c *Checker) LastError() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.lastErr
+}
+
+// Check fetches the latest release tag and caches it, and notes when it ran
+// and whether it failed. No-op when disabled.
+func (c *Checker) Check(ctx context.Context) (err error) {
 	if !c.Enabled() {
 		return nil
 	}
+	defer func() {
+		c.mu.Lock()
+		c.checked = time.Now()
+		c.lastErr = ""
+		if err != nil {
+			c.lastErr = err.Error()
+		}
+		c.mu.Unlock()
+	}()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.releases, nil)
 	if err != nil {
 		return err
@@ -203,8 +251,11 @@ func (c *Checker) Check(ctx context.Context) error {
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil // no releases yet
+	}
 	if resp.StatusCode >= 300 {
-		return nil // e.g. 404 when no releases exist yet
+		return fmt.Errorf("the releases page answered %d", resp.StatusCode)
 	}
 	var body struct {
 		TagName string `json:"tag_name"`

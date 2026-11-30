@@ -16,6 +16,7 @@ import (
 	"github.com/joaoteixeira10/orbit/api/internal/gitsync"
 	"github.com/joaoteixeira10/orbit/api/internal/inbox"
 	"github.com/joaoteixeira10/orbit/api/internal/keystore"
+	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/notify"
 	"github.com/joaoteixeira10/orbit/api/internal/version"
 
@@ -54,7 +55,8 @@ func (s *Scheduler) UseBackups(sealer *keystore.Sealer) *Scheduler {
 // runs once right away, so a fresh instance knows its update status.
 func (s *Scheduler) Start() {
 	if s.updates != nil && s.updates.Enabled() {
-		if _, err := s.cron.AddFunc("@every 6h", s.checkUpdates); err != nil {
+		// Every 10 minutes it looks whether the chosen interval has passed.
+		if _, err := s.cron.AddFunc("@every 10m", s.maybeCheckUpdates); err != nil {
 			s.log.Error("schedule update check failed", zap.Error(err))
 		}
 	}
@@ -73,6 +75,27 @@ func (s *Scheduler) Start() {
 	s.cron.Start()
 	go s.checkUpdates() // prime update status at startup
 	s.log.Info("scheduler started", zap.Bool("notifications", s.notifier.AnyEnabled()))
+}
+
+// UpdateCheckHours is how often the update check runs, as chosen (a Setting),
+// or the default.
+func UpdateCheckHours(db *gorm.DB) int {
+	var row models.Setting
+	db.Where(&models.Setting{Key: version.SettingUpdateCheckHours}).First(&row)
+	return version.UpdateCheckHours(row.Value)
+}
+
+// maybeCheckUpdates checks when the chosen interval has passed since the last
+// check (a "Check now" counts).
+func (s *Scheduler) maybeCheckUpdates() {
+	if s.updates == nil || !s.updates.Enabled() {
+		return
+	}
+	last := s.updates.CheckedAt()
+	if !last.IsZero() && time.Since(last) < time.Duration(UpdateCheckHours(s.db))*time.Hour {
+		return
+	}
+	s.checkUpdates()
 }
 
 // checkUpdates polls the configured releases API for a newer version.

@@ -114,6 +114,8 @@ export const settingsApi = {
 }
 export const aboutApi = {
   get: () => api<About>('/about'),
+  checkNow: () => api<About>('/about/check-updates', { method: 'POST' }),
+  setInterval: (hours: number) => api<About>('/about/update-check', { method: 'PUT', body: JSON.stringify({ hours }) }),
 }
 export interface ProfileInput {
   email?: string

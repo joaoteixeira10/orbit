@@ -219,6 +219,7 @@ There are two independent layers.
 | `users.manage` | creating, disabling, resetting and signing out accounts; seeing every API token |
 | `roles.manage` | creating and editing roles |
 | `audit.read` | reading and exporting the audit log |
+| `system.updates` | seeing whether a newer Orbit is out, checking now, choosing how often Orbit checks (others see the version only) |
 | Owner-gated: `settings.branding`, `settings.notifications`, `users.impersonate` | branding, notification channels, impersonation — held by the owner, grantable only by the owner |
 
 **Built-in roles** (they can't be edited): `admin` (superuser: every

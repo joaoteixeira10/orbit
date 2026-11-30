@@ -179,7 +179,11 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   Bearer token in a shell), **Rotate token** (a new one for this tab; the
   old one, any copy of it and your other devices are signed out) and
   **Sign out**. The status line below it opens **About** (version,
-  updates).
+  updates). The owner, and whoever holds **Check for updates** (the `admin`
+  role does), see there whether a newer Orbit is out and when Orbit last
+  looked, **Check now**, and choose how often it checks by itself (**Check
+  every** hour, 6 hours — the default —, 12 hours, day or week). Everyone
+  else sees the version, and *Online* in the status line.
 - **Documentation** (`/docs`) has Orbit's guides in one place — this user
   guide, configuration, reverse proxies, SSO with Authentik or Entra,
   troubleshooting, security, the API for scripts and what's new — as the
@@ -2079,7 +2083,8 @@ roles (can't be edited):
 | `none` | nothing — only workspaces they're invited to (the default for new SSO users) |
 
 **New role**: a name, a description, and its privileges: **Create
-workspaces**, **Manage users**, **Manage roles**, **View audit log**, and —
+workspaces**, **Manage users**, **Manage roles**, **View audit log**, **Check
+for updates**, and —
 granted only by the owner — **Impersonate users**, **Manage branding**,
 **Manage notifications**. Add or remove members from a role's card.
 

@@ -178,5 +178,10 @@ export interface About {
   latest_version: string
   update_available: boolean
   update_check_enabled: boolean
+  // only for who may see and check updates (the owner, system.updates)
+  can_check_updates: boolean
+  update_check_hours?: number
+  update_checked_at?: string
+  update_check_error?: string
   version_history: VersionHistoryEntry[]
 }

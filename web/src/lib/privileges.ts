@@ -1,7 +1,7 @@
 // Instance privilege identifiers (must match the backend rbac package) and
 // their display metadata. What someone may do inside a workspace is their role
 // there (owner / editor / viewer), not one of these.
-import { Users, ShieldCheck, Settings, Bell, ClipboardList, VenetianMask, LayoutGrid, type LucideIcon } from '@lucide/vue'
+import { Users, ShieldCheck, Settings, Bell, ClipboardList, VenetianMask, LayoutGrid, RefreshCw, type LucideIcon } from '@lucide/vue'
 import { i18n } from '@/i18n'
 
 export const P = {
@@ -9,6 +9,7 @@ export const P = {
   rolesManage: 'roles.manage',
   auditRead: 'audit.read',
   workspacesCreate: 'workspaces.create',
+  systemUpdates: 'system.updates',
   settingsBranding: 'settings.branding',
   settingsNotifications: 'settings.notifications',
   usersImpersonate: 'users.impersonate',
@@ -51,6 +52,7 @@ export const GLOBAL_PRIVILEGES: PrivilegeMeta[] = [
   priv(P.usersManage, 'usersManage', Users),
   priv(P.rolesManage, 'rolesManage', ShieldCheck),
   priv(P.auditRead, 'auditRead', ClipboardList),
+  priv(P.systemUpdates, 'systemUpdates', RefreshCw),
   priv(P.usersImpersonate, 'usersImpersonate', VenetianMask, true),
   priv(P.settingsBranding, 'settingsBranding', Settings, true),
   priv(P.settingsNotifications, 'settingsNotifications', Bell, true),

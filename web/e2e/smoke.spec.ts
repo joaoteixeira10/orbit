@@ -4763,3 +4763,31 @@ test('a task ticked done leaves its list; un-ticked in Completed, it leaves Comp
   await page.goto(`/w/${ws.id}/tasks/${list.id}`)
   await expect(fern).toHaveAttribute('aria-checked', 'false')
 })
+
+test('updates: the owner checks now and chooses how often; a member sees only the version', async ({ page, request, browser }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  await request.post('/api/v1/users', { headers: { Authorization: `Bearer ${login.access_token}` }, data: { username: 'uma', display_name: 'Uma', password: 'uma-e2e-password-42' } })
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 860 })
+  await page.getByTestId('server-status').click()
+  const updates = page.getByTestId('about-updates')
+  await expect(updates).toBeVisible()
+  await page.getByTestId('about-check-now').click()
+  await expect(page.getByTestId('about-checked')).toHaveText('Checked just now')
+  await page.getByTestId('about-every').selectOption('24')
+  await page.reload()
+  await page.getByTestId('server-status').click()
+  await expect(page.getByTestId('about-every')).toHaveValue('24')
+
+  // A member: the version, not the updates.
+  const ctx = await browser.newContext()
+  const uma = await ctx.newPage()
+  await uma.setViewportSize({ width: 1300, height: 860 })
+  await signInAs(uma, 'uma', 'uma-e2e-password-42')
+  await expect(uma.getByTestId('server-status')).toContainText('Online')
+  await uma.getByTestId('server-status').click()
+  await expect(uma.getByText('Version history')).toBeVisible()
+  await expect(uma.getByTestId('about-updates')).toHaveCount(0)
+  await ctx.close()
+})

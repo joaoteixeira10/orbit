@@ -6,7 +6,11 @@ import type { About } from '@/api/types'
 import { useBrandingStore } from '@/stores/branding'
 import { useAuthStore } from '@/stores/auth'
 import { ApiError } from '@/lib/api'
-import { fmtDate } from '@/lib/format'
+import { fmtDate, relTime } from '@/lib/format'
+import { useToastStore } from '@/stores/toast'
+import { Loader2, RefreshCw } from '@lucide/vue'
+import { Button } from '@/components/shadcn/button'
+import { NativeSelect } from '@/components/shadcn/native-select'
 import Overlay from '@/components/ui/Overlay.vue'
 
 const branding = useBrandingStore()
@@ -15,6 +19,7 @@ const about = ref<About | null>(null)
 const online = ref(false)
 const open = ref(false)
 const { t } = useI18n()
+const toast = useToastStore()
 
 async function refresh() {
   try {
@@ -35,20 +40,24 @@ watch(
   },
 )
 
-// The dot reflects the update-check result:
+// The dot reflects the update-check result (for whoever may see it — the
+// owner, system.updates; others see only whether the server answers):
 //   red    = backend unreachable
 //   grey   = update checking disabled, or no release info yet
 //   amber  = a newer release is available
-//   green  = checked against the release server and up to date
+//   green  = checked against the release server and up to date (or, for
+//            the others, online)
 const dotClass = computed(() => {
   if (!online.value) return 'bg-crit'
   const a = about.value
+  if (a && !a.can_check_updates) return 'bg-ok'
   if (!a || !a.update_check_enabled || !a.latest_version) return 'bg-text-3'
   return a.update_available ? 'bg-warn' : 'bg-ok'
 })
 const statusLabel = computed(() => {
   if (!online.value) return t('acct.status.offline')
   const a = about.value
+  if (a && !a.can_check_updates) return t('acct.status.online')
   if (!a || !a.update_check_enabled) return t('acct.status.updatesOff')
   if (!a.latest_version) return t('acct.status.noReleaseInfo')
   return a.update_available ? t('acct.status.updateAvailable') : t('acct.status.upToDate')
@@ -70,6 +79,29 @@ const showAllHistory = ref(false)
 const history = computed(() => (about.value ? about.value.version_history.toReversed() : []))
 const shownHistory = computed(() => (showAllHistory.value ? history.value : history.value.slice(0, HISTORY_PREVIEW)))
 
+// Check now, and how often — for whoever may.
+const checking = ref(false)
+async function checkNow() {
+  checking.value = true
+  try {
+    about.value = await aboutApi.checkNow()
+  } catch (e: any) {
+    toast.error(e?.message || String(e))
+  } finally {
+    checking.value = false
+  }
+}
+const HOURS = [1, 6, 12, 24, 168]
+const checkedWhen = (iso: string) => (Date.now() - new Date(iso).getTime() < 120_000 ? t('acct.status.justNow') : relTime(iso))
+async function setEvery(e: Event) {
+  const h = Number((e.target as HTMLSelectElement).value)
+  try {
+    about.value = await aboutApi.setInterval(h)
+  } catch (err: any) {
+    toast.error(err?.message || String(err))
+  }
+}
+
 function openDialog() {
   open.value = true
   showAllHistory.value = false
@@ -80,6 +112,7 @@ function openDialog() {
 <template>
   <button
     class="flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11.5px] hover:bg-surface-hover"
+    data-testid="server-status"
     @click="openDialog"
   >
     <span class="flex min-w-0 items-center gap-2">
@@ -99,12 +132,30 @@ function openDialog() {
         <span v-else class="text-text-2">{{ withV(about.version) }}</span>
       </div>
 
-      <div>
+      <div v-if="about.can_check_updates" data-testid="about-updates">
         <div class="font-semibold">{{ t('acct.status.updates') }}</div>
         <span v-if="!about.update_check_enabled" class="text-text-3">{{ t('acct.status.checkingDisabled') }}</span>
-        <span v-else-if="!about.latest_version" class="text-text-3">{{ t('acct.status.noReleaseInfoLower') }}</span>
-        <span v-else-if="about.update_available" class="text-warn-text">{{ t('acct.status.newRelease', { version: withV(about.latest_version) }) }}</span>
-        <span v-else class="text-ok-text">{{ t('acct.status.upToDateLower') }}</span>
+        <template v-else>
+          <span v-if="!about.latest_version" class="text-text-3">{{ t('acct.status.noReleaseInfoLower') }}</span>
+          <span v-else-if="about.update_available" class="text-warn-text">{{ t('acct.status.newRelease', { version: withV(about.latest_version) }) }}</span>
+          <span v-else class="text-ok-text">{{ t('acct.status.upToDateLower') }}</span>
+          <div class="mt-0.5 text-[12px] text-text-3" data-testid="about-checked">
+            {{ about.update_checked_at ? t('acct.status.checkedAgo', { when: checkedWhen(about.update_checked_at) }) : t('acct.status.notChecked') }}
+          </div>
+          <div v-if="about.update_check_error" class="mt-0.5 text-[12px] [overflow-wrap:anywhere] text-warn-text">{{ t('acct.status.checkFailed', { error: about.update_check_error }) }}</div>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" :disabled="checking" data-testid="about-check-now" @click="checkNow">
+              <Loader2 v-if="checking" class="h-3.5 w-3.5 animate-spin" /><RefreshCw v-else class="h-3.5 w-3.5" />
+              {{ checking ? t('acct.status.checking') : t('acct.status.checkNow') }}
+            </Button>
+            <label class="flex items-center gap-1.5 text-[12px] text-text-2">
+              {{ t('acct.status.every') }}
+              <NativeSelect class="h-8 w-auto" :model-value="String(about.update_check_hours ?? 6)" data-testid="about-every" @change="setEvery">
+                <option v-for="h in HOURS" :key="h" :value="String(h)">{{ t(`acct.status.hours.${h}`) }}</option>
+              </NativeSelect>
+            </label>
+          </div>
+        </template>
       </div>
 
       <div>

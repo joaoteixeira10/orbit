@@ -22,6 +22,7 @@ const (
 	PRolesManage      = "roles.manage"
 	PAuditRead        = "audit.read"
 	PWorkspacesCreate = "workspaces.create" // create workspaces (invited ones need nothing)
+	PSystemUpdates    = "system.updates"    // see whether an update is out, check now, choose how often
 	// Owner-gated (see OwnerOnlyGlobals).
 	PSettingsBranding = "settings.branding"      // branding (app name, accent, logo)
 	PSettingsNotify   = "settings.notifications" // notification channels
@@ -29,7 +30,7 @@ const (
 )
 
 // GlobalPrivileges is the catalog of privileges (for the role editor).
-var GlobalPrivileges = []string{PUsersManage, PRolesManage, PAuditRead, PWorkspacesCreate, PSettingsBranding, PSettingsNotify, PUsersImpersonate}
+var GlobalPrivileges = []string{PUsersManage, PRolesManage, PAuditRead, PWorkspacesCreate, PSystemUpdates, PSettingsBranding, PSettingsNotify, PUsersImpersonate}
 
 // OwnerOnlyGlobals are privileges the instance owner holds by default and only
 // the owner can delegate. The superuser flag does NOT grant them (so a built-in

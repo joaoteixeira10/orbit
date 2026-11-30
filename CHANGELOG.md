@@ -15,6 +15,10 @@ merge, not at release time.
   privilege, **Check for updates** (`system.updates`; the `admin` role has
   it, a custom role can be given it). Everyone else now sees the
   version and *Online*, not the update status.
+- **Frame your profile photo**: a photo you pick opens in a frame — drag it
+  into place, zoom (slider, buttons, wheel, pinch), rotate, center — and is
+  kept at once as a 256 × 256 picture (it was the whole file, as picked, of
+  any size); **Remove photo** too.
 
 ### Fixed
 

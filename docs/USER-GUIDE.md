@@ -1849,7 +1849,11 @@ language you last used Orbit in. The bell keeps 90 days.
 
 Your name at the bottom of the sidebar → **Settings**. Sections:
 
-- **Account** — photo, display name, email.
+- **Account** — photo, display name, email. A photo you pick opens to be
+  framed first: drag it into place (or the arrow keys), zoom with the slider,
+  the buttons, the mouse wheel or two fingers, **Rotate** a quarter turn,
+  **Center**. **Use this photo** keeps what's in the circle at once, as a
+  small square picture; **Remove photo** takes it away.
 - **Locked notes and pages** — set, change or forget your lock PIN (see
   [Locked notes and pages](#locked-notes-and-pages)).
 - **Appearance** — **Light**, **Dark**, **Automatic** (as the device) or

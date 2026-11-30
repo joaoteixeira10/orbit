@@ -4791,3 +4791,39 @@ test('updates: the owner checks now and chooses how often; a member sees only th
   await expect(uma.getByTestId('about-updates')).toHaveCount(0)
   await ctx.close()
 })
+
+test('profile photo: framed before it is kept — moved, zoomed, turned — and stored small and square', async ({ page }) => {
+  const photo = await (await import('node:fs/promises')).readFile('public/favicon-512.png')
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 860 })
+  await page.goto('/settings')
+  await page.getByTestId('avatar-file').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: photo })
+  const frame = page.getByTestId('photo-frame')
+  await expect(frame).toBeVisible()
+  await page.getByTestId('photo-zoom').fill('2')
+  const box = (await frame.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 5 })
+  await page.mouse.up()
+  await frame.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('+')
+  await page.getByTestId('photo-rotate').click()
+  await page.getByTestId('photo-save').click()
+  await expect(frame).toBeHidden()
+  // kept at once, 256 × 256, a fraction of the file
+  const login = await (await page.request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const me = await (await page.request.get('/api/v1/auth/me', { headers: { Authorization: `Bearer ${login.access_token}` } })).json()
+  expect(me.user.avatar_url).toMatch(/^data:image\/(webp|png);base64,/)
+  const size = await page.evaluate(async (src) => {
+    const i = new Image()
+    i.src = src
+    await i.decode()
+    return [i.naturalWidth, i.naturalHeight]
+  }, me.user.avatar_url)
+  expect(size).toEqual([256, 256])
+  // removed
+  await page.getByTestId('avatar-remove').click()
+  await expect(page.getByTestId('avatar-remove')).toHaveCount(0)
+})

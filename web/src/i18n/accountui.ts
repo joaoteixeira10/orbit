@@ -4,6 +4,20 @@
 // Portuguese. Every key must exist in both (messages.spec.ts checks).
 
 export const accountUiEn = {
+  photo: {
+    title: 'Frame your photo',
+    frameLabel: 'Photo framing. Drag, or use the arrow keys, to move it; + and − to zoom.',
+    zoom: 'Zoom',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    rotate: 'Rotate',
+    center: 'Center',
+    hint: 'Drag to move it, zoom with the slider, the wheel or a pinch.',
+    use: 'Use this photo',
+    unreadable: 'This file can’t be read as a picture.',
+    change: 'Change photo',
+    remove: 'Remove photo',
+  },
   acct: {
     pageEditor: { label: 'Edit pages in', hint: 'Pages are Markdown either way; you can switch on any page.', visual: 'Visual', markdown: 'Markdown' },
     ua: { unknownOS: 'Unknown system', browser: 'Browser', activeNow: 'Active now' },
@@ -211,6 +225,20 @@ export const accountUiEn = {
 }
 
 export const accountUiPt: typeof accountUiEn = {
+  photo: {
+    title: 'Enquadrar a fotografia',
+    frameLabel: 'Enquadramento da fotografia. Arraste, ou use as setas, para a mover; + e − para ampliar.',
+    zoom: 'Ampliação',
+    zoomIn: 'Ampliar',
+    zoomOut: 'Reduzir',
+    rotate: 'Rodar',
+    center: 'Centrar',
+    hint: 'Arraste para a mover; amplie com o controlo, a roda do rato ou com dois dedos.',
+    use: 'Usar esta fotografia',
+    unreadable: 'Este ficheiro não pode ser lido como imagem.',
+    change: 'Mudar fotografia',
+    remove: 'Remover fotografia',
+  },
   acct: {
     pageEditor: { label: 'Editar páginas em', hint: 'As páginas são Markdown de qualquer forma; pode mudar em qualquer página.', visual: 'Visual', markdown: 'Markdown' },
     ua: { unknownOS: 'Sistema desconhecido', browser: 'Browser', activeNow: 'Ativa agora' },

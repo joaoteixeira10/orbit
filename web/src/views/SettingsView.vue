@@ -4,6 +4,7 @@ import GitSettings from '@/components/settings/GitSettings.vue'
 import LockSettings from '@/components/settings/LockSettings.vue'
 import AssistantOwnSettings from '@/components/settings/AssistantOwnSettings.vue'
 import { useAssistantStore } from '@/stores/assistant'
+import PhotoCrop from '@/components/ui/PhotoCrop.vue'
 import DevThemePicker from '@/components/DevThemePicker.vue'
 import HolidayThemePicker from '@/components/HolidayThemePicker.vue'
 import { useBrandingStore } from '@/stores/branding'
@@ -95,15 +96,24 @@ const displayName = ref(auth.user?.display_name ?? '')
 const email = ref(auth.user?.email ?? '')
 const avatarUrl = ref(auth.user?.avatar_url ?? '')
 const avatarBroken = ref(false)
+// A photo picked is framed first (PhotoCrop), then kept at once — small,
+// square, whatever the file was.
+const framing = ref<File | null>(null)
 function onAvatar(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  const reader = new FileReader()
-  reader.onload = () => {
-    avatarUrl.value = reader.result as string
+  const input = e.target as HTMLInputElement
+  framing.value = input.files?.[0] ?? null
+  input.value = '' // the same file can be picked again
+}
+async function setAvatar(url: string) {
+  framing.value = null
+  try {
+    auth.user = await meApi.updateProfile({ avatar_url: url })
+    avatarUrl.value = url
     avatarBroken.value = false
+    toast.success(t('acct.account.updated'))
+  } catch (e: any) {
+    toast.error(e.message)
   }
-  reader.readAsDataURL(file)
 }
 
 async function saveAccount() {
@@ -491,11 +501,15 @@ onMounted(loadSessions)
                   <div class="text-[12px] text-text-3">{{ auth.user?.username }}</div>
                 </div>
               </div>
-              <Button as="label" variant="ghost" class="cursor-pointer">
-                <Upload class="h-4 w-4" /> {{ t('acct.account.uploadPhoto') }}
-                <input type="file" accept="image/*" class="hidden" @change="onAvatar" />
-              </Button>
+              <div class="flex flex-wrap items-center justify-end gap-1">
+                <Button v-if="avatarUrl && !avatarBroken" variant="ghost" data-testid="avatar-remove" @click="setAvatar('')">{{ t('photo.remove') }}</Button>
+                <Button as="label" variant="ghost" class="cursor-pointer">
+                  <Upload class="h-4 w-4" /> {{ avatarUrl && !avatarBroken ? t('photo.change') : t('acct.account.uploadPhoto') }}
+                  <input type="file" accept="image/*" class="hidden" data-testid="avatar-file" @change="onAvatar" />
+                </Button>
+              </div>
             </div>
+            <PhotoCrop :file="framing" shape="circle" :size="256" @done="setAvatar" @close="framing = null" />
             <div v-if="auth.user?.oidc" class="rounded-xl border border-border bg-surface-2 px-3 py-2 text-[12px] text-text-3">
               {{ t('acct.account.ssoManaged') }}
             </div>

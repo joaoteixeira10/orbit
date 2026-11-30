@@ -89,6 +89,9 @@ func Migrate(gdb *gorm.DB) error {
 	if err := migrateListFolders(gdb); err != nil {
 		return err
 	}
+	if err := migrateTaskViews(gdb); err != nil {
+		return err
+	}
 	// Members from before groups: their role is their own.
 	if err := gdb.Exec("UPDATE workspace_members SET direct_role = role WHERE direct_role = '' AND NOT EXISTS (SELECT 1 FROM workspace_groups WHERE workspace_groups.workspace_id = workspace_members.workspace_id)").Error; err != nil {
 		return fmt.Errorf("direct roles: %w", err)
@@ -103,6 +106,35 @@ func Migrate(gdb *gorm.DB) error {
 		log.Println("full-text search index unavailable; using plain search")
 	}
 	return nil
+}
+
+// migrateTaskViews, once: Board, Timeline and Charts became views of Tasks —
+// a workspace that had any of them has Tasks, where the first of them was.
+func migrateTaskViews(gdb *gorm.DB) error {
+	const done = "task_views_merged"
+	var row models.Setting
+	if gdb.Where(&models.Setting{Key: done}).Limit(1).Find(&row).RowsAffected == 1 {
+		return nil
+	}
+	return gdb.Transaction(func(tx *gorm.DB) error {
+		var wss []models.Workspace
+		if err := tx.Select("id", "modules").Find(&wss).Error; err != nil {
+			return err
+		}
+		for _, ws := range wss {
+			var mods []string
+			_ = json.Unmarshal([]byte(ws.Modules), &mods)
+			clean, _ := planner.CleanModules(mods)
+			if slices.Equal(clean, mods) {
+				continue
+			}
+			b, _ := json.Marshal(clean)
+			if err := tx.Model(&models.Workspace{}).Where("id = ?", ws.ID).Update("modules", string(b)).Error; err != nil {
+				return fmt.Errorf("task views: %w", err)
+			}
+		}
+		return tx.Create(&models.Setting{Key: done, Value: "true"}).Error
+	})
 }
 
 // migrateListFolders, once: every list gets its folder, and Files is on in

@@ -54,9 +54,11 @@ test('a School workspace: quick-add a task, see it on the board and in Today', a
   await expect(row).toContainText('#maths')
   await expect(row).toContainText('Today')
 
-  // The same task on the board, in the first column.
-  await page.locator('#sidebar').getByRole('button', { name: 'Board', exact: true }).click()
+  // The same task on the board (Tasks' Board view), in the first column.
+  await page.getByTestId('task-view-board').click()
+  await expect(page).toHaveURL(/\/board\//)
   await expect(page.locator('main').getByText(/Essay/).first()).toBeVisible()
+  await page.getByTestId('task-view-list').click() // back as a list, for the tests after
 
   // And on Today.
   await page.goto('/')
@@ -4826,4 +4828,51 @@ test('profile photo: framed before it is kept — moved, zoomed, turned — and 
   // removed
   await page.getByTestId('avatar-remove').click()
   await expect(page.getByTestId('avatar-remove')).toHaveCount(0)
+})
+
+test('Tasks has views: a list opens as it was last shown; Today on a board, a column per list; a list on the timeline; Charts and back', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Views', kind: 'work', starter: false, modules: ['home', 'tasks', 'board', 'timeline'] } })).json()
+  expect(ws.modules).toEqual(['home', 'tasks']) // an old client's Board and Timeline are Tasks
+  const a = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Alpha' } })).json()
+  const b = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Beta' } })).json()
+  const today = new Date().toISOString().slice(0, 10)
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Alpha due', list_id: a.id, due: today } })
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Beta due', list_id: b.id, due: today } })
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Beta later', list_id: b.id } })
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 860 })
+  // Alpha as a board — and so it opens again, after a reload.
+  await page.goto(`/w/${ws.id}/tasks/${a.id}`)
+  await page.getByTestId('task-view-board').click()
+  await expect(page).toHaveURL(new RegExp(`/board/${a.id}`))
+  await page.reload()
+  await page.goto(`/w/${ws.id}/tasks/${a.id}`)
+  await expect(page).toHaveURL(new RegExp(`/board/${a.id}`))
+  await expect(page.getByTestId('task-view-board')).toHaveAttribute('aria-pressed', 'true')
+
+  // Today on a board: a column per list, its tasks due today.
+  await page.goto(`/w/${ws.id}/board/today`)
+  const byList = page.getByTestId('board-by-list')
+  await expect(byList).toContainText('Alpha due')
+  await expect(byList).toContainText('Beta due')
+  await expect(byList).not.toContainText('Beta later')
+
+  // Beta on the timeline: only Beta's tasks.
+  await page.goto(`/w/${ws.id}/tasks/${b.id}`)
+  await page.getByTestId('task-view-timeline').click()
+  await expect(page).toHaveURL(new RegExp(`/timeline/${b.id}`))
+  await expect(page.getByRole('heading', { name: 'Beta' })).toBeVisible()
+  await expect(page.locator('main')).toContainText('Beta later')
+  await expect(page.locator('main')).not.toContainText('Alpha due')
+
+  // Charts, and back to Beta as a list; Completed is a list only.
+  await page.getByTestId('task-view-charts').click()
+  await expect(page).toHaveURL(new RegExp(`/charts/${b.id}`))
+  await page.getByTestId('task-view-list').click()
+  await expect(page).toHaveURL(new RegExp(`/tasks/${b.id}`))
+  await page.goto(`/w/${ws.id}/tasks/completed`)
+  await expect(page.getByTestId('task-view-board')).toBeDisabled()
 })

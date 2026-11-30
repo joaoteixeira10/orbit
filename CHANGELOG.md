@@ -20,6 +20,17 @@ merge, not at release time.
   kept at once as a 256 × 256 picture (it was the whole file, as picked, of
   any size); **Remove photo** too.
 
+### Changed
+
+- **Tasks, Board, Timeline and Charts are one place**: a switch at the top
+  shows a list as a **List**, a **Board** or a **Timeline**, with **Charts**
+  beside it — like Plane. Each list opens in the view you last showed it in
+  (kept on your account, `task_views` in `/me/prefs`). **Today**,
+  **Scheduled** and **All** work as a board (a column per list) and a
+  timeline too. Board, Timeline and Charts are no longer modules: a
+  workspace that had any of them has Tasks (once, at start-up); an old
+  client asking for them gets Tasks; their old addresses still open.
+
 ### Fixed
 
 - **Settings → Appearance on a phone**: the four theme choices ran off the

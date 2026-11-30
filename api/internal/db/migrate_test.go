@@ -106,3 +106,33 @@ func TestMigrateCalendarLinks(t *testing.T) {
 		}
 	}
 }
+
+// TestMigrateTaskViews: Board, Timeline and Charts became views of Tasks —
+// a workspace that had any of them has Tasks, where the first of them was,
+// once.
+func TestMigrateTaskViews(t *testing.T) {
+	g, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, err := g.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(1)
+	}
+	if err := g.AutoMigrate(models.AllModels()...); err != nil {
+		t.Fatal(err)
+	}
+	g.Create(&models.Workspace{Base: models.Base{ID: "w1"}, Name: "Board only", Modules: `["home","board","notes","files"]`})
+	g.Create(&models.Workspace{Base: models.Base{ID: "w2"}, Name: "All", Modules: `["home","board","tasks","timeline","charts","files"]`})
+	g.Create(&models.Workspace{Base: models.Base{ID: "w3"}, Name: "None", Modules: `["home","notes"]`})
+	if err := Migrate(g); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"w1": `["home","tasks","notes","files"]`, "w2": `["home","tasks","files"]`, "w3": `["home","notes"]`}
+	for id, mods := range want {
+		var w models.Workspace
+		g.First(&w, "id = ?", id)
+		if w.Modules != mods {
+			t.Errorf("%s: %s, want %s", id, w.Modules, mods)
+		}
+	}
+}

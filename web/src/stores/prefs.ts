@@ -40,6 +40,7 @@ interface ServerPrefs {
   sketch_colors?: string[] // their own palette in Quick Draw
   editor_themes?: EditorThemes
   calendar_colors?: Record<string, string>
+  task_views?: Record<string, TaskView> // how each task list is shown (absent: list)
   calendar_hidden?: Record<string, string[]> // per calendar ("all" or a workspace id): keys kept out of view
   focus_lengths?: number[] // own focus timer lengths, minutes
   holiday_effects?: boolean // a holiday theme's falling snow, bats, confetti…
@@ -47,6 +48,9 @@ interface ServerPrefs {
   animations?: boolean // the app's motion (off = still)
   background?: Backdrop // what's behind the page
 }
+
+// How a task list is shown: Tasks' views.
+export type TaskView = 'list' | 'board' | 'timeline'
 
 // What's behind the page (styles/backdrop.css): the plain ground, a glow of
 // the accent's colours, the glow with a dot grid or a line grid, or an
@@ -155,6 +159,8 @@ export const usePrefsStore = defineStore('prefs', {
     editorThemes: readEditorThemes(),
     // Own colours for calendars (a workspace id, list:<id>, sub:<id>, holidays).
     calendarColors: {} as Record<string, string>,
+    // How each task list is shown (a list id, or a smart list's key); absent: list.
+    taskViews: {} as Record<string, TaskView>,
     // Calendars kept out of view, per calendar ("all" = of all workspaces,
     // else a workspace id): a workspace id, events:<ws>, list:<id>, sub:<id>, holidays.
     calendarHidden: {} as Record<string, string[]>,
@@ -248,6 +254,7 @@ export const usePrefsStore = defineStore('prefs', {
       this.sketchColors = p.sketch_colors ?? []
       this.editorThemes = p.editor_themes ?? {}
       this.calendarColors = p.calendar_colors ?? {}
+      this.taskViews = p.task_views ?? {}
       this.calendarHidden = p.calendar_hidden ?? {}
       // Kept in this browser before (one device only): moved to the account once.
       try {
@@ -367,6 +374,15 @@ export const usePrefsStore = defineStore('prefs', {
       this.editorThemes = next
       localStorage.setItem('orbit_editor_themes', JSON.stringify(next))
       await this.persist({ editor_themes: { [kind]: v } as any })
+    },
+    // How a task list is shown, kept on the account (list: forgotten).
+    async setTaskView(key: string, v: TaskView) {
+      if ((this.taskViews[key] ?? 'list') === v) return
+      const next = { ...this.taskViews }
+      if (v === 'list') delete next[key]
+      else next[key] = v
+      this.taskViews = next
+      await this.persist({ task_views: { [key]: v } }).catch(() => {})
     },
     // A calendar's colour for this person ("" = the calendar's own again).
     async setCalendarColor(key: string, color: string) {

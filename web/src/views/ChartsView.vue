@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlarmClock, CalendarClock, ChartPie, CircleCheck, ListTodo, Sheet } from '@lucide/vue'
 import TaskFilter from '@/components/tasks/TaskFilter.vue'
+import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
 import Avatar from '@/components/ui/Avatar.vue'
 import Donut from '@/components/charts/Donut.vue'
 import StackedBars from '@/components/charts/StackedBars.vue'
@@ -249,12 +250,14 @@ const tileDrill: Record<string, Parameters<typeof drill>[0]> = {
 
 <template>
   <div class="charts">
-    <header class="mb-6 flex items-end gap-3">
-      <div class="min-w-0 flex-1">
+    <header class="mb-6 flex flex-wrap items-end gap-3">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <h1 class="large-title truncate">{{ t('charts.title') }}</h1>
         <p class="subhead mt-0.5 tabular-nums">{{ ready ? t('charts.count', shown.length) : ' ' }}</p>
       </div>
-      <div class="mb-1 flex shrink-0 items-center gap-1">
+      <div class="mb-1 flex flex-wrap items-center gap-1">
+        <!-- Back to the list it was opened from, in any of Tasks' views. -->
+        <TaskViewSwitch :ws="ws" :list-key="typeof route.params.list === 'string' && route.params.list ? route.params.list : 'all'" current="charts" />
         <Button variant="ghost" size="icon" v-if="ready && shown.length" type="button" class="text-text-2 h-8 w-8" :title="t('charts.tasksCsv')" :aria-label="t('charts.tasksCsv')" data-testid="tasks-csv" @click="tasksCsv"><Sheet class="h-4 w-4" /></Button>
         <TaskFilter :ws="ws" show-lists />
       </div>

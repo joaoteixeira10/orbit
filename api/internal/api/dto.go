@@ -102,6 +102,9 @@ type updatePrefsRequest struct {
 	// Own colours for calendars: key → "#rrggbb", or "" to use the
 	// calendar's own again.
 	CalendarColors *map[string]string `json:"calendar_colors"`
+	// How each task list is shown: key (a list id, a smart list's key) →
+	// "list", "board" or "timeline"; "" forgets it (list again).
+	TaskViews *map[string]string `json:"task_views"`
 	// Calendars kept out of view: per calendar ("all", or a workspace id),
 	// its whole list of keys ([] = all shown again); other calendars stay.
 	CalendarHidden *map[string][]string `json:"calendar_hidden"`

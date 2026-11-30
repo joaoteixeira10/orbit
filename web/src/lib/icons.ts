@@ -32,8 +32,8 @@ export const ICON_CHOICES = Object.keys(ICONS).filter((k) => k !== 'home')
 
 // The route of each module of a workspace (the overview is the workspace itself).
 export const MODULE_ROUTES: Record<string, string> = {
-  home: 'ws', notes: 'ws-notes', pages: 'ws-pages', tasks: 'ws-tasks', board: 'ws-board',
-  timeline: 'ws-timeline', charts: 'ws-charts', calendar: 'ws-calendar', courses: 'ws-courses', grades: 'ws-grades',
+  home: 'ws', notes: 'ws-notes', pages: 'ws-pages', tasks: 'ws-tasks',
+  calendar: 'ws-calendar', courses: 'ws-courses', grades: 'ws-grades',
   whiteboards: 'ws-whiteboards', sheets: 'ws-sheets', diagrams: 'ws-diagrams', files: 'ws-files', habits: 'ws-habits', focus: 'ws-focus', goals: 'ws-goals', journal: 'ws-journal', bookmarks: 'ws-bookmarks', apps: 'ws-apps',
 }
 

@@ -632,7 +632,7 @@ defineExpose({ here, reload: load, addFiles })
           </div>
         </div>
         <Button as-child variant="secondary" size="sm"><RouterLink :to="{ name: 'ws-tasks', params: { ws, list: project.list.id } }" data-testid="project-list"><ListChecks class="h-3.5 w-3.5" />{{ t('project.list') }}</RouterLink></Button>
-        <Button as-child variant="secondary" size="sm"><RouterLink v-if="hasModule('board')" :to="{ name: 'ws-board', params: { ws, list: project.list.id } }" ><SquareKanban class="h-3.5 w-3.5" />{{ t('project.board') }}</RouterLink></Button>
+        <Button as-child variant="secondary" size="sm"><RouterLink v-if="hasModule('tasks')" :to="{ name: 'ws-board', params: { ws, list: project.list.id } }" ><SquareKanban class="h-3.5 w-3.5" />{{ t('project.board') }}</RouterLink></Button>
       </div>
 
       <p v-if="loaded && !shownFolders.length && !items.length" class="py-14 text-center text-[13.5px] text-text-3" data-testid="files-empty">

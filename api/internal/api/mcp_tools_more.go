@@ -34,7 +34,7 @@ var (
 	pComment = mcpProp{Type: "string", Description: "The comment's id (from list_task_comments)"}
 	pSmart   = mcpProp{Type: "string", Description: "The smart list's id (from list_smart_lists)"}
 	pColor   = mcpProp{Type: "string", Description: "A colour, #rrggbb"}
-	pModules = mcpProp{Type: "array", Description: "Its modules (the whole list), of: home, pages, tasks, board, calendar, notes, timeline, charts, whiteboards, habits, focus, goals, journal, bookmarks, sheets, diagrams, files, courses, grades"}
+	pModules = mcpProp{Type: "array", Description: "Its modules (the whole list), of: home, pages, tasks (with its List, Board and Timeline views, and Charts), calendar, notes, whiteboards, habits, focus, goals, journal, bookmarks, sheets, diagrams, files, courses, grades"}
 )
 
 // mcpObject is a JSON object given as an argument (or as its JSON text).

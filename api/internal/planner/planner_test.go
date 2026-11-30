@@ -341,3 +341,17 @@ func TestColumnLimit(t *testing.T) {
 		t.Error("limit in JSON only when set")
 	}
 }
+
+// TestMergedModules: Board, Timeline and Charts, asked for by an old client,
+// stand for Tasks; they're no longer in the catalog.
+func TestMergedModules(t *testing.T) {
+	out, ok := CleanModules([]string{"home", "board", "timeline", "tasks", "charts", "notes"})
+	if !ok || strings.Join(out, ",") != "home,tasks,notes" {
+		t.Fatalf("cleaned: %v %v", out, ok)
+	}
+	for _, m := range Catalog {
+		if m.Key == ModBoard || m.Key == ModTimeline || m.Key == ModCharts {
+			t.Errorf("%s is still offered", m.Key)
+		}
+	}
+}

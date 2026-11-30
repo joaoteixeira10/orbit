@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Eye, EyeOff, CalendarRange, ListFilter } from '@lucide/vue'
 import TimelineChart from '@/components/timeline/TimelineChart.vue'
 import TaskFilter from '@/components/tasks/TaskFilter.vue'
+import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
 import TaskDetailSheet from '@/components/tasks/TaskDetailSheet.vue'
 import { useFillHeight } from '@/components/calendar/useFillHeight'
 import { useTasksStore } from '@/stores/tasks'
@@ -58,6 +59,13 @@ const shared = computed(() => (workspace.value?.member_count ?? 1) > 1)
 
 const me = computed(() => auth.user?.id ?? '')
 const { active, matches, clear } = useTaskFilter(ws, lists, me)
+// Opened from a list (Tasks' Timeline view), that list; from Today or
+// Scheduled, the tasks they hold; from All (or nothing), every list.
+const listKey = computed(() => (typeof route.params.list === 'string' ? route.params.list : ''))
+const oneList = computed(() => lists.value.find((l) => l.id === listKey.value))
+const todayIs = todayStr()
+const inKey = (x: { due: string | null; done: boolean }) =>
+  listKey.value === 'today' ? !!x.due && x.due <= todayIs && !x.done : listKey.value === 'scheduled' ? !!x.due : true
 
 // ---- Preferences ----
 const phone = window.matchMedia('(max-width: 767px)').matches
@@ -119,7 +127,7 @@ const NONE = { done: 0, total: 0 }
 const groups = computed<TlGroup[]>(() => {
   const byList = new Map<string, TlRow[]>()
   for (const x of all.value) {
-    if (x.parent_id || (x.done && !showDone.value && !justDone.value.has(x.id)) || !matches(x)) continue
+    if (x.parent_id || (x.done && !showDone.value && !justDone.value.has(x.id)) || !matches(x) || !inKey(x) || (oneList.value && x.list_id !== oneList.value.id)) continue
     const row: TlRow = {
       task: x,
       span: spanOf(x),
@@ -134,7 +142,7 @@ const groups = computed<TlGroup[]>(() => {
   // Dated tasks in order of their bars (a cascade), then the undated ones.
   const order = (a: TlRow, b: TlRow) =>
     !a.span || !b.span ? (a.span ? -1 : b.span ? 1 : a.task.rank - b.task.rank) : a.span.from - b.span.from || a.span.to - b.span.to || a.task.rank - b.task.rank
-  return lists.value
+  return (oneList.value ? [oneList.value] : lists.value)
     .map((l) => {
       const rows = (byList.get(l.id) ?? []).sort(order)
       let span: Span | null = null
@@ -239,7 +247,7 @@ useFillHeight(frame, 320)
     <header class="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 pt-6 sm:px-8 sm:pt-8">
       <div class="min-w-[min(100%,15rem)] flex-1">
         <div class="flex min-w-0 items-center gap-2">
-          <h1 class="large-title tl-title truncate">{{ t('timeline.title') }}</h1>
+          <h1 class="large-title tl-title truncate">{{ oneList ? oneList.name : ['today', 'scheduled'].includes(listKey) ? t(`tasks.smart.${listKey}`) : t('timeline.title') }}</h1>
           <span v-if="loaded && !editable" class="pill mt-1 shrink-0"><Eye class="h-3 w-3" />{{ t('timeline.readOnly') }}</span>
         </div>
         <p class="subhead mt-0.5 truncate tabular-nums">
@@ -253,7 +261,8 @@ useFillHeight(frame, 320)
       </div>
 
       <!-- Filter and completed (beside the title on phones too) -->
-      <div class="order-1 mb-0.5 flex items-center gap-1.5 md:order-2">
+      <div class="order-1 mb-0.5 flex flex-wrap items-center gap-1.5 md:order-2">
+        <TaskViewSwitch :ws="ws" :list-key="listKey || 'all'" current="timeline" />
         <TaskFilter :ws="ws" show-lists />
         <Button variant="ghost" size="icon" class="text-text-2 shrink-0" :class="{ on: showDone }" :title="showDone ? t('tasks.hideDone') : t('tasks.showDone')" :aria-label="showDone ? t('tasks.hideDone') : t('tasks.showDone')" :aria-pressed="showDone" @click="showDone = !showDone">
           <component :is="showDone ? EyeOff : Eye" class="h-[18px] w-[18px]" />

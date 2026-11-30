@@ -9,7 +9,7 @@ import type { Database, PropValue, Props } from '@/lib/database'
 import type { Upload } from '@/lib/uploads'
 
 export type WSRole = 'owner' | 'editor' | 'viewer'
-export type ModuleKey = 'home' | 'notes' | 'pages' | 'tasks' | 'board' | 'timeline' | 'charts' | 'calendar' | string
+export type ModuleKey = 'home' | 'notes' | 'pages' | 'tasks' | 'calendar' | string
 export type WorkspaceKind = 'school' | 'work' | 'personal' | 'shared' | 'custom'
 
 export interface CatalogModule {

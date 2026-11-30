@@ -182,7 +182,7 @@ function moduleIcon(key: string) {
 function isModuleActive(ws: string, key: string): boolean {
   if (currentWsId.value !== ws) return false
   const n = String(route.name)
-  return n === moduleRoute[key] || (key === 'pages' && (n === 'ws-page' || n === 'ws-trash'))
+  return n === moduleRoute[key] || (key === 'pages' && (n === 'ws-page' || n === 'ws-trash')) || (key === 'tasks' && (n === 'ws-board' || n === 'ws-timeline' || n === 'ws-charts'))
 }
 function goModule(ws: string, key: string) {
   router.push({ name: moduleRoute[key] ?? 'ws', params: { ws } })

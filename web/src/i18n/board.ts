@@ -2,6 +2,15 @@
 // Portuguese. Every key must exist in both (messages.spec.ts checks).
 
 export const boardEn = {
+  taskViews: {
+    label: 'Show as',
+    list: 'List',
+    board: 'Board',
+    timeline: 'Timeline',
+    charts: 'Charts',
+    onlyList: 'This one is shown as a list only',
+    byList: 'Every list’s open tasks, a column per list. Open a list to move its cards between columns.',
+  },
   sprints: {
     title: 'Sprints',
     pick: 'Sprint shown',
@@ -120,6 +129,15 @@ export const boardEn = {
 }
 
 export const boardPt: typeof boardEn = {
+  taskViews: {
+    label: 'Mostrar como',
+    list: 'Lista',
+    board: 'Quadro',
+    timeline: 'Cronograma',
+    charts: 'Gráficos',
+    onlyList: 'Esta só se mostra como lista',
+    byList: 'As tarefas abertas de cada lista, uma coluna por lista. Abra uma lista para mover os cartões entre colunas.',
+  },
   sprints: {
     title: 'Sprints',
     pick: 'Sprint mostrado',

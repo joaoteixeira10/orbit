@@ -39,7 +39,7 @@ export function railFocus(route: RouteLocationNormalizedLoaded): string {
   if (typeof p.ws !== 'string') return ''
   if (typeof p.page === 'string') return p.page
   if (['ws-sheet', 'ws-diagram', 'ws-whiteboard', 'ws-form'].includes(String(route.name)) && typeof p.id === 'string') return p.id
-  if ((route.name === 'ws-tasks' || route.name === 'ws-board') && typeof p.list === 'string' && p.list !== 'all') return p.list
+  if ((route.name === 'ws-tasks' || route.name === 'ws-board' || route.name === 'ws-timeline' || route.name === 'ws-charts') && typeof p.list === 'string' && p.list !== 'all') return p.list
   if (route.name !== 'ws-graph' && typeof route.query.folder === 'string' && route.query.folder) return route.query.folder
   return ''
 }

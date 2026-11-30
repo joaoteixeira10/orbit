@@ -70,7 +70,7 @@ func createWS(t *testing.T, r *gin.Engine, tok, body string) wsResp {
 func TestWorkspaceFromTemplate(t *testing.T) {
 	r, _, alice, _ := plannerSetup(t)
 	ws := createWS(t, r, alice, `{"name":"Escola","kind":"school","locale":"pt-PT"}`)
-	if ws.Role != "owner" || ws.Kind != "school" || len(ws.Modules) != 9 || ws.Modules[8] != "files" {
+	if ws.Role != "owner" || ws.Kind != "school" || len(ws.Modules) != 8 || ws.Modules[7] != "files" {
 		t.Fatalf("workspace: %+v", ws)
 	}
 	var lists []struct {
@@ -89,9 +89,10 @@ func TestWorkspaceFromTemplate(t *testing.T) {
 	if len(pages) != 2 || pages[0].Title != "Bem-vindo" {
 		t.Errorf("pages: %+v", pages)
 	}
-	// Custom modules, without starter content.
+	// Custom modules, without starter content ("board", an old client's,
+	// is Tasks now).
 	ws2 := createWS(t, r, alice, `{"name":"Side project","modules":["board","calendar","board"],"starter":false}`)
-	if strings.Join(ws2.Modules, ",") != "board,calendar" {
+	if strings.Join(ws2.Modules, ",") != "tasks,calendar" {
 		t.Errorf("modules: %v", ws2.Modules)
 	}
 	if w := authdo(r, "POST", "/api/v1/workspaces", `{"name":"x","modules":["teleporter"]}`, alice); w.Code != http.StatusBadRequest {

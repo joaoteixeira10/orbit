@@ -203,8 +203,8 @@ it without reloading.
    (projects on a board, meetings), **Personal** (reminders, appointments, a
    journal), **Shared** (shopping, chores, a common calendar) or **Blank**.
 2. Name it, pick a **colour** and an **icon**.
-3. Choose its **modules**: **Overview**, **Notes**, **Pages**, **Tasks**,
-   **Board**, **Timeline**, **Charts**, **Calendar**. Modules marked **Coming soon** (habits, journal, goals,
+3. Choose its **modules**: **Overview**, **Notes**, **Pages**, **Tasks** (as
+   a list, a board or a timeline, with charts — see Tasks), **Calendar**. Modules marked **Coming soon** (habits, journal, goals,
    courses, grades, bookmarks, focus timer) are on the [roadmap](ROADMAP.md).
 4. **Start with examples** creates the template's lists (with their board
    columns, e.g. *To do / Doing / Handed in*), a welcome page and a first
@@ -867,6 +867,17 @@ G bucket, I eyedropper, ⌘Z / ⌘⇧Z undo and redo.
 
 ## 7. Tasks
 
+**Views.** A workspace's tasks are one place, shown four ways — the switch
+at the top of each: **List** (this section), **Board** (columns, see
+Boards), **Timeline** (a Gantt chart, see Timeline) and, beside them,
+**Charts**. Each list opens in the view you last showed it in (kept on your
+account, so on every device): a project as a board, the shopping as a list.
+**Today**, **Scheduled** and **All** can be a board too — a column per list,
+their open tasks (open a list to move its cards between its columns) — and
+a timeline; **Completed** and smart lists you saved are lists only. (Board,
+Timeline and Charts used to be modules of their own: a workspace that had
+any of them has Tasks, and their old addresses still open.)
+
 The **Tasks** screen has two panes (two screens on a phone):
 
 - **Smart lists**: **Today** (overdue and due today), **Scheduled** (with a
@@ -1103,9 +1114,9 @@ the task closes the issue.
 
 ## 8. Boards
 
-The **Board** shows a list's tasks as columns — the list's **statuses**. The
-strip at the top switches lists; **Edit list** changes the list; **New list**
-adds one.
+The **Board** (Tasks' **Board** view) shows a list's tasks as columns — the
+list's **statuses**. The strip at the top switches lists; **Edit list**
+changes the list; **New list** adds one.
 
 - **Drag cards** between and within columns (a long press on touch screens).
   Dropping a card in a **done** column (marked ✓) completes it; taking it out
@@ -1150,7 +1161,9 @@ mean to finish in it; the others wait in the list's **backlog**.
 
 ## 9. Timeline
 
-The **Timeline** is a Gantt chart of the workspace's tasks, grouped by list
+The **Timeline** (Tasks' **Timeline** view) is a Gantt chart of the list it
+was opened from — or, from **All**, **Today** or **Scheduled**, of those
+tasks in every list — grouped by list
 (the list's row shows its overall span; its chevron folds it). Each task is a
 bar from its start to its due date in its list's colour; a task with only a
 due date is a one-day bar. Late tasks are ringed in red, completed ones
@@ -1181,7 +1194,8 @@ dates stay put. A task can't wait on one that (in the end) waits on it.
 
 ## 10. Charts
 
-**Charts** shows how the work is going, like Microsoft Planner:
+**Charts** (the button beside Tasks' views; the switch there goes back to
+the list) shows how the workspace's work is going, like Microsoft Planner:
 
 - **Open**, **Late**, **Due this week** and **Completed** (last 7 days);
 - **Status**: not started (in a list's first column), in progress (in a later

@@ -22,7 +22,8 @@ and season themes.
   comments with @mentions, smart lists (and your own, saved from a filter).
   Quick add understands "Essay tomorrow 14:30 !! #maths" and "Bins every
   other Tuesday".
-- **Boards, Timeline, Charts** — the same tasks as kanban columns (with
+- **Board, Timeline, Charts** — Tasks' other views, a switch away (each
+  list opens as you last showed it): the same tasks as kanban columns (with
   sprints: a board shows the current one, the backlog or everything), as bars on
   a Gantt chart (with dependencies: move one and what waits on it moves
   too), and as charts (a workload view; each downloads as PNG or CSV).

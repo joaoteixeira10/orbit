@@ -10,11 +10,11 @@ const (
 	ModHome      = "home"        // overview: today, upcoming, recent pages
 	ModPages     = "pages"       // block-editor pages
 	ModTasks     = "tasks"       // task lists (Reminders-style)
-	ModBoard     = "board"       // the same tasks as kanban boards
+	ModBoard     = "board"       // retired: now a view of Tasks (see Merged)
 	ModCalendar  = "calendar"    // events, due tasks, subscribed calendars
 	ModNotes     = "notes"       // quick notes (sticky notes)
-	ModTimeline  = "timeline"    // the tasks on a timeline (Gantt)
-	ModCharts    = "charts"      // the tasks in charts (status, lists, priority, people)
+	ModTimeline  = "timeline"    // retired: now a view of Tasks
+	ModCharts    = "charts"      // retired: now Tasks' Charts button
 	ModBoards    = "whiteboards" // Excalidraw whiteboards
 	ModHabits    = "habits"      // daily / weekly habits with streaks
 	ModFocus     = "focus"       // a focus timer (Pomodoro), time logged on tasks
@@ -41,9 +41,6 @@ var Catalog = []Module{
 	{Key: ModNotes, Icon: "sticky-note"},
 	{Key: ModPages, Icon: "file-text"},
 	{Key: ModTasks, Icon: "list-checks"},
-	{Key: ModBoard, Icon: "columns-3"},
-	{Key: ModTimeline, Icon: "chart-gantt"},
-	{Key: ModCharts, Icon: "chart-pie"},
 	{Key: ModCalendar, Icon: "calendar"},
 	{Key: ModCourses, Icon: "graduation-cap"},
 	{Key: ModGrades, Icon: "award"},
@@ -58,6 +55,11 @@ var Catalog = []Module{
 	{Key: ModApps, Icon: "app-window"},
 	{Key: ModFocus, Icon: "timer"},
 }
+
+// Merged are the modules that became views of another: Board and Timeline
+// are Tasks' views now, Charts its button. Given (an old client, an old
+// export), each stands for the module it went into.
+var Merged = map[string]string{ModBoard: ModTasks, ModTimeline: ModTasks, ModCharts: ModTasks}
 
 // Available reports whether key is a module that can be turned on now.
 func Available(key string) bool {
@@ -76,6 +78,9 @@ func CleanModules(list []string) (out []string, ok bool) {
 	ok = true
 	out = []string{}
 	for _, k := range list {
+		if to, merged := Merged[k]; merged {
+			k = to
+		}
 		if !Available(k) {
 			ok = false
 			continue
@@ -113,7 +118,7 @@ type TemplateList struct {
 var Templates = []Template{
 	{
 		Kind: "school", Icon: "graduation-cap", Color: "#007AFF",
-		Modules: []string{ModHome, ModCourses, ModCalendar, ModTasks, ModBoard, ModGrades, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModCourses, ModCalendar, ModTasks, ModGrades, ModNotes, ModPages, ModFiles},
 		Lists: []TemplateList{
 			{Name: "Assignments", Color: "#007AFF", Icon: "pencil", Columns: Columns("To do", "Doing", "Handed in")},
 			{Name: "Exams", Color: "#FF3B30", Icon: "file-check", Columns: Columns("Upcoming", "Studying", "Done")},
@@ -122,7 +127,7 @@ var Templates = []Template{
 	},
 	{
 		Kind: "work", Icon: "briefcase", Color: "#5856D6",
-		Modules: []string{ModHome, ModBoard, ModTasks, ModTimeline, ModCharts, ModCalendar, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages, ModFiles},
 		Lists: []TemplateList{
 			{Name: "Projects", Color: "#5856D6", Icon: "folder-kanban", Columns: Columns("Backlog", "In progress", "Review", "Done")},
 		},
@@ -138,7 +143,7 @@ var Templates = []Template{
 	},
 	{
 		Kind: "shared", Icon: "users", Color: "#34C759",
-		Modules: []string{ModHome, ModTasks, ModBoard, ModCalendar, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages, ModFiles},
 		Lists: []TemplateList{
 			{Name: "Shopping", Color: "#34C759", Icon: "shopping-cart", Columns: Columns("To buy", "Bought")},
 			{Name: "Chores", Color: "#FF9500", Icon: "sparkles", Columns: Columns("To do", "Doing", "Done")},

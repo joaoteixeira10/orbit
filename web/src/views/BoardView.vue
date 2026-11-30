@@ -20,6 +20,9 @@ import { Button } from '@/components/shadcn/button'
 import SprintPicker from '@/components/tasks/SprintPicker.vue'
 import SprintSheet from '@/components/tasks/SprintSheet.vue'
 import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
+import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
+import { SMART_VIEWABLE } from '@/lib/taskViews'
+import { todayStr } from '@/lib/dates'
 
 // The Board: one list's tasks as kanban columns (its statuses). The lists
 // are a segmented strip at the top; the active one is in the URL. Cards are
@@ -49,7 +52,10 @@ const readonly = computed(
 // ---- Data ----
 const loaded = computed(() => !!tasks.lists[ws.value])
 const lists = computed(() => tasks.listsOf(ws.value))
-const list = computed<TaskList | undefined>(() => lists.value.find((l) => l.id === routeList.value) ?? lists.value[0])
+// Today, Scheduled or All: every list's open tasks, a column per list
+// (read-only here: a card moves between its own list's columns).
+const smartKey = computed(() => (SMART_VIEWABLE.includes(routeList.value) ? routeList.value : ''))
+const list = computed<TaskList | undefined>(() => (smartKey.value ? undefined : (lists.value.find((l) => l.id === routeList.value) ?? lists.value[0])))
 
 watch(
   ws,
@@ -72,7 +78,7 @@ const members = computed<Record<string, Member>>(() => Object.fromEntries((wss.m
 watch(
   [loaded, () => list.value?.id, routeList],
   ([ok, id, asked]) => {
-    if (!ok || route.name !== 'ws-board' || (id ?? '') === asked) return
+    if (!ok || route.name !== 'ws-board' || smartKey.value || (id ?? '') === asked) return
     void router.replace({ name: 'ws-board', params: { ws: ws.value, list: id ?? '' } })
   },
   { immediate: true },
@@ -104,6 +110,19 @@ const byColumn = computed<Record<string, Task[]>>(() => {
   }
   for (const arr of Object.values(out)) arr.sort((a, b) => a.rank - b.rank)
   return out
+})
+
+// The smart board's columns: each list with open tasks that fit (Today:
+// due by today; Scheduled: with a date; All: every open one).
+const today = todayStr()
+const smartCols = computed(() => {
+  const k = smartKey.value
+  if (!k) return []
+  const fits = (tk: Task) => !tk.done && tk.parent_id === null && matches(tk) && (k === 'all' || (!!tk.due && (k === 'scheduled' || tk.due <= today)))
+  const all = tasks.tasksOf(ws.value)
+  return lists.value
+    .map((l) => ({ list: l, column: { id: l.id, name: l.name, color: l.color, done: false }, cards: all.filter((tk) => tk.list_id === l.id && fits(tk)).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.rank - b.rank) }))
+    .filter((c) => c.cards.length)
 })
 
 // ---- Swimlanes: by person or by priority (chosen per browser) ----
@@ -344,10 +363,13 @@ watch(
            on a line of their own under it, all the same height. -->
       <div class="flex flex-wrap items-end gap-x-3 gap-y-2.5">
         <div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
-          <h1 class="large-title truncate">{{ list?.name ?? t('modules.board') }}</h1>
-          <p v-if="list" class="subhead mt-0.5 tabular-nums">{{ t('board.openCount', { n: list.open_count }) }}</p>
+          <h1 class="large-title truncate">{{ smartKey ? t(`tasks.smart.${smartKey}`) : (list?.name ?? t('modules.board')) }}</h1>
+          <p v-if="smartKey" class="subhead mt-0.5">{{ t('taskViews.byList') }}</p>
+          <p v-else-if="list" class="subhead mt-0.5 tabular-nums">{{ t('board.openCount', { n: list.open_count }) }}</p>
         </div>
         <div v-if="loaded" class="head-tools sm:mb-1" data-testid="board-tools">
+          <TaskViewSwitch v-if="smartKey || list" :ws="ws" :list-key="smartKey || list!.id" current="board" />
+          <TaskFilter v-if="smartKey" :ws="ws" />
           <template v-if="list">
             <label class="lanes-pick" :title="t('board.lanes.title')">
               <Rows3 class="h-3.5 w-3.5" />
@@ -360,8 +382,8 @@ watch(
             <SprintPicker :list-id="list.id" :editable="!readonly" @manage="sprintSheet = true" />
             <TaskFilter :ws="ws" />
           </template>
-          <span v-if="readonly" class="pill shrink-0"><Eye class="h-3 w-3" />{{ t('board.readOnly') }}</span>
-          <template v-else>
+          <span v-if="readonly && !smartKey" class="pill shrink-0"><Eye class="h-3 w-3" />{{ t('board.readOnly') }}</span>
+          <template v-else-if="!smartKey">
             <Button variant="secondary" size="sm" v-if="list" class="shrink-0 px-2! sm:px-2.5!" :title="t('board.editList')" :aria-label="t('board.editList')" @click="openSheet(list.id)">
               <SlidersHorizontal class="h-3.5 w-3.5" /><span class="hidden sm:inline">{{ t('board.editList') }}</span>
             </Button>
@@ -394,6 +416,26 @@ watch(
     <!-- Loading -->
     <div v-if="!loaded" class="track mt-5" aria-busy="true">
       <div v-for="n in 3" :key="n" class="skeleton shimmer" :style="{ height: `${220 - n * 40}px` }" />
+    </div>
+
+    <!-- Today / Scheduled / All: a column per list -->
+    <div v-else-if="smartKey" ref="trackEl" class="track board mt-5" :style="{ height: `calc(100dvh - ${top}px - var(--board-bottom))` }" data-testid="board-by-list">
+      <BoardColumn
+        v-for="(c, i) in smartCols"
+        :key="`smart:${c.list.id}`"
+        :ws="ws"
+        :list-id="c.list.id"
+        :column="c.column"
+        :index="i"
+        :count="smartCols.length"
+        :cards="c.cards"
+        :color="c.list.color"
+        :members="members"
+        readonly
+        @open="openTask = $event"
+      />
+      <p v-if="!smartCols.length" class="px-2 py-10 text-[13px] text-text-3">{{ t('board.noCards') }}</p>
+      <span class="end" aria-hidden="true" />
     </div>
 
     <!-- No lists -->

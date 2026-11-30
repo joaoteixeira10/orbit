@@ -18692,6 +18692,13 @@
                         "type": "string"
                     }
                 },
+                "task_views": {
+                    "description": "TaskViews: how each task list is shown (list, board, timeline).",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
                 "theme": {
                     "$ref": "#/definitions/models.Theme"
                 },
@@ -19964,6 +19971,13 @@
                     "type": "array",
                     "maxItems": 40,
                     "items": {
+                        "type": "string"
+                    }
+                },
+                "task_views": {
+                    "description": "How each task list is shown: key (a list id, a smart list's key) →\n\"list\", \"board\" or \"timeline\"; \"\" forgets it (list again).",
+                    "type": "object",
+                    "additionalProperties": {
                         "type": "string"
                     }
                 },
@@ -21719,6 +21733,10 @@
                 },
                 "sketch_colors": {
                     "description": "SketchColors is the person's own palette in Quick Draw (JSON\n[]string of #rrggbb).",
+                    "type": "string"
+                },
+                "task_views": {
+                    "description": "TaskViews is how each task list is shown — list, board or timeline\n(JSON {key: view}; keys: a list id, or a smart list's: today,\nscheduled, all…); absent = list.",
                     "type": "string"
                 },
                 "theme": {

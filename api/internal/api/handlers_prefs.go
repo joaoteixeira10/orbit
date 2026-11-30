@@ -36,6 +36,8 @@ type prefsResponse struct {
 	EditorThemes  map[string]string         `json:"editor_themes"` // sheets / diagrams / whiteboards: light | dark
 	// CalendarColors: own colours for calendars (a workspace id, list:<id>, sub:<id>, holidays).
 	CalendarColors map[string]string `json:"calendar_colors"`
+	// TaskViews: how each task list is shown (list, board, timeline).
+	TaskViews map[string]string `json:"task_views"`
 	// CalendarHidden: the calendars kept out of view, per calendar ("all" or a workspace id).
 	CalendarHidden map[string][]string `json:"calendar_hidden"`
 	FocusLengths   []int               `json:"focus_lengths"` // own focus timer lengths, minutes
@@ -57,6 +59,9 @@ type prefsResponse struct {
 	Animations bool `json:"animations"`
 }
 
+// taskViewKinds are the ways a task list can be shown.
+var taskViewKinds = map[string]bool{"list": true, "board": true, "timeline": true}
+
 // editorKinds are the editors that may keep their own theme.
 var editorKinds = map[string]bool{"sheets": true, "diagrams": true, "whiteboards": true}
 
@@ -77,6 +82,10 @@ func toPrefsResponse(p models.UserPrefs) prefsResponse {
 	if p.CalendarColors != "" {
 		_ = json.Unmarshal([]byte(p.CalendarColors), &calColors)
 	}
+	views := map[string]string{}
+	if p.TaskViews != "" {
+		_ = json.Unmarshal([]byte(p.TaskViews), &views)
+	}
 	calHidden := map[string][]string{}
 	if p.CalendarHidden != "" {
 		_ = json.Unmarshal([]byte(p.CalendarHidden), &calHidden)
@@ -87,6 +96,7 @@ func toPrefsResponse(p models.UserPrefs) prefsResponse {
 	}
 	return prefsResponse{
 		CalendarColors: calColors,
+		TaskViews:      views,
 		CalendarHidden: calHidden,
 		FocusLengths:   lengths,
 		EditorThemes:   editors,
@@ -282,6 +292,29 @@ func (h *Handlers) updatePrefs(c *gin.Context) {
 		}
 		b, _ := json.Marshal(colors)
 		updates["calendar_colors"] = string(b)
+	}
+	if req.TaskViews != nil {
+		views := map[string]string{}
+		if prefs.TaskViews != "" {
+			_ = json.Unmarshal([]byte(prefs.TaskViews), &views)
+		}
+		for k, v := range *req.TaskViews {
+			if k == "" || len(k) > 64 || (v != "" && !taskViewKinds[v]) {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "task_views: a list's key, and list, board or timeline (or empty)"})
+				return
+			}
+			if v == "" || v == "list" {
+				delete(views, k)
+			} else {
+				views[k] = v
+			}
+		}
+		if len(views) > 500 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "too many task views"})
+			return
+		}
+		b, _ := json.Marshal(views)
+		updates["task_views"] = string(b)
 	}
 	if req.CalendarHidden != nil {
 		hidden := map[string][]string{}

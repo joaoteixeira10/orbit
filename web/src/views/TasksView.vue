@@ -24,6 +24,9 @@ import { useTaskFilter, useTaskFilterStore, dueBucket, dueEdges, emptyFilter, ma
 import type { SmartList } from '@/api/planner'
 import { Button } from '@/components/shadcn/button'
 import SprintPicker from '@/components/tasks/SprintPicker.vue'
+import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
+import { usePrefsStore } from '@/stores/prefs'
+import { TASK_VIEW_ROUTE, viewsFor } from '@/lib/taskViews'
 import SprintSheet from '@/components/tasks/SprintSheet.vue'
 import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
 
@@ -38,6 +41,7 @@ const tasks = useTasksStore()
 const wss = useWorkspacesStore()
 const auth = useAuthStore()
 const toast = useToastStore()
+const prefs = usePrefsStore()
 const { t, locale } = useI18n()
 
 const ws = computed(() => String(route.params.ws))
@@ -97,6 +101,16 @@ const listFolder = computed(() => {
 // A saved smart list (a filter with a name), when one is open.
 const smartLists = computed(() => tasks.smartOf(ws.value))
 const saved = computed(() => smartLists.value.find((l) => l.id === sel.value))
+// A list opens in the view it was last shown in (on the account): Board or
+// Timeline go to theirs.
+watch(
+  [sel, () => !!list.value, () => prefs.taskViews[sel.value]],
+  ([k, isList, v]) => {
+    if (!k || !v || v === 'list' || route.name !== 'ws-tasks' || !viewsFor(k, isList).includes(v)) return
+    void router.replace({ name: TASK_VIEW_ROUTE[v], params: { ws: ws.value, list: k }, query: route.query })
+  },
+  { immediate: true },
+)
 const narrowMq = window.matchMedia('(max-width: 767px)')
 const narrow = ref(narrowMq.matches)
 narrowMq.addEventListener('change', (e) => (narrow.value = e.matches))
@@ -546,6 +560,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
       <header class="mb-1 flex flex-wrap items-center gap-2">
         <Button variant="link" v-if="narrow" class="-ml-2" @click="router.push({ name: 'ws-tasks', params: { ws } })"><ChevronLeft class="h-5 w-5" />{{ t('tasks.lists') }}</Button>
         <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <TaskViewSwitch v-if="sel" :ws="ws" :list-key="sel" current="list" />
         <template v-if="sel !== 'completed'">
           <Button variant="secondary" size="sm" v-if="canGroup" ref="groupAnchor" class="shrink-0" data-testid="tasks-view-menu" :aria-expanded="groupOpen" @click="groupOpen = !groupOpen">
             <Rows3 class="h-3.5 w-3.5" /><span class="hidden sm:inline">{{ t('tasks.groupBy') }}:</span> {{ groupLabel(grouping) }}<template v-if="sorting !== 'manual'"> · {{ t(`tasks.sortShort.${sorting}`) }}</template>

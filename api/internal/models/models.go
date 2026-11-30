@@ -213,6 +213,10 @@ type UserPrefs struct {
 	// {key: "#rrggbb"}; keys: a workspace id, "list:<id>", "sub:<id>",
 	// "holidays"); absent = the calendar's own colour.
 	CalendarColors JSONText `gorm:"type:text" json:"calendar_colors"`
+	// TaskViews is how each task list is shown — list, board or timeline
+	// (JSON {key: view}; keys: a list id, or a smart list's: today,
+	// scheduled, all…); absent = list.
+	TaskViews JSONText `gorm:"type:text" json:"task_views"`
 	// CalendarHidden is which calendars this person keeps out of view, per
 	// calendar (JSON {scope: [key]}; scope "all" is the calendar of all
 	// workspaces, else a workspace id; keys as for CalendarColors, plus

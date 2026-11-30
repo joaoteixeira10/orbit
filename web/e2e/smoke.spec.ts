@@ -4528,6 +4528,11 @@ async function overflowing(page: Page): Promise<string[]> {
           cr = rg.getBoundingClientRect()
         } else cr = (n as Element).getBoundingClientRect()
         if (!cr.width || (cr.right <= r.right + 1.5 && cr.left >= r.left - 1.5)) continue
+        // Words kept for screen readers only (a narrow phone's icon button) aren't shown.
+        if ((n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as Element))?.closest('.sr-only, [class*="sr-only"]')) {
+          const cs = getComputedStyle((n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as Element))!)
+          if (cs.position === 'absolute' && parseFloat(cs.width) <= 1) continue
+        }
         // Fine when a box inside the control cuts it: text with a "…", a picture by its frame.
         let ok = false
         for (let p = n.parentElement; p && p !== el.parentElement; p = p.parentElement) {
@@ -4566,7 +4571,7 @@ test('long names stay inside their buttons and fields, on a wide screen and a ph
     await page.waitForTimeout(800)
     for (const o of await overflowing(page)) found.push(`${where} — ${o}`)
   }
-  for (const [width, height, size] of [[1400, 900, 'wide'], [390, 844, 'phone']] as const) {
+  for (const [width, height, size] of [[1400, 900, 'wide'], [390, 844, 'phone'], [320, 640, 'small phone']] as const) {
     await page.setViewportSize({ width, height })
     for (const [path, where] of [['/', 'Today'], [`/w/${ws.id}`, 'home'], [`/w/${ws.id}/tasks/${list.id}`, 'tasks'], [`/w/${ws.id}/board/${list.id}`, 'board'], [`/w/${ws.id}/calendar`, 'calendar'], [`/w/${ws.id}/goals`, 'goals'], [`/w/${ws.id}/timeline`, 'timeline'], ['/settings', 'settings']]) {
       await page.goto(path)
@@ -4581,9 +4586,19 @@ test('long names stay inside their buttons and fields, on a wide screen and a ph
     await page.keyboard.press('Escape')
   }
   expect(found).toEqual([])
+  // Nothing past a small phone's edge: Appearance's theme choices, a list's buttons.
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const [path, testid] of [['/settings', 'theme-choices'], [`/w/${ws.id}/tasks/${list.id}`, 'tasks-view-menu']] as const) {
+    await page.goto(path)
+    const box = (await page.getByTestId(testid).boundingBox())!
+    expect(box.x + box.width, `${testid} at 320 px`).toBeLessThanOrEqual(320)
+  }
+  const pencil = (await page.getByTitle('Edit list').boundingBox())!
+  expect(pencil.x + pencil.width).toBeLessThanOrEqual(320)
 
   // The phone's top bar: its title in the middle of the screen, however many
   // buttons each side has.
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const title = (await page.getByTestId('topbar-title').boundingBox())!
   expect(Math.abs(title.x + title.width / 2 - 390 / 2)).toBeLessThan(2)

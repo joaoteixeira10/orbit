@@ -541,9 +541,11 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
 
     <!-- Tasks pane -->
     <section v-if="!narrow || sel" ref="container" class="tasks-pane">
-      <header class="mb-1 flex items-center gap-2">
+      <!-- The buttons keep to the right; on a narrow phone they wrap rather
+           than run off the screen. -->
+      <header class="mb-1 flex flex-wrap items-center gap-2">
         <Button variant="link" v-if="narrow" class="-ml-2" @click="router.push({ name: 'ws-tasks', params: { ws } })"><ChevronLeft class="h-5 w-5" />{{ t('tasks.lists') }}</Button>
-        <div class="flex-1" />
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
         <template v-if="sel !== 'completed'">
           <Button variant="secondary" size="sm" v-if="canGroup" ref="groupAnchor" class="shrink-0" data-testid="tasks-view-menu" :aria-expanded="groupOpen" @click="groupOpen = !groupOpen">
             <Rows3 class="h-3.5 w-3.5" /><span class="hidden sm:inline">{{ t('tasks.groupBy') }}:</span> {{ groupLabel(grouping) }}<template v-if="sorting !== 'manual'"> · {{ t(`tasks.sortShort.${sorting}`) }}</template>
@@ -556,6 +558,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
         </Button>
         <Button variant="ghost" size="icon" v-if="list && editable" class="text-text-2" :title="t('tasks.editList')" @click="listSheet = { open: true, id: list.id }"><Pencil class="h-[17px] w-[17px]" /></Button>
         <Button variant="ghost" size="icon" v-if="saved" class="text-text-2" :title="t('smartList.edit')" data-testid="smart-edit" @click="smartSheet = { open: true, id: saved.id }"><Pencil class="h-[17px] w-[17px]" /></Button>
+        </div>
       </header>
       <div class="mb-5 flex items-baseline gap-3">
         <h1 class="large-title min-w-0 flex-1 truncate">{{ heading.title }}</h1>

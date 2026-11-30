@@ -91,7 +91,7 @@ useFillHeight(fill, 420)
 <template>
   <div class="graph-view">
     <header class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <h1 class="large-title">{{ t('graph.title') }}</h1>
         <p class="subhead mt-0.5">{{ workspace?.name }}</p>
       </div>

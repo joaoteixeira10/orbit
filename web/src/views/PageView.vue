@@ -1259,9 +1259,21 @@ a.crumb:hover {
   .crumb-gap + .crumb-sep {
     display: none;
   }
-  .crumbs > .crumb-sep:not(:last-of-type) {
+  /* A phone shows the workspace's name in the bar above and the page's
+     title just below: only the workspace's icon stays (back to its pages),
+     and on the narrowest, nothing. */
+  .crumbs > .crumb-sep,
+  .crumb.current,
+  .crumb:first-child > .truncate {
     display: none;
   }
+}
+@media (max-width: 359px) {
+  .crumbs {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
   .status {
     max-width: 92px;
   }

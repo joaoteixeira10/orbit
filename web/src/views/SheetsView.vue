@@ -99,7 +99,7 @@ async function fromGoogle() {
 <template>
   <div class="sheets-view">
     <header class="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <h1 class="large-title">{{ t('modules.sheets') }}</h1>
         <p class="subhead mt-0.5">{{ workspace?.name }}</p>
       </div>

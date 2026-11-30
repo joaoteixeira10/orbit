@@ -42,8 +42,9 @@ const span = (s: { start: string; end: string }) => `${fmtDate(parseDate(s.start
       <option value="__manage">{{ t('sprints.manage') }}</option>
     </select>
   </label>
-  <button v-else-if="editable" type="button" class="sprint-pick" data-testid="sprint-manage" @click="emit('manage')">
-    <Timer class="h-3.5 w-3.5" aria-hidden="true" />{{ t('sprints.title') }}
+  <button v-else-if="editable" type="button" class="sprint-pick" :title="t('sprints.title')" data-testid="sprint-manage" @click="emit('manage')">
+    <!-- On a narrow phone, the icon only. -->
+    <Timer class="h-3.5 w-3.5" aria-hidden="true" /><span class="max-[399px]:sr-only">{{ t('sprints.title') }}</span>
   </button>
 </template>
 

@@ -93,7 +93,7 @@ const sheet = ref<{ open: boolean; habit: Habit | null }>({ open: false, habit: 
 <template>
   <div class="habits-view">
     <header class="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <h1 class="large-title">{{ t('modules.habits') }}</h1>
         <p class="subhead mt-0.5">
           {{ workspace?.name }}<template v-if="dueNow.length"> · {{ doneNow >= dueNow.length ? t('habits.allDone') : t('habits.todayCount', { done: doneNow, due: dueNow.length }) }}</template>

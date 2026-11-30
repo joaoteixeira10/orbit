@@ -150,8 +150,8 @@ const fmt = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medi
       <!-- Download now -->
       <div class="flex flex-col gap-3">
         <div class="text-[13px] font-semibold">{{ t('bk.now') }}</div>
-        <div class="flex items-center justify-between gap-4">
-          <div class="text-[12px] text-text-3">{{ usePass ? t('bk.passHint') : t('bk.masterHint') }}</div>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div class="min-w-[min(100%,14rem)] flex-1 text-[12px] [overflow-wrap:anywhere] text-text-3">{{ usePass ? t('bk.passHint') : t('bk.masterHint') }}</div>
           <label class="flex shrink-0 items-center gap-2 text-[12.5px]"><Toggle v-model="usePass" :aria-label="t('bk.usePass')" /> {{ t('bk.usePass') }}</label>
         </div>
         <div v-if="usePass" class="grid gap-3 sm:grid-cols-2">

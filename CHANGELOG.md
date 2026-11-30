@@ -11,6 +11,14 @@ merge, not at release time.
 - **Settings → Appearance on a phone**: the four theme choices ran off the
   screen (now two by two under their words), and the editor rows no longer
   jump about (*Diagrams (draw.io)* had its choices on a line of their own).
+- **More of Orbit fits a phone** (every screen checked at 375 and 320 px):
+  the notifications panel no longer runs past the screen's edge (no popover
+  is wider than the screen); a task list's buttons wrap instead of running
+  off it (Sprints and Filter show just their icons under 400 px); a page's
+  top bar keeps the workspace's icon instead of a squeezed name; page
+  headers (My files and others) put their buttons under the title instead
+  of squeezing it; the backup's *With a passphrase* switch stays inside its
+  card.
 
 ## [0.10.1] - 2026-11-29
 

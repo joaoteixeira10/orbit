@@ -173,7 +173,7 @@ const dateLabel = (d: string | null) => (d ? fmtDate(parseDate(d)) : '')
 <template>
   <div class="grades">
     <header class="mb-2 flex flex-wrap items-end gap-4">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <h1 class="large-title">{{ t('school.grades') }}</h1>
         <p class="subhead mt-1">{{ t('school.gradesLead') }}</p>
       </div>

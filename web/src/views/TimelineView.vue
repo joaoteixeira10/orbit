@@ -237,7 +237,7 @@ useFillHeight(frame, 320)
 <template>
   <div class="tl-page flex min-w-0 flex-col">
     <header class="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 pt-6 sm:px-8 sm:pt-8">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <div class="flex min-w-0 items-center gap-2">
           <h1 class="large-title tl-title truncate">{{ t('timeline.title') }}</h1>
           <span v-if="loaded && !editable" class="pill mt-1 shrink-0"><Eye class="h-3 w-3" />{{ t('timeline.readOnly') }}</span>

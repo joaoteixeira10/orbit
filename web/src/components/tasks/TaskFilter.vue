@@ -49,7 +49,7 @@ const prios = [3, 2, 1, 0]
 <template>
   <Button variant="secondary" size="sm" ref="anchor" class="shrink-0" :class="{ 'filter-on': count }" :aria-expanded="open" @click="open = !open">
     <ListFilter class="h-3.5 w-3.5" />
-    <span>{{ t('filter.filter') }}</span>
+    <span class="max-[399px]:sr-only">{{ t('filter.filter') }}</span>
     <span v-if="count" class="badge">{{ count }}</span>
   </Button>
   <Button variant="ghost" size="icon" v-if="count" class="text-text-2 h-7 w-7 shrink-0" :title="t('filter.clear')" :aria-label="t('filter.clear')" @click="store.clear(key)"><X class="h-3.5 w-3.5" /></Button>

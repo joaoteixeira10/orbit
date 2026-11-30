@@ -94,7 +94,7 @@ async function create() {
 <template>
   <div class="pages-view">
     <header class="mb-6 flex flex-wrap items-end gap-3">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-[min(100%,15rem)] flex-1">
         <h1 class="large-title">{{ t('modules.pages') }}</h1>
         <p class="subhead mt-0.5">{{ workspace?.name }} · {{ (pages.byWs[ws] ?? []).length }}</p>
       </div>

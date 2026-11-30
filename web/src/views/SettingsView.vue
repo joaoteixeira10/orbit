@@ -511,9 +511,10 @@ onMounted(loadSessions)
         <section id="appearance" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Palette class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.appearance') }}</h2></div>
           <div class="flex flex-col gap-5 p-5">
-            <div class="flex items-center justify-between gap-4">
-              <div><div class="text-[13px] font-semibold">{{ t('acct.appearance.theme') }}</div><div class="text-[12px] text-text-3">{{ t('acct.appearance.themeHint') }}</div></div>
-              <div class="seg">
+            <!-- On a phone the four choices don't fit in a row: under the words, two by two. -->
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <div class="min-w-[180px] flex-1"><div class="text-[13px] font-semibold">{{ t('acct.appearance.theme') }}</div><div class="text-[12px] text-text-3">{{ t('acct.appearance.themeHint') }}</div></div>
+              <div class="seg max-sm:grid max-sm:w-full max-sm:grid-cols-2" data-testid="theme-choices">
                 <button v-for="t in themes" :key="t.value" class="inline-flex items-center gap-1.5" :class="{ on: prefs.theme === t.value }" :data-testid="`theme-${t.value}`" @click="prefs.setTheme(t.value)">
                   <component :is="t.icon" class="h-3.5 w-3.5" /> {{ t.label }}
                 </button>
@@ -586,7 +587,9 @@ onMounted(loadSessions)
             <div class="border-t border-border pt-5" data-testid="editor-themes">
               <div class="text-[13px] font-semibold">{{ t('acct.appearance.editors') }}</div>
               <div class="mb-1 text-[12px] text-text-3">{{ t('acct.appearance.editorsHint') }}</div>
-              <div v-for="k in editorKinds" :key="k" class="flex flex-wrap items-center justify-between gap-3 py-1.5">
+              <!-- The name wraps, the choices stay on the right, every row alike; on a
+                   very narrow phone, each name over its choices. -->
+              <div v-for="k in editorKinds" :key="k" class="grid items-center gap-x-3 gap-y-1.5 py-1.5 min-[370px]:grid-cols-[minmax(0,1fr)_auto]">
                 <span class="text-[13px]">{{ t(`acct.appearance.editor.${k}`) }}</span>
                 <div class="seg">
                   <button v-for="l in editorLooks" :key="l" :class="{ on: prefs.editorTheme(k) === l }" :data-testid="`editor-${k}-${l}`" @click="prefs.setEditorTheme(k, l)">{{ t(`acct.appearance.look.${l}`) }}</button>
@@ -613,8 +616,8 @@ onMounted(loadSessions)
                 </div>
               </div>
             </div>
-            <div class="flex items-center justify-between gap-4 border-t border-border pt-5">
-              <div><div class="text-[13px] font-semibold">{{ t('acct.appearance.remoteImages') }}</div><div class="text-[12px] text-text-3">{{ t('acct.appearance.remoteImagesHint') }}</div></div>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-border pt-5">
+              <div class="min-w-[180px] flex-1"><div class="text-[13px] font-semibold">{{ t('acct.appearance.remoteImages') }}</div><div class="text-[12px] text-text-3">{{ t('acct.appearance.remoteImagesHint') }}</div></div>
               <div class="seg">
                 <button type="button" :class="{ on: prefs.remoteImages === 'ask' }" @click="prefs.setRemoteImages('ask')">{{ t('acct.appearance.remoteAsk') }}</button>
                 <button type="button" :class="{ on: prefs.remoteImages === 'always' }" @click="prefs.setRemoteImages('always')">{{ t('acct.appearance.remoteAlways') }}</button>

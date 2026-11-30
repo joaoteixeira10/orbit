@@ -6,6 +6,12 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Settings → Appearance on a phone**: the four theme choices ran off the
+  screen (now two by two under their words), and the editor rows no longer
+  jump about (*Diagrams (draw.io)* had its choices on a line of their own).
+
 ## [0.10.1] - 2026-11-29
 
 ### Changed

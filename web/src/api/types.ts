@@ -181,6 +181,7 @@ export interface About {
   // only for who may see and check updates (the owner, system.updates)
   can_check_updates: boolean
   update_check_hours?: number
+  can_set_update_check?: boolean // how often: the owner only
   update_checked_at?: string
   update_check_error?: string
   version_history: VersionHistoryEntry[]

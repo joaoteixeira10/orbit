@@ -88,8 +88,8 @@ type Checker struct {
 	lastErr  string    // why the last check failed ("" when it didn't)
 }
 
-// How often the update check runs: a Setting (who holds the
-// system.updates privilege chooses it), in hours.
+// How often the update check runs: a Setting (the owner chooses it), in
+// hours.
 const (
 	SettingUpdateCheckHours = "update_check_hours"
 	DefaultUpdateCheckHours = 6

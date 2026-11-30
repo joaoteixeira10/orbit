@@ -141,6 +141,7 @@ function openDialog() {
           <span v-else class="text-ok-text">{{ t('acct.status.upToDateLower') }}</span>
           <div class="mt-0.5 text-[12px] text-text-3" data-testid="about-checked">
             {{ about.update_checked_at ? t('acct.status.checkedAgo', { when: checkedWhen(about.update_checked_at) }) : t('acct.status.notChecked') }}
+            <template v-if="!about.can_set_update_check && about.update_check_hours"> · {{ t('acct.status.everyShort', { every: t(`acct.status.hours.${about.update_check_hours}`) }) }}</template>
           </div>
           <div v-if="about.update_check_error" class="mt-0.5 text-[12px] [overflow-wrap:anywhere] text-warn-text">{{ t('acct.status.checkFailed', { error: about.update_check_error }) }}</div>
           <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -148,7 +149,7 @@ function openDialog() {
               <Loader2 v-if="checking" class="h-3.5 w-3.5 animate-spin" /><RefreshCw v-else class="h-3.5 w-3.5" />
               {{ checking ? t('acct.status.checking') : t('acct.status.checkNow') }}
             </Button>
-            <label class="flex items-center gap-1.5 text-[12px] text-text-2">
+            <label v-if="about.can_set_update_check" class="flex items-center gap-1.5 text-[12px] text-text-2">
               {{ t('acct.status.every') }}
               <NativeSelect class="h-8 w-auto" :model-value="String(about.update_check_hours ?? 6)" data-testid="about-every" @change="setEvery">
                 <option v-for="h in HOURS" :key="h" :value="String(h)">{{ t(`acct.status.hours.${h}`) }}</option>

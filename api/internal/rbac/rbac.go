@@ -22,7 +22,7 @@ const (
 	PRolesManage      = "roles.manage"
 	PAuditRead        = "audit.read"
 	PWorkspacesCreate = "workspaces.create" // create workspaces (invited ones need nothing)
-	PSystemUpdates    = "system.updates"    // see whether an update is out, check now, choose how often
+	PSystemUpdates    = "system.updates"    // see whether an update is out, check now (how often: the owner)
 	// Owner-gated (see OwnerOnlyGlobals).
 	PSettingsBranding = "settings.branding"      // branding (app name, accent, logo)
 	PSettingsNotify   = "settings.notifications" // notification channels

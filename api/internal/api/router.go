@@ -262,7 +262,7 @@ func New(d Deps) *gin.Engine {
 				}
 			}
 			authed.POST("/about/check-updates", updates, h.checkUpdatesNow)
-			authed.PUT("/about/update-check", updates, h.setUpdateCheck)
+			authed.PUT("/about/update-check", h.auth.RequireOwner(), h.setUpdateCheck) // how often: the owner only
 			authed.PUT("/me/profile", h.updateProfile)
 			authed.PUT("/me/password", authLimit, notImpersonating(), h.changePassword)
 			authed.POST("/me/rotate-token", notImpersonating(), h.rotateToken)

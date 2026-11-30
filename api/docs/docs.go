@@ -134,7 +134,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Forbidden",
+                        "description": "not the owner",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {

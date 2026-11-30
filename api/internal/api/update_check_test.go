@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/version"
 )
 
@@ -11,7 +12,7 @@ import (
 // an update is out and chooses how often Orbit checks; a member sees the
 // version only, and can neither check nor choose.
 func TestUpdateCheck(t *testing.T) {
-	r := newTestRouter(t)
+	r, db := newTestRouterDB(t, false)
 	owner := loginTok(t, r, "admin", "adminpass")
 	createUserVia(t, r, owner, `{"username":"mia","password":"miapassword1","role_ids":[]}`)
 	member := loginTok(t, r, "mia", "miapassword1")
@@ -49,6 +50,24 @@ func TestUpdateCheck(t *testing.T) {
 	decode(t, authdo(r, "GET", "/api/v1/about", "", owner), &about)
 	if about.Hours != 24 {
 		t.Errorf("kept: %+v", about)
+	}
+
+	// An admin (not the owner): sees the status and the choice, may not change it.
+	var adminRole models.Role
+	db.First(&adminRole, "name = ? AND builtin = ?", string(models.RoleAdmin), true)
+	createUserVia(t, r, owner, `{"username":"ada","password":"adapassword12","role_ids":["`+adminRole.ID+`"]}`)
+	admin := loginTok(t, r, "ada", "adapassword12")
+	var adm struct {
+		CanCheck bool `json:"can_check_updates"`
+		CanSet   bool `json:"can_set_update_check"`
+		Hours    int  `json:"update_check_hours"`
+	}
+	decode(t, authdo(r, "GET", "/api/v1/about", "", admin), &adm)
+	if !adm.CanCheck || adm.CanSet || adm.Hours != 24 {
+		t.Fatalf("an admin's about: %+v", adm)
+	}
+	if w := authdo(r, "PUT", "/api/v1/about/update-check", `{"hours":1}`, admin); w.Code != http.StatusForbidden {
+		t.Errorf("an admin set how often: %d", w.Code)
 	}
 }
 

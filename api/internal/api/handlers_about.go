@@ -69,6 +69,7 @@ func (h *Handlers) aboutInfo(c *gin.Context) gin.H {
 		out["update_available"] = h.updates.UpdateAvailable()
 		out["can_check_updates"] = true
 		out["update_check_hours"] = h.updateCheckHours()
+		out["can_set_update_check"] = auth.IsOwner(c)
 		out["update_check_error"] = h.updates.LastError()
 		if t := h.updates.CheckedAt(); !t.IsZero() {
 			out["update_checked_at"] = t.UTC().Format(time.RFC3339)
@@ -108,7 +109,7 @@ func (h *Handlers) checkUpdatesNow(c *gin.Context) {
 	c.JSON(http.StatusOK, h.aboutInfo(c))
 }
 
-// setUpdateCheck chooses how often the update check runs.
+// setUpdateCheck chooses how often the update check runs (the owner only).
 //
 //	@Summary	Choose how often to check for updates
 //	@Tags		system
@@ -118,7 +119,7 @@ func (h *Handlers) checkUpdatesNow(c *gin.Context) {
 //	@Param		body	body		object{hours=int}	true	"1, 6, 12, 24 or 168"
 //	@Success	200		{object}	map[string]any
 //	@Failure	400		{object}	map[string]string
-//	@Failure	403		{object}	map[string]string
+//	@Failure	403		{object}	map[string]string	"not the owner"
 //	@Router		/about/update-check [put]
 func (h *Handlers) setUpdateCheck(c *gin.Context) {
 	var req struct {

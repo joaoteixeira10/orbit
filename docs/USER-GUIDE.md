@@ -181,8 +181,9 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   **Sign out**. The status line below it opens **About** (version,
   updates). The owner, and whoever holds **Check for updates** (the `admin`
   role does), see there whether a newer Orbit is out and when Orbit last
-  looked, **Check now**, and choose how often it checks by itself (**Check
-  every** hour, 6 hours — the default —, 12 hours, day or week). Everyone
+  looked, and **Check now**. The owner also chooses how often it checks by
+  itself (**Check every** hour, 6 hours — the default —, 12 hours, day or
+  week); the others see that choice. Everyone
   else sees the version, and *Online* in the status line.
 - **Documentation** (`/docs`) has Orbit's guides in one place — this user
   guide, configuration, reverse proxies, SSO with Authentik or Entra,

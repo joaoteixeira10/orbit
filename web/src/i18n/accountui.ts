@@ -199,6 +199,7 @@ export const accountUiEn = {
       notChecked: 'Not checked yet',
       checkFailed: 'The last check failed: {error}',
       every: 'Check every',
+      everyShort: 'every {every}',
       hours: { '1': 'hour', '6': '6 hours', '12': '12 hours', '24': 'day', '168': 'week' },
     },
     roles: {
@@ -405,6 +406,7 @@ export const accountUiPt: typeof accountUiEn = {
       notChecked: 'Ainda não verificado',
       checkFailed: 'A última verificação falhou: {error}',
       every: 'Verificar a cada',
+      everyShort: 'a cada {every}',
       hours: { '1': 'hora', '6': '6 horas', '12': '12 horas', '24': 'dia', '168': 'semana' },
     },
     roles: {

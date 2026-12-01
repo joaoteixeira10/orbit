@@ -6,6 +6,31 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **Connected apps have a page of their own.** Once you connect an app,
+  **Connected apps** joins Today, Calendar, Quick Notes and My files at the
+  top of the sidebar (and in ⌘K): every connected app's card, side by side,
+  seen only by you. **Also show its card on Today** (was *Show its card on
+  Home*) now chooses whether a card is on Today as well.
+- **A connected app's card stays current.** An app can send
+  `{"refresh": true}` to its incoming address when its card changes; Orbit
+  tells your open pages and they fetch the card again (nothing goes in the
+  bell; 360 an hour). Any card is also fetched again when you come back to
+  Orbit's tab (at most every 30 s). See docs/INTEGRATIONS.md.
+
+### Changed
+
+- **The Apps module is now called Web tabs** (Owner → Owner → Web tabs for
+  the allowed sites), so it isn't confused with connected apps. Only the
+  names change: its address (`/w/<workspace>/apps`), its settings and
+  `EMBED_SITES` stay.
+
+### Fixed
+
+- **A connected app's card header** keeps its icon, title and link on one
+  line (they stacked: Home's title style didn't reach inside the card).
+
 ## [0.12.1] - 2026-12-01
 
 ### Fixed

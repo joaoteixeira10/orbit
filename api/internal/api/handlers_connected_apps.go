@@ -42,7 +42,8 @@ import (
 const (
 	appCardMax     = 128 << 10 // the largest card answer read
 	appFetchTime   = 8 * time.Second
-	appIncomingCap = 60 // notifications an app may send an hour
+	appIncomingCap = 60  // notifications an app may send an hour
+	appRefreshCap  = 360 // "my card changed" an app may send an hour
 )
 
 func (h *Handlers) appsOn(c *gin.Context) bool {
@@ -527,28 +528,41 @@ func (h *Handlers) appCardTick(c *gin.Context) {
 
 // ---- Incoming notifications --------------------------------------------------
 
-var appRate = struct {
+type hourCount struct {
 	sync.Mutex
 	hour map[string]int
 	at   time.Time
-}{hour: map[string]int{}}
+}
 
-// appAllowed counts one notification for an app this hour.
-func appAllowed(id string, now time.Time) bool {
-	appRate.Lock()
-	defer appRate.Unlock()
-	if now.Sub(appRate.at) > time.Hour {
-		appRate.hour, appRate.at = map[string]int{}, now
+var (
+	appRate    = hourCount{hour: map[string]int{}} // notifications
+	appRefresh = hourCount{hour: map[string]int{}} // card refreshes
+)
+
+// allow counts one for an app this hour, if it's under max.
+func (r *hourCount) allow(id string, max int, now time.Time) bool {
+	r.Lock()
+	defer r.Unlock()
+	if now.Sub(r.at) > time.Hour {
+		r.hour, r.at = map[string]int{}, now
 	}
-	if appRate.hour[id] >= appIncomingCap {
+	if r.hour[id] >= max {
 		return false
 	}
-	appRate.hour[id]++
+	r.hour[id]++
 	return true
 }
 
+// appAllowed counts one notification for an app this hour.
+func appAllowed(id string, now time.Time) bool {
+	return appRate.allow(id, appIncomingCap, now)
+}
+
 type appNoticeRequest struct {
-	Title string `json:"title" binding:"required,max=200"`
+	// Refresh says the app's card changed: the person's open pages fetch it
+	// again. Alone (no title) nothing goes in the bell.
+	Refresh bool   `json:"refresh"`
+	Title   string `json:"title" binding:"max=200"`
 	Body  string `json:"body" binding:"max=1000"`
 	Link  string `json:"link" binding:"max=500"`
 	// Group folds a repeat within a few minutes into the unread entry
@@ -556,10 +570,11 @@ type appNoticeRequest struct {
 	Group string `json:"group" binding:"max=60"`
 }
 
-// appNotify is a connected app sending its person a notification: the
-// secret in "Authorization: Bearer …" (the part after # in the address).
+// appNotify is a connected app sending its person a notification, or
+// saying its card changed ({"refresh": true}): the secret in
+// "Authorization: Bearer …" (the part after # in the address).
 //
-//	@Summary	A connected app sends a notification
+//	@Summary	A connected app sends a notification, or says its card changed
 //	@Tags		apps
 //	@Accept		json
 //	@Param		id		path	string				true	"App id"
@@ -585,6 +600,24 @@ func (h *Handlers) appNotify(c *gin.Context) {
 	var req appNoticeRequest
 	if !bindJSON(c, &req) {
 		return
+	}
+	req.Title = strings.TrimSpace(req.Title)
+	if !req.Refresh && req.Title == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "a title, or refresh: true"})
+		return
+	}
+	if req.Refresh {
+		if !appRefresh.allow(a.ID, appRefreshCap, time.Now()) {
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "360 refreshes an hour at most"})
+			return
+		}
+		// Only which app: the page fetches the card through Orbit as ever.
+		b, _ := json.Marshal(map[string]string{"type": "app-card", "app": a.ID})
+		h.events.Publish(a.UserID, string(b))
+		if req.Title == "" {
+			c.Status(http.StatusAccepted)
+			return
+		}
 	}
 	if !appAllowed(a.ID, time.Now()) {
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": "60 notifications an hour at most"})

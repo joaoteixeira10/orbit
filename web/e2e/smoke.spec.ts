@@ -1246,7 +1246,7 @@ test('bookmarks: a link kept, tagged, read later and read', async ({ page, reque
   await page.screenshot({ path: 'test-results/bookmarks.png' })
 })
 
-test('apps: other sites as tabs — one shown in its frame, one that refuses said in words', async ({ page, request }) => {
+test('web tabs: other sites as tabs — one shown in its frame, one that refuses said in words', async ({ page, request }) => {
   // Two sites on this machine: one lets others show it, one refuses (as
   // Gitea does by default, X-Frame-Options: SAMEORIGIN).
   const open = createServer((_q, r) => r.writeHead(200, { 'Content-Type': 'text/html' }).end('<h1>Open site</h1>'))
@@ -1263,7 +1263,7 @@ test('apps: other sites as tabs — one shown in its frame, one that refuses sai
 
     await signIn(page, NEW_PASSWORD)
     await page.setViewportSize({ width: 1200, height: 820 })
-    // The owner allows both sites (Admin → Owner → Apps).
+    // The owner allows both sites (Admin → Owner → Web tabs).
     await page.goto('/owner')
     await page.locator('.subtab', { hasText: 'Owner' }).click()
     await page.getByTestId('embed-sites').fill(`${at(open)}\n${at(shy)}`)
@@ -1271,7 +1271,8 @@ test('apps: other sites as tabs — one shown in its frame, one that refuses sai
     await expect(page.getByText('Sites saved')).toBeVisible()
 
     await page.goto(`/w/${ws.id}/apps`) // a fresh page: its CSP names the sites
-    await expect(page.getByText('No apps yet')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Web tabs' })).toBeVisible()
+    await expect(page.getByText('No web tabs yet')).toBeVisible()
     await page.getByTestId('app-add').first().click()
     await page.getByTestId('app-url').fill(`${at(open)}/`)
     await page.getByTestId('app-name').fill('Grafana')
@@ -4680,7 +4681,7 @@ test('sprints on the Board: one made, the board shows it, a new card goes in it,
   await expect(page.locator('.board-card', { hasText: 'Sprint work' })).toBeVisible()
 })
 
-test('a connected app: connected in Settings, its card on Home with an item ticked through it, its notification in the bell', async ({ page, request }) => {
+test('a connected app: connected in Settings, its card on Home with an item ticked through it, kept current when the app says so, on its own page, its notification in the bell', async ({ page, request }) => {
   // The app: a card at /card for the token "plant-token", an item to tick.
   let watered = false
   const app = createServer((req, res) => {
@@ -4698,6 +4699,9 @@ test('a connected app: connected in Settings, its card on Home with an item tick
   })
   await new Promise<void>((ok) => app.listen(18089, '127.0.0.1', ok))
   try {
+    // Today shows its cards once there's a workspace (before, it's the welcome)
+    const first = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+    await request.post('/api/v1/workspaces', { headers: { Authorization: `Bearer ${first.access_token}` }, data: { name: 'Garden', kind: 'personal', starter: false, modules: ['home'] } })
     await signIn(page, NEW_PASSWORD)
     await page.goto('/settings')
     const box = page.getByTestId('connected-apps')
@@ -4717,10 +4721,30 @@ test('a connected app: connected in Settings, its card on Home with an item tick
     await card.getByTestId('app-card-tick').click()
     await expect(card.getByTestId('app-card-tick')).toHaveAttribute('aria-pressed', 'true')
     expect(watered).toBe(true)
+    // its title row: icon, title and link on one line
+    const titleBox = await card.locator('h2').boundingBox()
+    expect(titleBox!.height).toBeLessThan(40)
 
-    // the app sends a notification through its address: it's in the bell
+    // un-ticked in the app itself, which says its card changed: the open
+    // Home shows it without a reload, and nothing goes in the bell
     const path = new URL(address).pathname
     const secret = address.split('#')[1]
+    watered = false
+    expect((await request.post(path, { headers: { Authorization: `Bearer ${secret}` }, data: { refresh: true } })).status()).toBe(202)
+    await expect(card.getByTestId('app-card-tick')).toHaveAttribute('aria-pressed', 'false')
+
+    // its own page, from the sidebar: the card there too
+    await page.getByTestId('connected-apps-nav').click()
+    await expect(page.getByRole('heading', { name: 'Connected apps' })).toBeVisible()
+    await expect(page.getByTestId('connected-apps-page').getByTestId('app-card')).toContainText('Plantwise')
+    await page.waitForTimeout(600) // the page rises in, the sidebar's highlight glides
+    await page.screenshot({ path: 'test-results/connected-apps.png' })
+    await page.setViewportSize({ width: 390, height: 780 })
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: 'test-results/connected-apps-phone.png' })
+    await page.setViewportSize({ width: 1280, height: 720 })
+
+    // the app sends a notification through its address: it's in the bell
     const sent = await request.post(path, { headers: { Authorization: `Bearer ${secret}` }, data: { title: 'Water the cactus', body: 'It has been 14 days' } })
     expect(sent.status()).toBe(202)
     const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()

@@ -207,7 +207,7 @@ const docTemplate = `{
                 "tags": [
                     "apps"
                 ],
-                "summary": "A connected app sends a notification",
+                "summary": "A connected app sends a notification, or says its card changed",
                 "parameters": [
                     {
                         "type": "string",
@@ -14310,9 +14310,6 @@ const docTemplate = `{
         },
         "api.appNoticeRequest": {
             "type": "object",
-            "required": [
-                "title"
-            ],
             "properties": {
                 "body": {
                     "type": "string",
@@ -14326,6 +14323,10 @@ const docTemplate = `{
                 "link": {
                     "type": "string",
                     "maxLength": 500
+                },
+                "refresh": {
+                    "description": "Refresh says the app's card changed: the person's open pages fetch it\nagain. Alone (no title) nothing goes in the bell.",
+                    "type": "boolean"
                 },
                 "title": {
                     "type": "string",

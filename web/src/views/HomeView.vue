@@ -29,7 +29,7 @@ import HolidayHang from '@/components/holiday/HolidayHang.vue'
 import { useHolidayStore } from '@/stores/holiday'
 import { habitsApi, counts as habitCounts, doneInWeek, mondayOf, type Habit } from '@/lib/habits'
 import AppCard from '@/components/AppCard.vue'
-import { appsApi, type ConnectedApp } from '@/lib/connectedApps'
+import { loadMyApps, myApps } from '@/lib/connectedApps'
 import { Button } from '@/components/shadcn/button'
 
 // Home. At / it is Today across every workspace: what's late and due, the
@@ -71,15 +71,11 @@ async function toggleHabit(h: Habit) {
     toast.error(e.message)
   }
 }
-// Connected apps' cards (your own Home only): those with a card to show.
-const apps = ref<ConnectedApp[]>([])
-watch(
-  wsId,
-  async (w) => {
-    apps.value = !w && auth.features.connected_apps !== false ? (await appsApi.list().catch(() => [])).filter((a) => a.card_url && a.show_on_home) : []
-  },
-  { immediate: true },
-)
+// Connected apps' cards (your own Home only): those with a card to show
+// that are set to show on Home.
+const appsOn = computed(() => !wsId.value && auth.features.connected_apps !== false)
+const apps = computed(() => (appsOn.value ? (myApps.value ?? []).filter((a) => a.card_url && a.show_on_home) : []))
+watch(appsOn, (on) => on && void loadMyApps(), { immediate: true })
 const habitsLink = computed(() => {
   const ws = wsId.value || todayHabits.value[0]?.workspace_id
   return ws ? { name: 'ws-habits', params: { ws } } : null

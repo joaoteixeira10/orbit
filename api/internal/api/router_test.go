@@ -78,6 +78,8 @@ func routerOn(t *testing.T, db *gorm.DB, cfg *config.Config, syncer *calsync.Syn
 		t.Fatalf("sealer: %v", err)
 	}
 	wa, _ := auth.NewWebAuthn(db, cfg)
+	hub := events.New()
+	testHub = hub
 	return New(Deps{
 		Cfg: cfg, DB: db, Log: log,
 		CalSync:  syncer,
@@ -88,11 +90,15 @@ func routerOn(t *testing.T, db *gorm.DB, cfg *config.Config, syncer *calsync.Syn
 		Notify:   notify.New(db, log),
 		Sealer:   sealer,
 		WebAuthn: wa,
-		Events:   events.New(),
+		Events:   hub,
 		Links:    testLinks,
 		CalDAV:   testDAV(db, sealer),
 	})
 }
+
+// testHub is the live-event hub of the router built last (a test listens
+// on it for what open pages would be told).
+var testHub *events.Hub
 
 // testDAVClient, when set, is the CalDAV syncer's HTTP client (tests reach
 // httptest on loopback, which the guarded dialer refuses).

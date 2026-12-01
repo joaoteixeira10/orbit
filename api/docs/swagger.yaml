@@ -187,11 +187,14 @@ definitions:
       link:
         maxLength: 500
         type: string
+      refresh:
+        description: |-
+          Refresh says the app's card changed: the person's open pages fetch it
+          again. Alone (no title) nothing goes in the bell.
+        type: boolean
       title:
         maxLength: 200
         type: string
-    required:
-    - title
     type: object
   api.appProgress:
     properties:
@@ -6016,7 +6019,7 @@ paths:
       responses:
         "202":
           description: Accepted
-      summary: A connected app sends a notification
+      summary: A connected app sends a notification, or says its card changed
       tags:
       - apps
   /assistant:

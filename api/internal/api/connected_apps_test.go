@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/auth"
 	"github.com/joaoteixeira10/orbit/api/internal/config"
@@ -124,6 +125,42 @@ func TestConnectedApps(t *testing.T) {
 	var n models.Notification
 	if db.Where("verb = ? AND kind = ?", "app_notice", "app").First(&n).Error != nil || !strings.Contains(n.Params, "Daily reset") {
 		t.Errorf("the notification: %+v", n)
+	}
+
+	// "my card changed": the person's open pages are told which app, and
+	// nothing goes in the bell (PORTING 47)
+	var me models.User
+	db.First(&me, "username = ?", "admin")
+	live, stop := testHub.Subscribe(me.ID)
+	defer stop()
+	post := func(body string) int {
+		req := httptest.NewRequest("POST", "/api/v1/apps/incoming/"+a.ID, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+secret)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	var before int64
+	db.Model(&models.Notification{}).Count(&before)
+	if code := post(`{"refresh":true}`); code != http.StatusAccepted {
+		t.Fatalf("refresh: %d", code)
+	}
+	select {
+	case msg := <-live:
+		if msg != `{"app":"`+a.ID+`","type":"app-card"}` {
+			t.Errorf("told: %s", msg)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("open pages weren't told the card changed")
+	}
+	var after int64
+	db.Model(&models.Notification{}).Count(&after)
+	if after != before {
+		t.Errorf("a refresh went in the bell: %d → %d", before, after)
+	}
+	if code := post(`{"body":"no title"}`); code != http.StatusBadRequest {
+		t.Errorf("neither a title nor a refresh: %d", code)
 	}
 
 	// someone else's app is out of reach

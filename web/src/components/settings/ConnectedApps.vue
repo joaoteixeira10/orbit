@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plug, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/shadcn/button'
@@ -9,7 +9,7 @@ import Checkbox from '@/components/ui/Checkbox.vue'
 import Confirm from '@/components/ui/Confirm.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import { useToastStore } from '@/stores/toast'
-import { appsApi, type ConnectedApp } from '@/lib/connectedApps'
+import { appsApi, myApps, type ConnectedApp } from '@/lib/connectedApps'
 
 // Settings → Connected apps: each app by its name, card address and token
 // (sealed on the server), whether its card shows on Home, and its incoming
@@ -26,6 +26,8 @@ async function load() {
   }
 }
 onMounted(load)
+// The sidebar's entry and Today follow what's connected here.
+watch(apps, (v) => (myApps.value = [...v]), { deep: true })
 
 const adding = ref(false)
 const form = ref({ name: '', card_url: '', token: '', incoming: true })

@@ -2,7 +2,8 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Search, FileText, CheckCircle2, Circle, CalendarDays, Plus, Settings, Moon, Sun, House, CornerDownLeft, StickyNote, NotebookPen, Brush, Bookmark, Sheet, Workflow, Waypoints, Paperclip } from '@lucide/vue'
+import { Search, FileText, CheckCircle2, Circle, CalendarDays, Plus, Settings, Moon, Sun, House, CornerDownLeft, StickyNote, NotebookPen, Brush, Bookmark, Sheet, Workflow, Waypoints, Paperclip, Plug } from '@lucide/vue'
+import { myApps } from '@/lib/connectedApps'
 import { openFile } from '@/lib/fileView'
 import WsIcon from './ui/WsIcon.vue'
 import { plannerApi, pagesApi, type SearchHit } from '@/api/planner'
@@ -78,6 +79,7 @@ const actions = computed<Item[]>(() => {
     { key: 'a-home', label: t('nav.today'), icon: House, run: () => router.push({ name: 'home' }) },
     { key: 'a-cal', label: t('nav.calendar'), icon: CalendarDays, run: () => router.push({ name: 'calendar' }) },
   ]
+  if (myApps.value?.length) out.push({ key: 'a-apps', label: t('connected.title'), icon: Plug, run: () => router.push({ name: 'connected-apps' }) })
   if (currentWs.value) {
     out.push({ key: 'a-page', label: t('cmd.newPage'), icon: Plus, run: newPage })
     out.push({ key: 'a-task', label: t('cmd.newTask'), icon: Plus, run: () => emit('newTask', currentWs.value) })

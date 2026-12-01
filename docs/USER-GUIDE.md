@@ -31,7 +31,7 @@ the [API](API.md).
 20. [Goals](#20-goals)
 21. [Journal](#21-journal)
 22. [Bookmarks](#22-bookmarks)
-23. [Apps](#23-apps)
+23. [Web tabs](#23-web-tabs)
 24. [Notifications](#24-notifications)
 25. [Your settings](#25-your-settings)
 26. [Administration](#26-administration)
@@ -1732,13 +1732,15 @@ and nobody reads anyone else's (search finds yours for you only).
 - Search (⌘K) finds bookmarks by their title, description, site, address
   and notes; choosing one opens the link.
 
-## 23. Apps
+## 23. Web tabs
 
-**Apps** (a module) shows your other tools — a Gitea, a Grafana, a wiki —
-inside the workspace, one **tab** each, full-size. Only on the **sites
-Orbit's owner allows** (Owner → Owner → Apps).
+**Web tabs** (a module; formerly *Apps*) shows your other tools —
+a Gitea, a Grafana, a wiki — inside the workspace, one **tab** each,
+full-size. Only on the **sites Orbit's owner allows** (Owner → Owner → Web
+tabs). Not to be confused with [connected apps](#connected-apps), which are
+yours alone and send Orbit a card and notifications.
 
-- **Add app** (editors): its **address** (any page on an allowed site) and
+- **Add tab** (editors): its **address** (any page on an allowed site) and
   a **name** (the site's, if you leave it empty). It opens as the last tab.
 - Click a tab to switch. A tab you've opened **stays loaded**: going back
   to it doesn't load it again. **↻** reloads it; **↗** opens it in a tab of
@@ -1757,15 +1759,20 @@ Orbit's owner allows** (Owner → Owner → Apps).
   `X-Frame-Options` (in Gitea, `X_FRAME_OPTIONS` in `app.ini`; in Grafana,
   `allow_embedding = true`). A page that sends you to another, not allowed,
   address (often a sign-in page) is said too.
-- If the owner later takes a site off the list, its apps stay but show
+- If the owner later takes a site off the list, its tabs stay but show
   that it isn't allowed any more.
 
 ### Connected apps
 
 **Settings → Connected apps** links another app you use to Orbit — yours
-alone, not the workspace's: a **card** of its own on your Home (Today), and
-its **notifications** in your bell. Any app that follows
+alone, not the workspace's: a **card** of its own, and its
+**notifications** in your bell. Any app that follows
 [Integrating with Orbit](INTEGRATIONS.md) can be connected.
+
+Once one is connected, **Connected apps** joins Today, Calendar, Quick
+Notes and My files at the top of the sidebar (and in ⌘K): a page of your
+own with every connected app's card, side by side. Nobody else sees it.
+**Manage** opens Settings → Connected apps.
 
 - **Connect an app**: a **name**, the app's **card address** (the app tells
   you; leave it empty for notifications only), a **token** you made in the
@@ -1774,8 +1781,11 @@ its **notifications** in your bell. Any app that follows
   in the app's settings.
 - **The card** shows what the app says — a title, sections with progress
   bars, items you can tick (the app is told), links back to it. Orbit's
-  server fetches it, never your browser. **Show its card on Home** hides or
-  shows it.
+  server fetches it, never your browser. It's always on the Connected apps
+  page; **Also show its card on Today** puts it on Today too.
+- **The card stays current**: an app that says its card changed (with its
+  incoming address) has it fetched again on your open pages straight away;
+  any card is fetched again when you come back to Orbit's tab.
 - **Its notifications** reach you as **From your apps** (Settings →
   Notifications decides devices and channels; quiet hours apply). **New
   address** makes another (the old one stops); **Stop notifications** ends
@@ -2173,13 +2183,13 @@ editor from — draw.io's own (`embed.diagrams.net`, the default), or your
 own draw.io container. **Use the default** goes back to `DRAWIO_URL` (or
 draw.io's own).
 
-**Apps (other sites)**: the sites workspaces with the [Apps](#23-apps)
+**Web tabs (other sites)**: the sites workspaces with the [Web tabs](#23-web-tabs)
 module may show inside Orbit, one per line — `https://gitea.example.org`,
 `http://grafana:3000` (with its port), or `https://*.example.org` for all
 its subdomains. Only these may be framed (Orbit's Content-Security-Policy
-names exactly them), and an app's address must be on one. Until you save
+names exactly them), and a tab's address must be on one. Until you save
 the list, `EMBED_SITES` gives it. Each site must also let Orbit show it (see
-[Apps](#23-apps)). Orbit tabs already open show a newly allowed site after a
+[Web tabs](#23-web-tabs)). Orbit tabs already open show a newly allowed site after a
 reload.
 
 **Feature flags** (only the owner changes them):

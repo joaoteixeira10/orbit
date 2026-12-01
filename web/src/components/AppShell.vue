@@ -5,8 +5,9 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
   Search, House, CalendarDays, Star, Plus, ChevronRight, MoreHorizontal, Settings, ShieldEllipsis, Crown,
   LogOut, Moon, Sun, BookOpen, LifeBuoy, VenetianMask, Menu, Archive, FileText, Trash2, PanelLeft, Bell, BellOff, NotebookPen, Timer, Brush,
-  PanelRight, FolderOpen, ArrowUp, ArrowDown, Sparkles, Copy, RefreshCw,
+  PanelRight, FolderOpen, ArrowUp, ArrowDown, Sparkles, Copy, RefreshCw, Plug,
 } from '@lucide/vue'
+import { loadMyApps, myApps } from '@/lib/connectedApps'
 import { getAccessToken, setAccessToken } from '@/lib/api'
 import { meApi } from '@/api'
 import { useSortable } from '@/lib/sortable'
@@ -430,7 +431,10 @@ const tabs = computed(() => {
   }))
 })
 
+// Connected apps: their place in the sidebar once one is connected.
+const hasApps = computed(() => auth.features.connected_apps !== false && !!myApps.value?.length)
 onMounted(() => {
+  if (auth.features.connected_apps !== false) void loadMyApps()
   narrowMq.addEventListener('change', onNarrow)
   phoneMq.addEventListener('change', onPhone)
   window.addEventListener('keydown', onKey)
@@ -516,6 +520,12 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
             <RouterLink :to="{ name: 'my-files' }" class="flex min-w-0 flex-1 items-center gap-2.5" data-testid="my-files">
               <span class="tile box-myFiles h-7 w-7" style="--tile: #5ac8fa"><FolderOpen class="h-4 w-4" :stroke-width="2.4" /></span>
               <span class="truncate">{{ t('myFiles.title') }}</span>
+            </RouterLink>
+          </div>
+          <div v-if="hasApps" class="smart-tile wide" :class="{ on: route.name === 'connected-apps' }">
+            <RouterLink :to="{ name: 'connected-apps' }" class="flex min-w-0 flex-1 items-center gap-2.5" data-testid="connected-apps-nav">
+              <span class="tile box-apps h-7 w-7" style="--tile: #34c759"><Plug class="h-4 w-4" :stroke-width="2.4" /></span>
+              <span class="truncate">{{ t('connected.title') }}</span>
             </RouterLink>
           </div>
         </div>
@@ -957,6 +967,9 @@ html.holiday .box-quickDraw {
 }
 html.holiday .box-myFiles {
   --tile: var(--h-box-myFiles) !important;
+}
+html.holiday .box-apps {
+  --tile: var(--h-box-workspace) !important;
 }
 html.holiday .ws-row .tile {
   --tile: var(--h-box-workspace) !important;

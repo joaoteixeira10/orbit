@@ -195,11 +195,11 @@ load nothing from outside, run draw.io's container next to Orbit and point
 (`jgraph/drawio`, Apache 2.0). Serve it on HTTPS when Orbit is (a browser
 won't frame `http://` in an `https://` page).
 
-## Apps (other sites in a frame)
+## Web tabs (other sites in a frame)
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `EMBED_SITES` | – | – | The sites the Apps module may show in a frame: a comma list of origins (`https://gitea.example.org,http://grafana:3000,https://*.example.org`). The owner sets them in **Owner → Owner → Apps**; once saved there, that list wins (even empty). They are added to the Content-Security-Policy's `frame-src`, and an app's address must be on one. |
+| `EMBED_SITES` | – | – | The sites the Web tabs module may show in a frame: a comma list of origins (`https://gitea.example.org,http://grafana:3000,https://*.example.org`). The owner sets them in **Owner → Owner → Web tabs**; once saved there, that list wins (even empty). They are added to the Content-Security-Policy's `frame-src`, and a tab's address must be on one. |
 
 Each site must also let Orbit show it: its `Content-Security-Policy:
 frame-ancestors` must name Orbit's address, and its `X-Frame-Options` must

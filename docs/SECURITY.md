@@ -412,7 +412,9 @@ user. Release mode refuses either secret under 32 characters.
   server likewise in `APP_SERVERS`. A connected app's token is sealed and
   used only by Orbit's server (the browser never gets it); its card is shown
   as text only, links `http(s)`, sizes bounded; its incoming address checks a
-  secret stored as a hash and takes 60 notifications an hour at most. Git tokens are sealed;
+  secret stored as a hash and takes 60 notifications an hour at most (and
+  360 "card changed" signals, which tell the person's open pages only the
+  app's id). Git tokens are sealed;
   a list linked to a repository stops syncing when whoever linked it leaves the
   workspace (their token isn't used any more, unless the list has a bot
   account). **Nobody's change goes to git as someone else:** a change is sent

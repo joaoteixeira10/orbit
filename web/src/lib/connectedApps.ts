@@ -1,6 +1,7 @@
 // Connected apps: other apps linked to Orbit (docs/INTEGRATIONS.md) — their
 // cards on Home (fetched by Orbit's server with the app's token) and their
 // notifications in the bell.
+import { ref } from 'vue'
 import { api } from '@/lib/api'
 
 export interface ConnectedApp {
@@ -48,4 +49,16 @@ export const appsApi = {
   stopIncoming: (id: string) => api<ConnectedApp>(`/me/apps/${id}/incoming`, { method: 'DELETE' }),
   card: (id: string) => api<AppCard>(`/me/apps/${id}/card`),
   tick: (id: string, item: string, done: boolean) => api<AppCard>(`/me/apps/${id}/card`, { method: 'POST', body: j({ item, done }) }),
+}
+
+// The person's apps, shared by the sidebar, Today and the Connected apps
+// page; Settings keeps it current as apps are connected and removed.
+export const myApps = ref<ConnectedApp[] | null>(null)
+export async function loadMyApps(): Promise<ConnectedApp[]> {
+  try {
+    myApps.value = await appsApi.list()
+  } catch {
+    myApps.value ??= []
+  }
+  return myApps.value
 }

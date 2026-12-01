@@ -49,8 +49,8 @@ and season themes.
   kept in step both ways (comments, labels, milestones, project boards,
   webhooks for instant updates; new issues and assignments notify you);
   each person acts with their own account.
-- **Connected apps** — your other apps on Orbit: a card of theirs on your
-  Home, their notifications in your bell. Any app can integrate through two
+- **Connected apps** — your other apps on Orbit: their cards on a page of
+  your own (and on Today), kept current, their notifications in your bell. Any app can integrate through two
   small formats ([Integrating with Orbit](docs/INTEGRATIONS.md)).
 - **Search** — full text across everything you can see (⌘K).
 - **Notifications** — a bell, push to your devices, and email, ntfy,

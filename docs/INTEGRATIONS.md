@@ -1,8 +1,8 @@
 # Integrating with Orbit
 
-Any app can show up in Orbit as a **connected app**: a card of its own on a
-person's Home, and its notifications in their bell (and on their devices and
-channels). Orbit knows nothing about the app — only the two small formats on
+Any app can show up in Orbit as a **connected app**: a card of its own (on
+the person's Connected apps page, and on Today if they like), and its
+notifications in their bell (and on their devices and channels). Orbit knows nothing about the app — only the two small formats on
 this page. The person connects the app in **Settings → Connected apps**.
 
 This guide uses a made-up app, **Plantwise** (it reminds you to water your
@@ -123,7 +123,7 @@ Content-Type: application/json
 
 | Field | Required | |
 |---|---|---|
-| `title` | yes | 200 characters at most. |
+| `title` | yes, unless `refresh` | 200 characters at most. |
 | `body` | no | 1000. |
 | `link` | no | `http(s)`; opening the notification goes there. |
 | `group` | no | Notifications with the same group within a few minutes fold into one unread entry (its count goes up) instead of piling up. |
@@ -135,6 +135,32 @@ the instance has connected apps turned off.
 The notification reaches the person as **From your apps** — in the bell,
 and on their devices and channels as they chose in **Settings →
 Notifications**, quiet hours included.
+
+## Saying the card changed
+
+Orbit fetches the card when the person opens a page that shows it, and
+again when they come back to Orbit's tab. To have a change show at once —
+something ticked in the app itself — send `refresh` to the same incoming
+address:
+
+```http
+POST /api/v1/apps/incoming/<app id> HTTP/1.1
+Host: orbit.example.org
+Authorization: Bearer <secret>
+Content-Type: application/json
+
+{ "refresh": true }
+```
+
+Orbit tells the person's open pages that this app's card changed (only
+which app — nothing of the card travels), and each fetches it again as
+usual. Nothing goes in the bell. With a `title` as well, it's a notification
+too.
+
+Wait a few seconds after a change and send one `refresh` for a burst of
+them. Orbit answers `202`, or `429` past **360 refreshes an hour** for that
+app (apart from the 60 notifications). A `POST` with neither a `title` nor
+`refresh` is a `400`.
 
 ## Where the app may live
 

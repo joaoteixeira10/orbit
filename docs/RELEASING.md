@@ -4,7 +4,8 @@ How to cut a versioned release of Orbit. The same code lives in two places: a
 **Gitea** repo (where the tests run, and the images for our own servers are
 built) and **GitHub** (`github.com/joaoteixeira10/orbit`, the public one, its
 image on `ghcr.io`). Every commit goes to both; a release is made on **Gitea
-first, then on GitHub**, on the same commit. Every step is **manual**: nothing
+first, then on GitHub**, on the same commit. Every step is **manual** (GitHub's
+Release follows its Build & Push on its own, when asked to): nothing
 builds, pushes, tags or publishes on a push or a merge.
 
 > **Status:** the latest release is v0.11.0 (2026-12-01; the first was v0.1.0,
@@ -20,8 +21,8 @@ make set-version VERSION=0.2.0      # rewrites every version marker (runs on the
 git commit -am "release: 0.2.0" && git push          # one push: Gitea and GitHub
 # 2. Gitea  → Actions → "Build & Push" → main, 0.2.0   (Harbor + Gitea registry :v0.2.0 + :latest)
 # 3. Gitea  → Actions → "Release"      → main, 0.2.0   (tag v0.2.0 + release notes)
-# 4. GitHub → Actions → "Build & Push" → main, 0.2.0   (ghcr.io :v0.2.0 + :latest)
-# 5. GitHub → Actions → "Release"      → main, 0.2.0   (tag v0.2.0 + release notes)
+# 4. GitHub → Actions → "Build & Push" → main, 0.2.0   (ghcr.io :v0.2.0 + :latest,
+#    then — "Release it" ticked, the default — step 5 by itself: tag v0.2.0 + notes)
 # 6. Check the registries, both release pages, and /api/v1/version on a deployed instance.
 ```
 
@@ -80,7 +81,7 @@ GitHub's. `REPO_URL` in the environment overrides it at run time.
 | Gitea | Build & Push | `.gitea/workflows/build.yml` | **by hand only** | One multi-arch build, pushed to Harbor **and** the Gitea registry |
 | Gitea | Release | `.gitea/workflows/release.yml` | **by hand only** | Tags the commit and creates the Gitea release with notes from `CHANGELOG.md` |
 | GitHub | Build & Push | `.github/workflows/build.yml` | **by hand only** | One multi-arch build, pushed to `ghcr.io/<owner>/<repo>` |
-| GitHub | Release | `.github/workflows/release.yml` | **by hand only** | Tags the commit and creates the GitHub release with notes from `CHANGELOG.md` |
+| GitHub | Release | `.github/workflows/release.yml` | by Build & Push once its image is pushed (**Release it**, ticked by default), or by hand | Tags the commit and creates the GitHub release with notes from `CHANGELOG.md` |
 
 GitHub runs no tests: the same commits are tested locally and on Gitea.
 
@@ -183,11 +184,16 @@ version **`0.2.0`** (a leading `v` is accepted and stripped).
 - Pushes `ghcr.io/<owner>/<repo>:v0.2.0` and `:latest`, in lower case (the
   repo's **Packages**). A pre-release such as `0.2.0-rc.1` gets only
   `:v0.2.0-rc.1`, never `:latest`.
+- **Release it** (ticked by default): when the image is pushed, the same run
+  goes on to step 5 for the same version, on the same commit — a second job,
+  **release**. A failed build releases nothing. Untick it to build only.
 
 ## 5. GitHub: Release
 
-GitHub → **Actions → Release → Run workflow** → branch **`main`**,
-version **`0.2.0`**.
+Done by Build & Push (above) when **Release it** was ticked. By hand — a
+build without it, or a release that failed and was cleaned up: GitHub →
+**Actions → Release → Run workflow** → branch **`main`**, version
+**`0.2.0`**.
 
 - Creates tag and release **`v0.2.0`** on the commit the workflow runs on, with
   the same notes as Gitea's.

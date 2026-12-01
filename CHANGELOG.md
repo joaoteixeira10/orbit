@@ -6,6 +6,13 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Changed
+
+- **GitHub: Build & Push releases too**: with **Release it** (ticked by
+  default), the run goes on to Release — the tag and the notes, same version,
+  same commit — once the image is pushed; untick it to build only. Release
+  still runs by itself as well.
+
 ## [0.11.0] - 2026-12-01
 
 ### Added

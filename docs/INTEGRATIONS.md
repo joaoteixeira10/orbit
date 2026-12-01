@@ -61,7 +61,7 @@ The app answers with JSON:
 | `title` | yes | The card's title (80 characters at most). A card without one is refused. |
 | `subtitle` | no | A line under the title (160). |
 | `link` | no | An icon by the title opens it (in a new tab). |
-| `sections` | no | Up to 8, each with an optional `title`, `progress` (`done` of `total`, drawn as a bar) and up to 20 `items`. |
+| `sections` | no | Up to 20, each with an optional `id` (keeps the person's folding of it while its title changes), `title`, `progress` (`done` of `total`, drawn as a bar) and up to 50 `items`. The person can fold any section; one all done folds by itself. |
 | `items[].id` | for ticking | What Orbit sends back when the item is ticked. |
 | `items[].text` | yes | The item (160). |
 | `items[].done` | no | Shown ticked and struck through. |

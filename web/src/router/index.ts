@@ -47,7 +47,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'draw/:id', name: 'my-drawing', component: () => import('@/views/WhiteboardView.vue') },
       // My files: one's own drive (sketches, files, Quick Notes' attachments).
       { path: 'files', name: 'my-files', component: () => import('@/views/MyFilesView.vue') },
-      { path: 'connected', name: 'connected-apps', component: () => import('@/views/ConnectedAppsView.vue') },
+      { path: 'connected/:id?', name: 'connected-apps', component: () => import('@/views/ConnectedAppsView.vue') },
       { path: 'files/f/:id', name: 'my-file', component: () => import('@/views/FileView.vue') },
       // Shared from another app (the share sheet): saved as a Quick Note.
       { path: 'share', name: 'share', component: () => import('@/views/ShareView.vue') },

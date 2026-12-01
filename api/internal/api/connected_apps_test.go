@@ -170,3 +170,19 @@ func TestConnectedApps(t *testing.T) {
 		t.Errorf("another person's app: %d", w.Code)
 	}
 }
+
+// TestCleanCardLimits: a card keeps 20 sections of 50 items, each section's id.
+func TestCleanCardLimits(t *testing.T) {
+	var in appCard
+	for i := 0; i < 25; i++ {
+		s := appSection{ID: "list-" + string(rune('a'+i)), Title: "List"}
+		for j := 0; j < 60; j++ {
+			s.Items = append(s.Items, appCardItem{ID: "x", Text: "x"})
+		}
+		in.Sections = append(in.Sections, s)
+	}
+	out := cleanCard(in)
+	if len(out.Sections) != 20 || len(out.Sections[0].Items) != 50 || out.Sections[3].ID != "list-d" {
+		t.Fatalf("kept %d sections, %d items, id %q", len(out.Sections), len(out.Sections[0].Items), out.Sections[3].ID)
+	}
+}

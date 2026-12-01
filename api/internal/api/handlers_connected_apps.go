@@ -40,7 +40,9 @@ import (
 // in APP_SERVERS (your own app on the LAN).
 
 const (
-	appCardMax     = 128 << 10 // the largest card answer read
+	appCardMax     = 512 << 10 // the largest card answer read
+	appSections    = 20        // sections kept from a card
+	appItems       = 50        // items kept in each
 	appFetchTime   = 8 * time.Second
 	appIncomingCap = 60  // notifications an app may send an hour
 	appRefreshCap  = 360 // "my card changed" an app may send an hour
@@ -334,6 +336,9 @@ type appCard struct {
 	Lines    []appCardLine `json:"lines,omitempty"`
 }
 type appSection struct {
+	// ID names the section for the person's folding (kept while its title
+	// changes, e.g. "resets in 6 h").
+	ID       string        `json:"id,omitempty"`
 	Title    string        `json:"title,omitempty"`
 	Progress *appProgress  `json:"progress,omitempty"`
 	Items    []appCardItem `json:"items,omitempty"`
@@ -376,10 +381,10 @@ func webLink(s string) string {
 func cleanCard(in appCard) appCard {
 	out := appCard{Title: clipText(in.Title, 80), Subtitle: clipText(in.Subtitle, 160), Link: webLink(in.Link), Sections: []appSection{}}
 	for i, s := range in.Sections {
-		if i == 8 {
+		if i == appSections {
 			break
 		}
-		cs := appSection{Title: clipText(s.Title, 80)}
+		cs := appSection{ID: clipText(s.ID, 100), Title: clipText(s.Title, 80)}
 		if s.Progress != nil && s.Progress.Total > 0 && s.Progress.Done >= 0 {
 			p := *s.Progress
 			if p.Done > p.Total {
@@ -388,7 +393,7 @@ func cleanCard(in appCard) appCard {
 			cs.Progress = &p
 		}
 		for j, it := range s.Items {
-			if j == 20 {
+			if j == appItems {
 				break
 			}
 			cs.Items = append(cs.Items, appCardItem{ID: clipText(it.ID, 100), Text: clipText(it.Text, 160), Done: it.Done,

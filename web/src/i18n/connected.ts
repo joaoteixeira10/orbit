@@ -32,7 +32,13 @@ export const connectedEn = {
       none: 'No apps connected yet. Connect one in Settings, and its card shows here.',
       manage: 'Manage',
       notifOnly: 'Notifications only: {names}',
+      all: 'All apps',
+      apps: 'Your connected apps',
+      notifOnlyShort: 'notifications only',
+      problem: 'its card didn’t load last time',
     },
+    fold: 'Fold {name}',
+    unfold: 'Unfold {name}',
   },
 }
 
@@ -68,6 +74,12 @@ export const connectedPt: typeof connectedEn = {
       none: 'Ainda sem apps ligadas. Ligue uma nas Definições e o cartão dela aparece aqui.',
       manage: 'Gerir',
       notifOnly: 'Só notificações: {names}',
+      all: 'Todas as apps',
+      apps: 'As suas apps ligadas',
+      notifOnlyShort: 'só notificações',
+      problem: 'o cartão não carregou da última vez',
     },
+    fold: 'Recolher {name}',
+    unfold: 'Expandir {name}',
   },
 }

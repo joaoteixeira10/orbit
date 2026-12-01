@@ -51,6 +51,7 @@ export interface APIToken {
   expires_at?: string | null
   last_used_at?: string | null
   privileges?: string[] // narrowed to these (absent = all of the owner's)
+  limited?: boolean // narrowed: only `privileges`, none = only the owner's own data
   read_only?: boolean // workspace content can be read, not changed
   user_id?: string
   username?: string // admin list only

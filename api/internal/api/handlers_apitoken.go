@@ -15,7 +15,10 @@ type createAPITokenRequest struct {
 	Name          string `json:"name" binding:"required"`
 	ExpiresInDays int    `json:"expires_in_days"` // 0 = never expires
 	// Optional narrowing (never widens the owner's rights): only these
-	// instance privileges, and read-only access to workspace content.
+	// instance privileges (limited with none: no instance privilege, only
+	// the person's own workspaces and data), and read-only access to
+	// workspace content.
+	Limited    bool     `json:"limited"`
 	Privileges []string `json:"privileges"`
 	ReadOnly   bool     `json:"read_only"`
 }
@@ -50,8 +53,8 @@ func (h *Handlers) createAPIToken(c *gin.Context) {
 	}
 	plaintext, hash, prefix := auth.NewAPITokenSecret()
 	row := models.APIToken{UserID: auth.UserID(c), Name: req.Name, Prefix: prefix, TokenHash: hash, ReadOnly: req.ReadOnly}
-	if len(req.Privileges) > 0 {
-		row.ScopePrivileges, row.Privileges = rbac.EncodeStrings(req.Privileges), req.Privileges
+	if req.Limited || len(req.Privileges) > 0 {
+		row.ScopePrivileges, row.Privileges, row.Limited = rbac.EncodeStrings(req.Privileges), req.Privileges, true
 	}
 	if req.ExpiresInDays > 0 {
 		exp := time.Now().AddDate(0, 0, req.ExpiresInDays)

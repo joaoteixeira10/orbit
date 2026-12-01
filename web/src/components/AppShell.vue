@@ -677,7 +677,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
       <button class="menu-item" @click="router.push({ name: 'ws-trash', params: { ws: wsMenu } }); wsMenu = ''"><Trash2 class="h-4 w-4 text-text-2" />{{ t('pages.trash') }}</button>
     </Popover>
 
-    <main class="main" :class="{ 'holiday-main': holiday.look }" :style="wsStyle">
+    <main class="main" :class="{ 'holiday-main': holiday.look, 'has-topbar': narrow || sideHidden }" :style="wsStyle">
       <div v-if="auth.impersonator" class="imp-banner">
         <VenetianMask class="h-4 w-4" />
         <span>{{ t('impersonate.banner', { user: displayName, admin: auth.impersonator.username }) }}</span>
@@ -1079,6 +1079,10 @@ html.holiday span.me-avatar {
 .content {
   flex: 1;
   min-height: 0;
+}
+/* The slim top bar's height, for what sticks below it (Tasks' lists). */
+.main.has-topbar {
+  --bar-h: calc(48px + env(safe-area-inset-top));
 }
 .content.with-tabs {
   padding-bottom: calc(58px + env(safe-area-inset-bottom));

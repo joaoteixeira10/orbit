@@ -27,7 +27,7 @@ export interface AppCard {
   title: string
   subtitle?: string
   link?: string
-  sections: { title?: string; progress?: { done: number; total: number }; items?: AppCardItem[] }[]
+  sections: { id?: string; title?: string; progress?: { done: number; total: number }; items?: AppCardItem[] }[]
   lines?: { text: string; link?: string }[]
 }
 export interface AppInput {
@@ -61,4 +61,25 @@ export async function loadMyApps(): Promise<ConnectedApp[]> {
     myApps.value ??= []
   }
   return myApps.value
+}
+
+// What the person folded, on this device: a whole app's card (its id) and a
+// section of one ("<app id>|<section id or title>"), as they chose; a section
+// all done folds by itself until opened. Shared by Today and the page.
+const FOLDS = 'orbit_app_folds'
+function readFolds(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(FOLDS) ?? '{}') ?? {}
+  } catch {
+    return {}
+  }
+}
+export const appFolds = ref<Record<string, boolean>>(readFolds())
+export function setAppFold(key: string, folded: boolean) {
+  appFolds.value = { ...appFolds.value, [key]: folded }
+  try {
+    localStorage.setItem(FOLDS, JSON.stringify(appFolds.value))
+  } catch {
+    /* a private window: kept for this visit only */
+  }
 }

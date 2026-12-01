@@ -4721,6 +4721,10 @@ test('a connected app: connected in Settings, its card on Home with an item tick
     await card.getByTestId('app-card-tick').click()
     await expect(card.getByTestId('app-card-tick')).toHaveAttribute('aria-pressed', 'true')
     expect(watered).toBe(true)
+    // its only section is all done: it folds by itself; opened, it shows again
+    await expect(card.getByTestId('app-card-tick')).toBeHidden()
+    await card.getByTestId('app-card-section-fold').click()
+    await expect(card.getByTestId('app-card-tick')).toBeVisible()
     // its title row: icon, title and link on one line
     const titleBox = await card.locator('h2').boundingBox()
     expect(titleBox!.height).toBeLessThan(40)
@@ -4737,6 +4741,15 @@ test('a connected app: connected in Settings, its card on Home with an item tick
     await page.getByTestId('connected-apps-nav').click()
     await expect(page.getByRole('heading', { name: 'Connected apps' })).toBeVisible()
     await expect(page.getByTestId('connected-apps-page').getByTestId('app-card')).toContainText('Plantwise')
+    // the apps on the side: one app on its own; the whole card folds
+    await page.getByTestId('connected-app').filter({ hasText: 'Plantwise' }).click()
+    await expect(page).toHaveURL(/\/connected\/[0-9a-f-]+$/)
+    const one = page.getByTestId('connected-apps-page').getByTestId('app-card')
+    await one.getByTestId('app-card-fold').click()
+    await expect(one.getByTestId('app-card-section')).toBeHidden()
+    await one.getByTestId('app-card-fold').click()
+    await expect(one.getByTestId('app-card-section')).toBeVisible()
+    await page.getByTestId('connected-all').click()
     await page.waitForTimeout(600) // the page rises in, the sidebar's highlight glides
     await page.screenshot({ path: 'test-results/connected-apps.png' })
     await page.setViewportSize({ width: 390, height: 780 })
@@ -4781,6 +4794,26 @@ test('a backup of this Orbit restored from Owner → Backups: what came after is
   // the audit log kept everything, the restore in it
   await page.goto('/admin?tab=audit')
   await expect(page.locator('td.what', { hasText: 'Restored a backup' })).toBeVisible()
+})
+
+test('tasks: beside a long list, the lists column stays put as the tasks scroll', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Long', kind: 'work', modules: ['tasks'] } })).json()
+  const list = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Many', color: '#34c759' } })).json()
+  for (let i = 0; i < 40; i++) await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: `Task ${i}`, list_id: list.id } })
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 720 })
+  await page.goto(`/w/${ws.id}/tasks/${list.id}`)
+  await expect(page.getByText('Task 39')).toBeAttached()
+  const pane = page.locator('.lists-pane')
+  const before = (await pane.boundingBox())!.y
+  await page.getByText('Task 39').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  expect(Math.abs((await pane.boundingBox())!.y - before)).toBeLessThan(2)
+  await expect(page.getByRole('button', { name: 'Add List' })).toBeInViewport()
+  await page.screenshot({ path: 'test-results/tasks-lists-stay.png' })
 })
 
 test('a task ticked done leaves its list; un-ticked in Completed, it leaves Completed', async ({ page, request }) => {

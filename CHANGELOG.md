@@ -13,6 +13,17 @@ merge, not at release time.
   top of the sidebar (and in ⌘K): every connected app's card, side by side,
   seen only by you. **Also show its card on Today** (was *Show its card on
   Home*) now chooses whether a card is on Today as well.
+- **Fold what you don't need on a connected app's card**: the whole card
+  (the arrow by its name) or one section; a section all done folds by
+  itself. Kept on this device, the same on Today and the Connected apps
+  page. The page lists your apps on the side — **All apps**, or one app's
+  card on its own (`/connected/<id>`).
+- **Bigger cards**: up to 20 sections of 50 items (were 8 of 20); a section
+  can carry an `id` so its folding stays while its title changes.
+- **An API token for your own data only**: **Limit this token's instance
+  privileges** with none ticked now leaves no admin privilege (it meant all
+  of yours, the same as not limiting it). Tokens made before keep what they
+  had.
 - **A connected app's card stays current.** An app can send
   `{"refresh": true}` to its incoming address when its card changes; Orbit
   tells your open pages and they fetch the card again (nothing goes in the
@@ -28,6 +39,8 @@ merge, not at release time.
 
 ### Fixed
 
+- **Tasks: the lists column stays put** while a long list of tasks scrolls
+  (it scrolled away with them).
 - **A connected app's card header** keeps its icon, title and link on one
   line (they stacked: Home's title style didn't reach inside the card).
 

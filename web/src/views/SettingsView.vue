@@ -384,7 +384,7 @@ async function createToken() {
   tkBusy.value = true
   try {
     const privs = tkLimit.value ? tkPrivs.value : []
-    const r = await meApi.createApiToken(tkName.value.trim() || 'token', tkExpiry.value, privs, tkReadOnly.value)
+    const r = await meApi.createApiToken(tkName.value.trim() || 'token', tkExpiry.value, privs, tkReadOnly.value, tkLimit.value)
     createdToken.value = r.token
     await loadTokens()
   } catch (e: any) {
@@ -881,9 +881,10 @@ onMounted(loadSessions)
               <div v-for="tk in tokens" :key="tk.id" class="flex items-center justify-between gap-3 px-4 py-3">
                 <div>
                   <div class="text-[13px] font-medium">{{ tk.name }} <span class="font-mono text-[11px] text-text-3">{{ tk.prefix }}…</span></div>
-                  <div v-if="tk.privileges?.length || tk.read_only" class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-text-2">
+                  <div v-if="tk.limited || tk.privileges?.length || tk.read_only" class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-text-2">
                     <span class="cap">{{ t('settings.tokenLimited') }}</span>
                     <span v-if="tk.read_only" class="pill text-[11px]!">{{ t('settings.tokenReadOnly') }}</span>
+                    <span v-if="tk.limited && !tk.privileges?.length" class="pill text-[11px]!">{{ t('settings.tokenOwnData') }}</span>
                     <span v-for="p in tk.privileges ?? []" :key="p" class="pill text-[11px]!">{{ privLabel(p) }}</span>
                   </div>
                   <div class="text-[11px] text-text-3">
@@ -980,7 +981,10 @@ onMounted(loadSessions)
           </NativeSelect>
         </div>
         <Checkbox v-model="tkReadOnly" class="text-text-2">{{ t('settings.tokenReadOnlyLong') }}</Checkbox>
-        <Checkbox v-model="tkLimit" class="text-text-2">{{ t('settings.tokenLimit') }}</Checkbox>
+        <div>
+          <Checkbox v-model="tkLimit" class="text-text-2">{{ t('settings.tokenLimit') }}</Checkbox>
+          <p class="mt-0.5 text-[12px] text-text-3">{{ t('settings.tokenLimitHint') }}</p>
+        </div>
         <template v-if="tkLimit">
           <div>
             <label class="label">{{ t('settings.tokenPrivs') }}</label>

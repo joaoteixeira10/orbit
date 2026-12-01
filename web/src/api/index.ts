@@ -134,10 +134,10 @@ export const meApi = {
     api<{ backup_codes: string[] }>('/me/otp/backup-codes', { method: 'POST', body: JSON.stringify({ code }) }),
   apiTokens: () => api<APIToken[]>('/me/api-tokens'),
   // privileges / rules (optional) narrow the token below your own rights.
-  createApiToken: (name: string, expires_in_days: number, privileges: string[] = [], read_only = false) =>
+  createApiToken: (name: string, expires_in_days: number, privileges: string[] = [], read_only = false, limited = false) =>
     api<{ token: string; api_token: APIToken }>('/me/api-tokens', {
       method: 'POST',
-      body: JSON.stringify({ name, expires_in_days, privileges, read_only }),
+      body: JSON.stringify({ name, expires_in_days, privileges, read_only, limited }),
     }),
   revokeApiToken: (id: string) => api<void>(`/me/api-tokens/${id}`, { method: 'DELETE' }),
 }

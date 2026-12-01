@@ -304,12 +304,14 @@ type APIToken struct {
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
 	Revoked    bool       `gorm:"not null;default:false" json:"-"`
 	// Optional narrowing: the token can use only these instance privileges
-	// (JSON []string; empty = all of the owner's). ReadOnly limits it to reading
+	// (JSON []string; "" = all of the owner's, "[]" = none: only the
+	// person's own workspaces and data). ReadOnly limits it to reading
 	// workspace content. It never grants more than the owner has.
 	ScopePrivileges string `gorm:"type:text" json:"-"`
 	ReadOnly        bool   `gorm:"not null;default:false" json:"read_only"`
 	// Decoded scope for API responses (set in AfterFind / by the handler).
 	Privileges []string `gorm:"-" json:"privileges,omitempty"`
+	Limited    bool     `gorm:"-" json:"limited,omitempty"` // narrowed (privileges may be none)
 	// Username of the token's owner (admin list only).
 	Username string `gorm:"-" json:"username,omitempty"`
 }
@@ -317,6 +319,7 @@ type APIToken struct {
 // AfterFind decodes the token's scope for API responses.
 func (t *APIToken) AfterFind(*gorm.DB) error {
 	_ = json.Unmarshal([]byte(orEmptyList(t.ScopePrivileges)), &t.Privileges)
+	t.Limited = t.ScopePrivileges != ""
 	return nil
 }
 

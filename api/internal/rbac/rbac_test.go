@@ -32,13 +32,16 @@ func TestUnionOfRoles(t *testing.T) {
 // TestNarrow: a token's privilege list and read-only flag only ever take away.
 func TestNarrow(t *testing.T) {
 	su := Build([]models.Role{{Superuser: true}})
-	if n := su.Narrow(nil, false); !n.Superuser || n.ReadOnly {
+	if n := su.Narrow(nil, false, false); !n.Superuser || n.ReadOnly {
 		t.Error("no narrowing keeps everything")
 	}
-	if n := su.Narrow(nil, true); !n.Superuser || !n.ReadOnly {
+	if n := su.Narrow(nil, false, true); !n.Superuser || !n.ReadOnly {
 		t.Error("read-only keeps privileges, adds ReadOnly")
 	}
-	n := su.Narrow([]string{PAuditRead, PSettingsBranding}, false)
+	if n := su.Narrow([]string{}, true, false); n.Superuser || len(n.Global) != 0 {
+		t.Errorf("limited to none kept: %+v", n)
+	}
+	n := su.Narrow([]string{PAuditRead, PSettingsBranding}, true, false)
 	if n.Superuser || !n.HasGlobal(PAuditRead) || n.HasGlobal(PUsersManage) || n.HasGlobal(PSettingsBranding) {
 		t.Errorf("narrowed set wrong: %+v", n)
 	}

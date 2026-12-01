@@ -89,12 +89,13 @@ func (e Effective) HasGlobal(p string) bool {
 	return e.Superuser || e.Global[p]
 }
 
-// Narrow limits an Effective set, for an API token: only the privileges in
-// privs (nil = all), and read-only workspace access when readOnly. The result
-// never exceeds e. Owner-only globals are dropped when privs is set unless
+// Narrow limits an Effective set, for an API token: when limited, only the
+// privileges in privs (none = no instance privilege: only the person's own
+// workspaces and data), and read-only workspace access when readOnly. The
+// result never exceeds e. Owner-only globals are dropped when limited unless
 // listed.
-func (e Effective) Narrow(privs []string, readOnly bool) Effective {
-	if len(privs) == 0 {
+func (e Effective) Narrow(privs []string, limited, readOnly bool) Effective {
+	if !limited {
 		e.ReadOnly = e.ReadOnly || readOnly
 		return e
 	}

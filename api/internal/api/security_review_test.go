@@ -151,3 +151,41 @@ func TestSessionIdleConfig(t *testing.T) {
 		t.Errorf("after setting 14: %d", cfg.Days)
 	}
 }
+
+// TestOwnDataToken: a token limited with no privilege ticked keeps the
+// person's own workspaces and data, and no instance privilege — no admin
+// work, no new workspace (before, none ticked meant all of them).
+func TestOwnDataToken(t *testing.T) {
+	r, _ := newTestRouterDB(t, false)
+	owner := loginTok(t, r, "admin", "adminpass")
+	w := authdo(r, "POST", "/api/v1/me/api-tokens", `{"name":"own","limited":true}`, owner)
+	var tok struct {
+		Token    string `json:"token"`
+		APIToken struct {
+			Limited bool `json:"limited"`
+		} `json:"api_token"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &tok)
+	if tok.Token == "" || !tok.APIToken.Limited {
+		t.Fatalf("token: %s", w.Body.String())
+	}
+	if w := authdo(r, "GET", "/api/v1/users", "", tok.Token); w.Code != http.StatusForbidden {
+		t.Errorf("an own-data token lists users: %d", w.Code)
+	}
+	if w := authdo(r, "GET", "/api/v1/workspaces", "", tok.Token); w.Code != http.StatusOK {
+		t.Errorf("an own-data token reads its workspaces: %d", w.Code)
+	}
+	if w := authdo(r, "POST", "/api/v1/workspaces", `{"name":"Mine","kind":"personal","modules":["home"]}`, tok.Token); w.Code != http.StatusForbidden {
+		t.Errorf("an own-data token makes a workspace (a privilege): %d", w.Code)
+	}
+	ws := authdo(r, "POST", "/api/v1/me/api-tokens", `{"name":"ws","limited":true,"privileges":["workspaces.create"]}`, owner)
+	_ = json.Unmarshal(ws.Body.Bytes(), &tok)
+	if w := authdo(r, "POST", "/api/v1/workspaces", `{"name":"Mine","kind":"personal","modules":["home"]}`, tok.Token); w.Code != http.StatusCreated {
+		t.Errorf("a token with workspaces.create makes one: %d %s", w.Code, w.Body.String())
+	}
+	full := authdo(r, "POST", "/api/v1/me/api-tokens", `{"name":"all"}`, owner)
+	_ = json.Unmarshal(full.Body.Bytes(), &tok)
+	if w := authdo(r, "GET", "/api/v1/users", "", tok.Token); w.Code != http.StatusOK {
+		t.Errorf("an unlimited token lists users: %d", w.Code)
+	}
+}

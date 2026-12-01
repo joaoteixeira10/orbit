@@ -126,10 +126,10 @@ expire (expired ones are deleted daily) and can be revoked by their owner or by
 anyone with `users.manage` (Admin → API tokens). A token acts as its user, with
 two limits:
 
-- It can be **limited** to some instance privileges and/or made
-  **read-only** (every request other than `GET` is refused, admin routes
-  included). The limit only ever narrows: a token never has more than its
-  user has today.
+- It can be **limited** to some instance privileges — none ticked leaves
+  none (only the user's own workspaces and data) — and/or made **read-only**
+  (every request other than `GET` is refused, admin routes included). The
+  limit only ever narrows: a token never has more than its user has today.
 - Tokens don't carry the token version, so an admin's **sign out everywhere**
   and an **admin password reset** delete the user's API tokens too (changing
   your own password doesn't).

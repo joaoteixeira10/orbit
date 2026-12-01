@@ -1771,9 +1771,13 @@ alone, not the workspace's: a **card** of its own, and its
 
 Once one is connected, **Connected apps** joins Today, Calendar, Quick
 Notes and My files at the top of the sidebar (and in ⌘K): a page of your
-own with every connected app's card, side by side. Nobody else sees it.
-**Manage** opens Settings → Connected apps.
+own with every connected app's card. Nobody else sees it. Your apps are
+listed on the side (a row above, on a phone): **All apps** shows every card,
+an app shows its own. **Manage** opens Settings → Connected apps.
 
+- **Fold** what you don't need: the arrow by a card's name folds the whole
+  card; a section's name folds that section (a section all done folds by
+  itself). Folding is kept on this device, the same on Today and the page.
 - **Connect an app**: a **name**, the app's **card address** (the app tells
   you; leave it empty for notifications only), a **token** you made in the
   app for Orbit (kept sealed, never shown again), and **Let it send me
@@ -1934,7 +1938,9 @@ Your name at the bottom of the sidebar → **Settings**. Sections:
 
 **API tokens**: **New token**, a name and an expiry. **Read-only** lets the
 token read your workspaces but not change them. **Limit this token's instance
-privileges** keeps only some admin privileges. The token is shown once. See
+privileges** keeps only the admin privileges you tick — none ticked, the token
+keeps only your own workspaces and data (unlimited, it can do everything you
+can). The token is shown once. See
 [API](API.md).
 
 **Assistants (MCP)**: Claude, ChatGPT, Cursor and other assistants that

@@ -706,6 +706,16 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
 .tasks-view.one-pane {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Beside the tasks, the lists stay put while the tasks scroll (a long list
+   scrolls on its own). */
+.tasks-view:not(.one-pane) > .lists-pane {
+  position: sticky;
+  top: var(--bar-h, 0px);
+  align-self: start;
+  height: calc(100dvh - var(--bar-h, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .lists-pane {
   padding: 28px 18px 32px;
   border-right: 1px solid var(--border);

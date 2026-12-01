@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
 ### Added
 
 - **Check for updates now, and choose how often**: About (the status line

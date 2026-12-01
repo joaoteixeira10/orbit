@@ -37,6 +37,7 @@ const (
 	ChGotify   = "gotify"
 	ChTeams    = "teams"
 	ChSlack    = "slack"
+	ChWebhook  = "webhook" // the integration webhook (signed events, not people's notifications)
 )
 
 // AllChannels lists every channel key, in display order.
@@ -236,8 +237,15 @@ func (s *Service) Test(channel, recipientEmail string) error {
 	cfg := s.Load()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return s.sendOne(ctx, cfg, channel, recipientEmail, "Orbit test",
-		"This is a test notification from Orbit.")
+	var err error
+	if channel == ChWebhook {
+		err = s.testWebhook(cfg.Webhook)
+	} else {
+		err = s.sendOne(ctx, cfg, channel, recipientEmail, "Orbit test",
+			"This is a test notification from Orbit.")
+	}
+	s.record(channel, err)
+	return err
 }
 
 // Send delivers a message via each of the requested channels (best-effort).
@@ -246,9 +254,11 @@ func (s *Service) Send(channels []string, recipientEmail, subject, body string) 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	for _, ch := range channels {
-		if err := s.sendOne(ctx, cfg, ch, recipientEmail, subject, body); err != nil {
+		err := s.sendOne(ctx, cfg, ch, recipientEmail, subject, body)
+		if err != nil {
 			s.log.Warn("notification send failed", zap.String("channel", ch), zap.Error(err))
 		}
+		s.record(ch, err)
 	}
 }
 

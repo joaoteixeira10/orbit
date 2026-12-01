@@ -77,3 +77,36 @@ func TestPersonalChannels(t *testing.T) {
 	expect(t, authdo(r, "PUT", "/api/v1/features", `{"personal_channels":true}`, admin), http.StatusOK, "flag on")
 	expect(t, authdo(r, "DELETE", "/api/v1/me/channels/"+ch.ID, "", alice), http.StatusNoContent, "remove")
 }
+
+// TestNotifStatusForgotten: a channel's last result is told (owner), and
+// changing that channel's settings forgets it; another channel's stays.
+func TestNotifStatusForgotten(t *testing.T) {
+	r := newTestRouter(t)
+	owner := loginTok(t, r, "admin", "adminpass")
+	put := func(body string) {
+		if w := authdo(r, "PUT", "/api/v1/notifications/config", body, owner); w.Code != http.StatusOK {
+			t.Fatalf("config: %d %s", w.Code, w.Body.String())
+		}
+	}
+	put(`{"ntfy":{"enabled":true,"server_url":"https://ntfy.orbit-test.invalid","topic":"a"},"gotify":{"enabled":true,"server_url":"https://gotify.orbit-test.invalid","token":"x"}}`)
+	for _, ch := range []string{"ntfy", "gotify"} {
+		if w := authdo(r, "POST", "/api/v1/notifications/test", `{"channel":"`+ch+`"}`, owner); w.Code != http.StatusBadRequest {
+			t.Fatalf("a test to nowhere: %d", w.Code)
+		}
+	}
+	var st map[string]struct {
+		OK    bool   `json:"ok"`
+		Error string `json:"error"`
+	}
+	decode(t, authdo(r, "GET", "/api/v1/notifications/status", "", owner), &st)
+	if st["ntfy"].OK || st["ntfy"].Error == "" || len(st) != 2 {
+		t.Fatalf("after the tests: %+v", st)
+	}
+	// ntfy's topic changes; gotify is sent as it was (its token hidden).
+	put(`{"ntfy":{"enabled":true,"server_url":"https://ntfy.orbit-test.invalid","topic":"b"},"gotify":{"enabled":true,"server_url":"https://gotify.orbit-test.invalid","token":"********"}}`)
+	st = nil
+	decode(t, authdo(r, "GET", "/api/v1/notifications/status", "", owner), &st)
+	if _, ok := st["ntfy"]; ok || len(st) != 1 {
+		t.Fatalf("after ntfy changed: %+v", st)
+	}
+}

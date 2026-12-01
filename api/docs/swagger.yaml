@@ -5709,6 +5709,15 @@ definitions:
       webhook_url:
         type: string
     type: object
+  notify.Status:
+    properties:
+      at:
+        type: string
+      error:
+        type: string
+      ok:
+        type: boolean
+    type: object
   notify.TeamsConfig:
     properties:
       enabled:
@@ -10420,6 +10429,22 @@ paths:
       security:
       - BearerAuth: []
       summary: Kinds of personal channels allowed
+      tags:
+      - notifications
+  /notifications/status:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              $ref: '#/definitions/notify.Status'
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Notification channels' last results
       tags:
       - notifications
   /notifications/test:

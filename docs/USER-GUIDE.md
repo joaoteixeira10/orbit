@@ -2315,8 +2315,15 @@ pick their own season theme, or none, in **Settings → Appearance**.
 
 ### Notifications
 
-The channels reminders and alerts can use. Turn one on, fill its settings and
-click **Test**:
+The channels reminders and alerts can use. **Your channels** (with how many
+of the eight are set up) lists them, each with what it sends to and how it
+did last — **Working**, **Failed** (and why: the last test or delivery
+went wrong) or **Not tested yet** (new, or its settings changed since).
+**Add a channel** (with a search) lists the rest, by kind: chat, push,
+email, developer. **+** or **Edit** opens a channel's window: fill its
+settings, **Send a test** (it saves first; email goes to your own address)
+and **Save**. **×** removes one: its settings are cleared and nothing more
+goes to it.
 
 | Channel | Settings |
 |---|---|
@@ -2330,7 +2337,7 @@ click **Test**:
 | **Integration webhook** | URL, Signing secret. A signed JSON POST for every audit-log event — accounts, roles, workspaces and their members, settings; never workspace content (HMAC-SHA256 in `X-Orbit-Signature`, the event in `X-Orbit-Event`). See [API](API.md#live-updates-and-the-webhook). |
 
 Each user picks which of these their reminders also go to (Settings →
-Reminders). Click **Save**.
+Reminders).
 
 ### Security
 

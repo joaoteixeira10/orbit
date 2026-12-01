@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { User, Role, AuditEntry, Branding, About, NotifConfig, NotifyPrefs, OIDCConfig, APIToken } from './types'
+import type { User, Role, AuditEntry, Branding, About, NotifConfig, NotifStatus, NotifyPrefs, OIDCConfig, APIToken } from './types'
 
 // Typed endpoint groups for /api/v1: accounts and administration here, the
 // planner (workspaces, pages, tasks, calendar) in ./planner.
@@ -212,6 +212,7 @@ export const notifyApi = {
   channels: () => api<{ enabled: string[]; personal: string[] }>('/notifications/channels'),
   setPersonalKinds: (kinds: string[]) => api<{ personal: string[] }>('/notifications/personal-kinds', { method: 'PUT', body: JSON.stringify({ kinds }) }),
   getConfig: () => api<NotifConfig>('/notifications/config'),
+  status: () => api<Record<string, NotifStatus>>('/notifications/status'),
   updateConfig: (cfg: NotifConfig) => api<NotifConfig>('/notifications/config', { method: 'PUT', body: JSON.stringify(cfg) }),
   test: (channel: string) => api<{ status: string }>('/notifications/test', { method: 'POST', body: JSON.stringify({ channel }) }),
 }

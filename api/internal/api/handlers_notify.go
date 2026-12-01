@@ -45,8 +45,26 @@ func (h *Handlers) updateNotifConfig(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save config"})
 		return
 	}
-	h.recordCtx(c, "notifications.config_update", "settings", "notifications", gin.H{"changed": changedSections(before, cfg)})
+	changed := changedSections(before, cfg)
+	h.recordCtx(c, "notifications.config_update", "settings", "notifications", gin.H{"changed": changed})
+	// A channel whose settings changed hasn't been tried as it is now.
+	for ch := range changed {
+		h.notify.ForgetStatus(ch)
+	}
 	c.JSON(http.StatusOK, notify.Redact(h.notify.Load()))
+}
+
+// notifStatus says how each channel did last — a test or a real delivery
+// (admin). A channel absent hasn't been tried since its settings changed.
+//
+//	@Summary	Notification channels' last results
+//	@Tags		notifications
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Success	200	{object}	map[string]notify.Status
+//	@Router		/notifications/status [get]
+func (h *Handlers) notifStatus(c *gin.Context) {
+	c.JSON(http.StatusOK, h.notify.Statuses())
 }
 
 type testNotifRequest struct {

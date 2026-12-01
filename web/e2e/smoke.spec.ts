@@ -4876,3 +4876,42 @@ test('Tasks has views: a list opens as it was last shown; Today on a board, a co
   await page.goto(`/w/${ws.id}/tasks/completed`)
   await expect(page.getByTestId('task-view-board')).toBeDisabled()
 })
+
+test('owner notifications: a channel added in its window, tested (its state kept), searched for, removed', async ({ page }) => {
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 860 })
+  await page.goto('/owner?tab=notifications')
+  const count = page.getByTestId('notify-count')
+  await expect(count).toHaveText(/^\d+ of 8$/)
+  const before = Number((await count.textContent())!.split(' ')[0])
+
+  // Search the channels to add.
+  await page.getByTestId('notify-search').fill('tele')
+  await expect(page.getByTestId('notify-add').locator('li')).toHaveCount(1)
+  await page.getByTestId('notify-search').fill('')
+
+  // ntfy, on a server that can't be reached: saved, then tested — it failed, and says why.
+  await page.getByTestId('notify-add-ntfy').click()
+  await page.getByTestId('notify-field-server_url').fill('https://ntfy.orbit-e2e.invalid')
+  await page.getByTestId('notify-field-topic').fill('reminders')
+  await page.getByTestId('notify-save').click()
+  const row = page.getByTestId('notify-channel-ntfy')
+  await expect(row).toContainText('ntfy.orbit-e2e.invalid · reminders')
+  await expect(page.getByTestId('notify-state-ntfy')).toHaveText('Not tested yet')
+  await expect(count).toHaveText(`${before + 1} of 8`)
+  await expect(page.getByTestId('notify-add-ntfy')).toHaveCount(0)
+  await page.getByTestId('notify-edit-ntfy').click()
+  await page.getByTestId('notify-test').click()
+  await expect(page.getByTestId('notify-result')).toContainText('Test failed')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('notify-state-ntfy')).toHaveText('Failed')
+  await page.reload()
+  await expect(page.getByTestId('notify-state-ntfy')).toHaveText('Failed') // kept on the server
+
+  // Removed: back among those to add.
+  await page.getByTestId('notify-remove-ntfy').click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByTestId('notify-add-ntfy')).toBeVisible()
+  await expect(count).toHaveText(`${before} of 8`)
+})

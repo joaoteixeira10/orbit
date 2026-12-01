@@ -147,6 +147,13 @@ export interface NotifConfig {
   webhook: { enabled: boolean; url: string; secret: string }
 }
 
+// A channel's last result (a test or a delivery); absent: not tried since its settings changed.
+export interface NotifStatus {
+  ok: boolean
+  at: string
+  error?: string
+}
+
 export type NotifyKind = 'reminder' | 'assigned' | 'comment' | 'workspace' | 'activity' | 'git' | 'digest'
 export interface Delivery {
   push: boolean // this user's devices (Web Push)

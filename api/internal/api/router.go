@@ -625,6 +625,7 @@ func New(d Deps) *gin.Engine {
 			authed.GET("/notifications/config", h.auth.RequireOwnerOrGlobal(rbac.PSettingsNotify), h.getNotifConfig)
 			authed.PUT("/notifications/config", h.auth.RequireOwnerOrGlobal(rbac.PSettingsNotify), h.updateNotifConfig)
 			authed.POST("/notifications/test", h.auth.RequireOwnerOrGlobal(rbac.PSettingsNotify), h.testNotif)
+			authed.GET("/notifications/status", h.auth.RequireOwnerOrGlobal(rbac.PSettingsNotify), h.notifStatus)
 
 			// Security policy — owner only (weakens instance-wide auth).
 			authed.GET("/security/config", h.auth.RequireOwner(), h.getSecurityConfig)

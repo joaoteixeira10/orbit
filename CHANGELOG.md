@@ -8,6 +8,14 @@ merge, not at release time.
 
 ### Changed
 
+- **Owner → Notifications has a new layout**: your channels on the right,
+  each with what it sends to and how it did last — **Working**, **Failed**
+  (and why) or **Not tested yet** — with **Edit** and **×**; on the left,
+  **Add a channel**, with a search. A channel is set up and tested in its
+  own window. The integration webhook can be tested too. Orbit keeps each
+  channel's last test or delivery (`GET /notifications/status`); changing a
+  channel's settings starts it over.
+
 - **GitHub: Build & Push releases too**: with **Release it** (ticked by
   default), the run goes on to Release — the tag and the notes, same version,
   same commit — once the image is pushed; untick it to build only. Release

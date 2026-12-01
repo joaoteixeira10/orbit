@@ -9,7 +9,7 @@ import { onLiveEvent } from '@/lib/live'
 import { useFlash } from '@/lib/highlight'
 import { appsApi } from '@/lib/apps'
 import { usersApi, apiTokensAdminApi, rolesApi, settingsApi, notifyApi, securityApi, featuresApi, ownerApi, type CreateUserInput, type RoleInput } from '@/api'
-import type { User, Role, NotifConfig, APIToken } from '@/api/types'
+import type { User, Role, APIToken } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { DEFAULT_MARK, useBrandingStore } from '@/stores/branding'
@@ -39,6 +39,7 @@ import HolidayThemesCard from '@/components/admin/HolidayThemesCard.vue'
 import SeasonThemesCard from '@/components/admin/SeasonThemesCard.vue'
 import AssistantCard from '@/components/admin/AssistantCard.vue'
 import AdminAudit from '@/components/admin/AdminAudit.vue'
+import NotifyChannels from '@/components/admin/NotifyChannels.vue'
 import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { NativeSelect } from '@/components/shadcn/native-select'
@@ -561,41 +562,6 @@ async function saveBranding() {
   }
 }
 
-// ---------- Notification channels ----------
-const notifCfg = ref<NotifConfig | null>(null)
-const testing = ref('')
-async function loadNotifConfig() {
-  const cfg = await notifyApi.getConfig()
-  // Tolerate older payloads.
-  if (!cfg.webhook) cfg.webhook = { enabled: false, url: '', secret: '' }
-  if (!cfg.teams) cfg.teams = { enabled: false, webhook_url: '' }
-  if (!cfg.slack) cfg.slack = { enabled: false, webhook_url: '' }
-  notifCfg.value = cfg
-}
-async function saveNotifConfig() {
-  if (!notifCfg.value) return
-  try {
-    notifCfg.value = await notifyApi.updateConfig(notifCfg.value)
-    toast.success(t('adm.notify.saved'))
-  } catch (e: any) {
-    toast.error(e.message)
-  }
-}
-async function testChannel(ch: string) {
-  if (!notifCfg.value) return
-  testing.value = ch
-  try {
-    // Persist current edits first so the test uses the on-screen config.
-    notifCfg.value = await notifyApi.updateConfig(notifCfg.value)
-    await notifyApi.test(ch)
-    toast.success(t('adm.notify.testSent', { channel: ch }))
-  } catch (e: any) {
-    toast.error(t('adm.notify.testFailed', { error: e.message }))
-  } finally {
-    testing.value = ''
-  }
-}
-
 // ---------- Security / login policy ----------
 const otpEnforced = ref(false)
 const hideLocalLogin = ref(false)
@@ -900,7 +866,6 @@ function switchTab(t: Tab) {
   tab.value = t
   if (t === 'tokens') loadAllTokens()
   if (t === 'branding') loadBrandForm()
-  if (t === 'notifications' && !notifCfg.value) loadNotifConfig()
   if (t === 'security' && !secLoaded.value) loadSecurity()
 }
 </script>
@@ -1257,117 +1222,7 @@ function switchTab(t: Tab) {
 
     <!-- ===== Notifications ===== -->
     <section v-else-if="tab === 'notifications'">
-      <div v-if="notifCfg" class="flex flex-col gap-4">
-        <p class="text-[13px] text-text-2">
-          {{ t('adm.notify.intro') }}
-        </p>
-
-        <div class="columns-1 gap-x-4 lg:columns-2 *:mb-4 *:break-inside-avoid">
-        <!-- Email -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between">
-            <h3 class="text-[14px] font-semibold">{{ t('adm.notify.email') }}</h3>
-            <Toggle v-model="notifCfg.email.enabled" />
-          </div>
-          <div v-if="notifCfg.email.enabled" class="flex flex-col gap-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label">{{ t('adm.notify.host') }}</label><Input v-model="notifCfg.email.host" placeholder="smtp.example.org" /></div>
-              <div><label class="label">{{ t('adm.notify.port') }}</label><Input v-model.number="notifCfg.email.port" type="number" placeholder="587" /></div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label">{{ t('admin.colUsername') }}</label><Input v-model="notifCfg.email.username" /></div>
-              <div><label class="label">{{ t('adm.password') }}</label><Input v-model="notifCfg.email.password" type="password" /></div>
-            </div>
-            <div><label class="label">{{ t('adm.notify.from') }}</label><Input v-model="notifCfg.email.from" placeholder="orbit@example.org" /></div>
-            <Checkbox v-model="notifCfg.email.start_tls" class="text-text-2">{{ t('adm.notify.startTls') }}</Checkbox>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'email'" @click="testChannel('email')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- Discord -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">Discord</h3><Toggle v-model="notifCfg.discord.enabled" /></div>
-          <div v-if="notifCfg.discord.enabled" class="flex flex-col gap-3">
-            <div><label class="label">{{ t('adm.notify.webhookUrl') }}</label><Input v-model="notifCfg.discord.webhook_url" placeholder="https://discord.com/api/webhooks/…" /></div>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'discord'" @click="testChannel('discord')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- Telegram -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">Telegram</h3><Toggle v-model="notifCfg.telegram.enabled" /></div>
-          <div v-if="notifCfg.telegram.enabled" class="flex flex-col gap-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label">{{ t('adm.notify.botToken') }}</label><Input v-model="notifCfg.telegram.bot_token" /></div>
-              <div><label class="label">{{ t('adm.notify.chatId') }}</label><Input v-model="notifCfg.telegram.chat_id" /></div>
-            </div>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'telegram'" @click="testChannel('telegram')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- ntfy -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">ntfy</h3><Toggle v-model="notifCfg.ntfy.enabled" /></div>
-          <div v-if="notifCfg.ntfy.enabled" class="flex flex-col gap-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label">{{ t('adm.notify.serverUrl') }}</label><Input v-model="notifCfg.ntfy.server_url" placeholder="https://ntfy.sh" /></div>
-              <div><label class="label">{{ t('adm.notify.topic') }}</label><Input v-model="notifCfg.ntfy.topic" /></div>
-            </div>
-            <div><label class="label">{{ t('adm.notify.tokenOptional') }}</label><Input v-model="notifCfg.ntfy.token" /></div>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'ntfy'" @click="testChannel('ntfy')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- Gotify -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">Gotify</h3><Toggle v-model="notifCfg.gotify.enabled" /></div>
-          <div v-if="notifCfg.gotify.enabled" class="flex flex-col gap-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label">{{ t('adm.notify.serverUrl') }}</label><Input v-model="notifCfg.gotify.server_url" placeholder="https://gotify.example.org" /></div>
-              <div><label class="label">{{ t('adm.notify.appToken') }}</label><Input v-model="notifCfg.gotify.token" /></div>
-            </div>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'gotify'" @click="testChannel('gotify')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- Microsoft Teams -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">Microsoft Teams</h3><Toggle v-model="notifCfg.teams.enabled" /></div>
-          <div v-if="notifCfg.teams.enabled" class="flex flex-col gap-3">
-            <i18n-t scope="global" keypath="adm.notify.teamsHint" tag="p" class="text-[12px] text-text-3"><template #path><b>{{ t('adm.notify.teamsPath') }}</b></template></i18n-t>
-            <div><label class="label">{{ t('adm.notify.workflowUrl') }}</label><Input v-model="notifCfg.teams.webhook_url" placeholder="https://….logic.azure.com/workflows/…" /></div>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'teams'" @click="testChannel('teams')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- Slack -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">Slack</h3><Toggle v-model="notifCfg.slack.enabled" /></div>
-          <div v-if="notifCfg.slack.enabled" class="flex flex-col gap-3">
-            <i18n-t scope="global" keypath="adm.notify.slackHint" tag="p" class="text-[12px] text-text-3"><template #hook><b>{{ t('adm.notify.slackHook') }}</b></template></i18n-t>
-            <div><label class="label">{{ t('adm.notify.webhookUrl') }}</label><Input v-model="notifCfg.slack.webhook_url" placeholder="https://hooks.slack.com/services/…" /></div>
-            <div class="flex justify-end"><Button variant="ghost" :disabled="testing === 'slack'" @click="testChannel('slack')"><Send class="h-4 w-4" /> {{ t('adm.test') }}</Button></div>
-          </div>
-        </div>
-
-        <!-- Integration webhook -->
-        <div class="card p-5">
-          <div class="mb-3 flex items-center justify-between"><h3 class="text-[14px] font-semibold">{{ t('adm.notify.webhook') }}</h3><Toggle v-model="notifCfg.webhook.enabled" /></div>
-          <div v-if="notifCfg.webhook.enabled" class="flex flex-col gap-3">
-            <i18n-t scope="global" keypath="adm.notify.webhookHint" tag="p" class="text-[12px] text-text-3"><template #event><code>X-Orbit-Event: audit.user.create</code></template><template #header><code>X-Orbit-Signature</code></template></i18n-t>
-            <div><label class="label">URL</label><Input v-model="notifCfg.webhook.url" placeholder="https://hooks.example.org/orbit" /></div>
-            <div><label class="label">{{ t('adm.notify.secret') }}</label><Input v-model="notifCfg.webhook.secret" type="password" :placeholder="t('adm.notify.secretPlaceholder')" /></div>
-          </div>
-        </div>
-
-        </div>
-        <!-- /channel grid -->
-
-        <p class="text-[12.5px] text-text-3">{{ t('adm.notify.perUser') }}</p>
-
-        <div class="flex justify-end"><Button @click="saveNotifConfig">{{ t('common.save') }}</Button></div>
-      </div>
-      <div v-else class="text-[13px] text-text-3">{{ t('common.loading') }}</div>
+      <NotifyChannels />
     </section>
 
     <!-- ===== Security ===== -->

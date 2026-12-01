@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -31,6 +32,7 @@ func (s *Service) FireWebhook(event string, data any) {
 	}
 	if err := guardOutboundURL(cfg.URL); err != nil {
 		s.log.Warn("webhook target rejected", zap.Error(err))
+		s.record(ChWebhook, err)
 		return
 	}
 	body, err := json.Marshal(webhookPayload{
@@ -41,15 +43,27 @@ func (s *Service) FireWebhook(event string, data any) {
 	if err != nil {
 		return
 	}
-	go s.deliverWebhook(cfg, body, event)
+	go func() { s.record(ChWebhook, s.deliverWebhook(cfg, body, event)) }()
 }
 
-func (s *Service) deliverWebhook(cfg WebhookConfig, body []byte, event string) {
+// testWebhook sends an "orbit.test" event now, and says how it went.
+func (s *Service) testWebhook(cfg WebhookConfig) error {
+	if !cfg.Enabled || cfg.URL == "" {
+		return errors.New("the integration webhook is not enabled")
+	}
+	if err := guardOutboundURL(cfg.URL); err != nil {
+		return err
+	}
+	body, _ := json.Marshal(webhookPayload{Event: "orbit.test", Time: time.Now().UTC().Format(time.RFC3339), Data: map[string]string{"message": "This is a test from Orbit."}})
+	return s.deliverWebhook(cfg, body, "orbit.test")
+}
+
+func (s *Service) deliverWebhook(cfg WebhookConfig, body []byte, event string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, cfg.URL, bytes.NewReader(body))
 	if err != nil {
-		return
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Orbit-Event", event)
@@ -58,7 +72,9 @@ func (s *Service) deliverWebhook(cfg WebhookConfig, body []byte, event string) {
 		mac.Write(body)
 		req.Header.Set("X-Orbit-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
 	}
-	if err := do(s.client, req); err != nil {
+	err = do(s.client, req)
+	if err != nil {
 		s.log.Warn("webhook delivery failed", zap.Error(err))
 	}
+	return err
 }

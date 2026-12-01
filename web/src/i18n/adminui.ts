@@ -99,7 +99,6 @@ export const adminUiEn = {
       faviconLocked: 'Showing the theme favicon. To use your own, set Favicon to “{choice}” under Developer themes.',
     },
     notify: {
-      intro: 'Configure the channels users can choose from. Enable a channel, fill its settings, then send a test.',
       email: 'Email (SMTP)',
       host: 'Host',
       port: 'Port',
@@ -123,7 +122,6 @@ export const adminUiEn = {
       secretPlaceholder: 'HMAC key',
       perUser: 'Each person chooses in Settings → Reminders which of these channels their reminders also go to (email goes to their own address).',
       saved: 'Notification channels saved',
-      testSent: 'Test sent via {channel}',
       testFailed: 'Test failed: {error}',
       add: 'Add a channel',
       search: 'Search…',
@@ -388,7 +386,6 @@ export const adminUiPt: typeof adminUiEn = {
       faviconLocked: 'A mostrar o favicon do tema. Para usar o seu, escolha “{choice}” em Favicon, nos Temas de programador.',
     },
     notify: {
-      intro: 'Configure os canais que os utilizadores podem escolher. Ative um canal, preencha as definições e envie um teste.',
       email: 'Email (SMTP)',
       host: 'Servidor',
       port: 'Porta',
@@ -412,7 +409,6 @@ export const adminUiPt: typeof adminUiEn = {
       secretPlaceholder: 'Chave HMAC',
       perUser: 'Cada pessoa escolhe em Definições → Lembretes para quais destes canais vão também os seus lembretes (o email vai para o seu próprio endereço).',
       saved: 'Canais de notificação guardados',
-      testSent: 'Teste enviado por {channel}',
       testFailed: 'O teste falhou: {error}',
       add: 'Adicionar um canal',
       search: 'Procurar…',

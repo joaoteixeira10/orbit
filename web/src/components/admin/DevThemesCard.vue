@@ -96,9 +96,10 @@ const names = computed(() => DEV_THEME_NAMES[lang.value])
     </div>
     <div class="p-5">
       <div class="dev-master">
-        <div class="flex items-center gap-[13px]">
-          <div class="dm-ico"><Sparkles class="h-[19px] w-[19px]" /></div>
-          <div>
+        <div class="flex min-w-0 flex-1 items-center gap-[13px]">
+          <!-- on a narrow phone the words get the room the icon took -->
+          <div class="dm-ico max-[399px]:hidden"><Sparkles class="h-[19px] w-[19px]" /></div>
+          <div class="min-w-0">
             <div class="text-[15px] font-semibold">{{ L.enable }}</div>
             <p class="mt-[3px] max-w-[420px] text-[12.5px] leading-snug text-text-3">{{ L.enableHint }}</p>
           </div>

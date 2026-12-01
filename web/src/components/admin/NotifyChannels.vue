@@ -213,7 +213,8 @@ async function remove(k: Kind) {
       <div v-if="on.length" class="card divide-y divide-border overflow-hidden">
         <div v-for="k in on" :key="k.key" class="chan-row" :data-testid="`notify-channel-${k.key}`">
           <span class="mark mark-lg" :style="{ background: k.color }" aria-hidden="true">{{ k.mark }}</span>
-          <div class="min-w-0 flex-1">
+          <!-- a minimum width, so on a narrow phone the state and buttons go under it -->
+          <div class="min-w-[min(100%,9rem)] flex-1">
             <div class="text-[13.5px] font-semibold">{{ k.name }}</div>
             <div class="truncate text-[12.5px] text-text-3">{{ summary(k.key) }}</div>
             <div v-if="stateOf(k.key) === 'failed'" class="mt-0.5 text-[12px] [overflow-wrap:anywhere] text-crit-text">{{ status[k.key]?.error }}</div>

@@ -6,6 +6,13 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Two settings rows fit a narrow phone (320 px).** Owner → Notifications:
+  a channel's name keeps its width, its state and buttons go under it (they
+  squeezed it to a sliver). Branding → Developer themes: the switch's words
+  wrap beside it, the icon left out under 400 px.
+
 ## [0.12.0] - 2026-12-01
 
 ### Changed

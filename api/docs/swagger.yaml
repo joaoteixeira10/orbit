@@ -5819,7 +5819,7 @@ info:
   contact: {}
   description: 'Workspaces for school, work and life: pages, tasks, boards and calendars.'
   title: Orbit API
-  version: 0.12.0
+  version: 0.12.1
 paths:
   /about:
     get:

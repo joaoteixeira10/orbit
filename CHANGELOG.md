@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-01
+
 ### Fixed
 
 - **Two settings rows fit a narrow phone (320 px).** Owner → Notifications:

@@ -177,7 +177,8 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
 - **Only in the bell, nothing by email / ntfy / Telegram.** In **Settings →
   Notifications**, turn on **Channels** for that kind and tick a channel under
   **Your channels**. Channels exist only if the owner set them up (Owner →
-  Notifications); email goes to the address in **Settings → Account**.
+  Notifications — where each shows how it did last: **Failed** says why);
+  email goes to the address in **Settings → Account**.
 - **No notification on this device.** **Settings → Notifications → This
   device → Turn on**, and allow the site when the browser asks. If it says
   *Blocked*, allow notifications for the site in the browser's settings. On

@@ -83,8 +83,10 @@ How the app asks for an authenticator code, taken from PKI Management
   how many are left, "Regenerate" (needs a current code) and "Disable" (needs a
   current code; refused while two-factor is required). The second-factor step
   of the login page has "Use a recovery code".
-- **SSO is set up in the page**, Admin → SSO (owner only, step-up when on):
-  on/off, issuer URL with a **Test** button (discovery dry run), client ID,
+- **SSO is set up in the page**, Owner → SSO (owner only, step-up when on):
+  each provider in its own window, from a preset (Authentik, Keycloak, Entra,
+  any OIDC, Google, SAML), its row showing its last sign-in or failure;
+  on/off, issuer URL with **Check the issuer** (discovery dry run), client ID,
   client secret (write-only, sealed), redirect URL to register at the provider
   (`https://<host>/api/v1/auth/oidc/callback`), extra scopes, role claim,
   default role. New users are provisioned at first sign-in; role claim values

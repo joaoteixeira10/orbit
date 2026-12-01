@@ -26,7 +26,7 @@ Replace these throughout:
   **Owner**, not **Admin**.
 - If the owner turned on **Step-up re-authentication** (**Owner → Owner →
   Feature flags**), saving SSO settings asks you to confirm with your password
-  or a passkey first. The **Test** button does not.
+  or a passkey first. **Check the issuer** does not.
 - Orbit must run on its public host name with HTTPS. See
   [reverse-proxies.md](reverse-proxies.md).
 
@@ -118,8 +118,9 @@ The `issuer` in that JSON must match what you enter in Orbit exactly.
 
 ## 5. Enter the settings in Orbit
 
-Sign in as the owner and open **Owner → SSO**, then **OpenID Connect** to add
-a provider (or the pencil, to change the one you have). Give it a **Name** —
+Sign in as the owner and open **Owner → SSO**, then **Authentik** under **Add a
+provider** (it fills in the name, the id, the groups claim and where to look;
+or **Edit** on the one you have). Give it a **Name** —
 the login button says "Sign in with <Name>" — and an **Id** (the first
 provider's is `default`; keep it if people already sign in with SSO).
 
@@ -134,7 +135,7 @@ provider's is `default`; keep it if people already sign in with SSO).
 | **Role claim** | `orbit_groups` with the custom mapping, `groups` with plain group names, or empty |
 | **Default role** | the role for new or unmatched users; empty means `none`. Use `member` if everyone should be able to create workspaces |
 
-1. Click **Test** next to **Issuer URL**. "Discovery succeeded — issuer looks
+1. Click **Check the issuer** at the bottom of the window. "Discovery succeeded — issuer looks
    good" means Orbit reached Authentik and found a valid OIDC provider.
 2. Click **Save SSO settings**. Optional: **Allowed email domains** keeps it
    to your organisation's addresses; **Groups claim** keeps the provider's
@@ -229,7 +230,7 @@ sign-in is logged as `auth.oidc_login`.
   example `localhost`, or a Docker setup that maps it to `127.0.0.1`). Use a
   name that resolves to a LAN or public address.
 - **"The identity provider is unavailable."** → Orbit couldn't start the
-  flow, usually because discovery failed. Click **Test** and read the error.
+  flow, usually because discovery failed. Click **Check the issuer** in its window and read the error. Its row in **Owner → SSO** also shows its last failed sign-in and why.
 - **Authentik says the redirect URI is invalid** → The **Redirect URL** must be
   identical in Authentik and Orbit: `https`, host, path
   `/api/v1/auth/oidc/callback`, no trailing slash.

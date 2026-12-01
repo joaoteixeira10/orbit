@@ -2355,14 +2355,23 @@ Reminders).
 ### SSO
 
 **Single sign-on**: the identity providers people sign in with, each its own
-button on the login page. **Google** adds Google sign-in; **OpenID Connect**
-adds any other (Authentik, Microsoft Entra, Keycloak…); **SAML** adds one
+button on the login page. **Sign-in providers** lists them, each with what
+it points to (the issuer, allowed domains, groups claim) and how it did last:
+**Last sign-in** (when), **Failed** (when, and why under it — a refused
+client secret, an address outside the allowed domains, a SAML response
+refused…), **No sign-in yet** or **Off**; **Edit** and **×**. **Add a
+provider** has starting points — each fills in what it can (the name, the
+id, the groups claim, where to look at the provider and the issuer's usual
+shape) and can be used again: **Authentik**, **Keycloak**, **Microsoft Entra
+ID**, **Any OpenID Connect**, **Google** and **SAML 2.0**. A provider is set
+up in its own window. **Google** adds Google sign-in; the OpenID Connect ones
+any other; **SAML** adds one
 that speaks SAML 2.0 (ADFS, Okta, Entra, Shibboleth…) — give it the
 identity provider's **metadata URL** (or paste its metadata), and give the
 identity provider the **Entity ID** and **Reply URL (ACS)** shown; its
 **groups** and **roles attributes** work as the claims below. For each: a **name**
-for its button and an **id**, the on/off switch, **Issuer URL** with **Test**
-(not for Google), **Client ID**, **Client secret** (write-only), **Redirect
+for its button and an **id**, the on/off switch, **Issuer URL** with **Check
+the issuer** (not for Google), **Client ID**, **Client secret** (write-only), **Redirect
 URL** (register this exact URL at the provider, for example
 `https://orbit.example.org/api/v1/auth/oidc/callback` — the same for all),
 then:
@@ -2381,9 +2390,11 @@ New users are created at their first sign-in, one account per provider. The
 first provider (id `default`) is the one from before there could be
 several: its people keep their accounts.
 
-**Provisioning (SCIM)**: so Okta or Microsoft Entra make, change and
-deactivate accounts and groups here as in their directory (rather than at a
-first sign-in). Turn it on, give the identity provider the **SCIM base URL**
+**Provisioning (SCIM)** (its row under the providers: **Off**, **Last used**
+when the identity provider last called it, or **Refused a request** — a
+wrong or missing token — and **Edit**): so Okta or Microsoft Entra make,
+change and deactivate accounts and groups here as in their directory (rather
+than at a first sign-in). Turn it on, give the identity provider the **SCIM base URL**
 and a token (**Make a token**, shown once), and the **role of a new
 account**. It changes only what it made — never someone's own account;
 removing someone there deactivates them here (their work stays). See

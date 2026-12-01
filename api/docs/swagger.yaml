@@ -2862,6 +2862,10 @@ definitions:
       kind:
         description: oidc | google | saml
         type: string
+      last:
+        allOf:
+        - $ref: '#/definitions/api.ssoLast'
+        description: 'the list''s only: its last sign-in and last failure'
       metadata_xml:
         description: 'SAML: the IdP''s metadata, pasted (else from Issuer, its URL)'
         type: string
@@ -3453,6 +3457,11 @@ definitions:
         type: boolean
       has_token:
         type: boolean
+      last:
+        allOf:
+        - $ref: '#/definitions/api.ssoLast'
+        description: when the identity provider last used it, and its last refused
+          request
       url:
         description: the base URL to give the identity provider
         type: string
@@ -3819,6 +3828,16 @@ definitions:
       kind:
         type: string
       name:
+        type: string
+    type: object
+  api.ssoLast:
+    properties:
+      error:
+        description: the last failure's reason
+        type: string
+      fail_at:
+        type: string
+      ok_at:
         type: string
     type: object
   api.subscriptionRequest:

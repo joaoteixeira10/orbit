@@ -207,4 +207,40 @@ func TestSSOProviders(t *testing.T) {
 	if w := do(r, "GET", "/api/v1/auth/oidc/login?provider=off", ""); !strings.Contains(w.Header().Get("Location"), "sso_error=disabled") {
 		t.Fatalf("off provider: %s", w.Header().Get("Location"))
 	}
+
+	// The owner's list says how each did last: Corp signed people in; School
+	// too, after refusing an address outside its domains; Off never tried.
+	var list []struct {
+		ID   string `json:"id"`
+		Last *struct {
+			OKAt   *time.Time `json:"ok_at"`
+			FailAt *time.Time `json:"fail_at"`
+			Error  string     `json:"error"`
+		} `json:"last"`
+	}
+	decode(t, authdo(r, "GET", "/api/v1/auth/oidc/providers", "", owner), &list)
+	last := map[string]int{}
+	for i, p := range list {
+		last[p.ID] = i
+	}
+	if c := list[last["corp"]].Last; c == nil || c.OKAt == nil || c.FailAt != nil {
+		t.Fatalf("corp: %+v", c)
+	}
+	if s := list[last["school"]].Last; s == nil || s.OKAt == nil || s.FailAt == nil || !strings.Contains(s.Error, "domains") {
+		t.Fatalf("school: %+v", s)
+	}
+	if list[last["off"]].Last != nil {
+		t.Fatal("off: a result without a sign-in")
+	}
+	// Removed: its results go with it.
+	expect(t, authdo(r, "DELETE", "/api/v1/auth/oidc/providers/school", "", owner), http.StatusNoContent, "remove school")
+	if _, ok := (func() map[string]ssoLast {
+		m := map[string]ssoLast{}
+		var row models.Setting
+		db.First(&row, "key = ?", settingSSOStatus)
+		_ = json.Unmarshal([]byte(row.Value), &m)
+		return m
+	})()["school"]; ok {
+		t.Fatal("school's results kept after it went")
+	}
 }

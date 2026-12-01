@@ -18114,6 +18114,14 @@ const docTemplate = `{
                     "description": "oidc | google | saml",
                     "type": "string"
                 },
+                "last": {
+                    "description": "the list's only: its last sign-in and last failure",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/api.ssoLast"
+                        }
+                    ]
+                },
                 "metadata_xml": {
                     "description": "SAML: the IdP's metadata, pasted (else from Issuer, its URL)",
                     "type": "string"
@@ -18949,6 +18957,14 @@ const docTemplate = `{
                 "has_token": {
                     "type": "boolean"
                 },
+                "last": {
+                    "description": "when the identity provider last used it, and its last refused request",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/api.ssoLast"
+                        }
+                    ]
+                },
                 "url": {
                     "description": "the base URL to give the identity provider",
                     "type": "string"
@@ -19476,6 +19492,21 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.ssoLast": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "description": "the last failure's reason",
+                    "type": "string"
+                },
+                "fail_at": {
+                    "type": "string"
+                },
+                "ok_at": {
                     "type": "string"
                 }
             }

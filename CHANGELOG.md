@@ -8,6 +8,17 @@ merge, not at release time.
 
 ### Changed
 
+- **Owner → SSO has the same layout as Notifications**: your sign-in
+  providers on the right — what each points to, and how it did last: **Last
+  sign-in**, **Failed** (and why), **No sign-in yet** or **Off** — with
+  **Edit** and **×**, and Provisioning (SCIM) under them (last used, or a
+  refused request); on the left, **Add a provider** with starting points
+  that fill in what they can: **Authentik**, **Keycloak**, **Microsoft Entra
+  ID**, **Any OpenID Connect**, **Google**, **SAML 2.0**. A provider is set
+  up in its own window. Orbit keeps each provider's last sign-in and last
+  failure (`last` in `GET /auth/oidc/providers`) and SCIM's (`last` in
+  `GET /scim-config`).
+
 - **Owner → Notifications has a new layout**: your channels on the right,
   each with what it sends to and how it did last — **Working**, **Failed**
   (and why) or **Not tested yet** — with **Edit** and **×**; on the left,

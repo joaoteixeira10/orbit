@@ -3430,6 +3430,15 @@ test('sign-in providers: the owner adds Google kept to a domain; the login page 
   await page.getByTestId('sso-save').click()
   const row = page.getByTestId('sso-provider').filter({ hasText: 'Google' })
   await expect(row).toContainText('school.edu')
+  // A preset fills in what it can: Keycloak's name, id, groups claim, where to look.
+  await page.getByTestId('sso-add-keycloak').click()
+  await expect(page.getByTestId('sso-name')).toHaveValue('Keycloak')
+  await expect(page.getByTestId('sso-id')).toHaveValue('keycloak')
+  await expect(page.getByTestId('sso-group-claim')).toHaveValue('groups')
+  await expect(page.getByTestId('sso-issuer')).toHaveAttribute('placeholder', /\/realms\//)
+  await expect(page.getByTestId('sso-preset-hint')).toContainText('Group Membership')
+  await expect(page.getByTestId('sso-redirect-give')).toContainText('/api/v1/auth/oidc/callback')
+  await page.keyboard.press('Escape')
   // A SAML provider: its metadata pasted; Orbit's side shown to give it.
   await page.getByTestId('sso-add-saml').click()
   await page.getByTestId('sso-name').fill('Okta')
@@ -3439,12 +3448,18 @@ test('sign-in providers: the owner adds Google kept to a domain; the login page 
   await page.screenshot({ path: 'test-results/sso-saml.png' })
   await page.getByTestId('sso-save').click()
   await expect(page.getByTestId('sso-provider').filter({ hasText: 'Okta' })).toContainText('SAML')
-  // Provisioning: on, a token made — shown once.
+  // Provisioning, in its window: on, a token made — shown once.
+  await expect(page.getByTestId('scim-state')).toHaveText('Off')
+  await page.getByTestId('scim-edit').click()
   await page.getByTestId('scim-on').click()
   await expect(page.getByText('Provisioning saved.')).toBeVisible()
   await expect(page.getByTestId('scim-url')).toHaveValue(/\/scim\/v2$/)
   await page.getByTestId('scim-new-token').click()
   await expect(page.getByTestId('scim-token')).toContainText('scim_')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('scim-state')).toHaveText('Not used yet')
+  // Each provider: on, no sign-in yet.
+  await expect(row.getByTestId('sso-state')).toHaveText('No sign-in yet')
   await page.screenshot({ path: 'test-results/sso-providers.png', fullPage: true })
 
   const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL })
@@ -3454,7 +3469,7 @@ test('sign-in providers: the owner adds Google kept to a domain; the login page 
   await expect(anon.getByRole('button', { name: 'Sign in with Okta' })).toBeVisible()
   await ctx.close()
   // Removed: the button goes.
-  await row.getByRole('button', { name: 'Delete' }).click()
+  await row.getByRole('button', { name: 'Remove Google' }).click()
   await page.getByRole('button', { name: 'Delete' }).last().click()
   await expect(page.getByTestId('sso-provider')).toHaveCount(1)
 })

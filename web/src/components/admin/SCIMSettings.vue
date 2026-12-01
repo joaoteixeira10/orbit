@@ -11,6 +11,8 @@ import { Input } from '@/components/shadcn/input'
 // Owner → SSO → Provisioning (SCIM): Okta or Microsoft Entra make, change and
 // deactivate accounts and groups here as in their directory. The base URL
 // and a token (shown once) go into the identity provider.
+const props = defineProps<{ bare?: boolean }>() // bare: inside a window (no card, no title)
+const emit = defineEmits<{ changed: [] }>()
 interface SCIMConfig {
   enabled: boolean
   has_token: boolean
@@ -41,6 +43,7 @@ async function save(newToken = false) {
     cfg.value = { ...r, token: undefined }
     if (r.token) shown.value = r.token
     toast.success(t('scim.saved'))
+    emit('changed')
   } catch (e: any) {
     toast.error(e.message)
   } finally {
@@ -54,10 +57,10 @@ async function copy(s: string) {
 </script>
 
 <template>
-  <div v-if="cfg" class="card flex flex-col gap-3 p-5" data-testid="scim-settings">
+  <div v-if="cfg" class="flex flex-col gap-3" :class="{ 'card p-5': !props.bare }" data-testid="scim-settings">
     <div class="flex items-center justify-between gap-4">
       <div>
-        <h3 class="text-[14px] font-semibold">{{ t('scim.title') }}</h3>
+        <h3 v-if="!props.bare" class="text-[14px] font-semibold">{{ t('scim.title') }}</h3>
         <div class="text-[12px] text-text-3">{{ t('scim.hint') }}</div>
       </div>
       <Toggle v-model="cfg.enabled" data-testid="scim-on" @update:model-value="save()" />

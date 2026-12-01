@@ -363,6 +363,7 @@ func (h *Handlers) samlACS(c *gin.Context) {
 	a, err := sp.RetrieveAssertionInfo(c.PostForm("SAMLResponse"))
 	if err != nil {
 		h.log.Warn("saml response refused", zap.String("provider", p.ID), zap.Error(err))
+		h.ssoRecord(p.ID, "its response was refused: "+err.Error())
 		ssoFail(c, "auth_failed")
 		return
 	}
@@ -373,13 +374,16 @@ func (h *Handlers) samlACS(c *gin.Context) {
 	switch {
 	case a.WarningInfo != nil && (a.WarningInfo.InvalidTime || a.WarningInfo.NotInAudience):
 		h.log.Warn("saml assertion out of time or audience", zap.String("provider", p.ID))
+		h.ssoRecord(p.ID, "its assertion was out of time, or for another audience")
 		ssoFail(c, "auth_failed")
 		return
 	case inResponseTo == "" || inResponseTo != st.RequestID:
 		h.log.Warn("saml response to another request", zap.String("provider", p.ID))
+		h.ssoRecord(p.ID, "its response answered another request")
 		ssoFail(c, "auth_failed")
 		return
 	case strings.TrimSpace(a.NameID) == "":
+		h.ssoRecord(p.ID, "its response named no one (no NameID)")
 		ssoFail(c, "auth_failed")
 		return
 	}
@@ -401,6 +405,7 @@ func (h *Handlers) samlACS(c *gin.Context) {
 		info.Username = a.NameID
 	}
 	if !auth.DomainAllowed(p, info.Email) {
+		h.ssoRecord(p.ID, "an email address outside the allowed domains")
 		ssoFail(c, "domain")
 		return
 	}

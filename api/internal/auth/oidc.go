@@ -256,6 +256,19 @@ func (o *OIDC) BeginLogin(ctx context.Context, providerID string) (string, error
 	return cfg.AuthCodeURL(state, opts...), nil
 }
 
+// Abandon ends a sign-in the provider refused (an error in the callback):
+// its state is used up, and the provider it was for told ("" when unknown).
+func (o *OIDC) Abandon(state string) string {
+	var st oidcState
+	if ok, err := o.states.Take(ephemeral.KindOIDCState, state, &st); err != nil || !ok {
+		return ""
+	}
+	if st.Provider == "" {
+		return o.Load().ID
+	}
+	return st.Provider
+}
+
 // OIDCUserInfo is the verified identity returned from a callback.
 type OIDCUserInfo struct {
 	Provider string // which one
@@ -269,7 +282,8 @@ type OIDCUserInfo struct {
 
 // Finish validates the callback (state, code), verifies the ID token (nonce +
 // signature), checks the email's domain when the provider limits it, and
-// returns the user's identity, role and group claim values.
+// returns the user's identity, role and group claim values. Once it knows the
+// provider, a failure comes back with an info that names it (nothing else).
 func (o *OIDC) Finish(ctx context.Context, state, code string) (*OIDCUserInfo, error) {
 	var st oidcState
 	if ok, err := o.states.Take(ephemeral.KindOIDCState, state, &st); err != nil || !ok {
@@ -286,26 +300,26 @@ func (o *OIDC) Finish(ctx context.Context, state, code string) (*OIDCUserInfo, e
 	}
 	p, err := o.discover(ctx, s.Issuer)
 	if err != nil {
-		return nil, err
+		return &OIDCUserInfo{Provider: s.ID}, err
 	}
 	cfg, err := o.oauth2Config(s, p)
 	if err != nil {
-		return nil, err
+		return &OIDCUserInfo{Provider: s.ID}, err
 	}
 	tok, err := cfg.Exchange(ctx, code, oauth2.VerifierOption(st.Verifier))
 	if err != nil {
-		return nil, err
+		return &OIDCUserInfo{Provider: s.ID}, err
 	}
 	rawID, ok := tok.Extra("id_token").(string)
 	if !ok || rawID == "" {
-		return nil, errors.New("no id_token in token response")
+		return &OIDCUserInfo{Provider: s.ID}, errors.New("no id_token in token response")
 	}
 	idt, err := p.Verifier(&oidc.Config{ClientID: s.ClientID}).Verify(ctx, rawID)
 	if err != nil {
-		return nil, err
+		return &OIDCUserInfo{Provider: s.ID}, err
 	}
 	if idt.Nonce != st.Nonce {
-		return nil, errors.New("OIDC nonce mismatch")
+		return &OIDCUserInfo{Provider: s.ID}, errors.New("OIDC nonce mismatch")
 	}
 	var claims map[string]any
 	_ = idt.Claims(&claims)
@@ -318,7 +332,7 @@ func (o *OIDC) Finish(ctx context.Context, state, code string) (*OIDCUserInfo, e
 	info.Name, _ = claims["name"].(string)
 	info.Username, _ = claims["preferred_username"].(string)
 	if !domainAllowed(s, info.Email, claims) {
-		return nil, ErrOIDCDomain
+		return &OIDCUserInfo{Provider: s.ID}, ErrOIDCDomain
 	}
 	if info.Username == "" {
 		info.Username = info.Email

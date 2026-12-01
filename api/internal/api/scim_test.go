@@ -45,6 +45,18 @@ func TestSCIM(t *testing.T) {
 	tok := cfg.Token
 	expect(t, scimDo(r, "GET", "/scim/v2/Users", "", "scim_wrong"), http.StatusUnauthorized, "wrong token")
 	expect(t, scimDo(r, "GET", "/scim/v2/ServiceProviderConfig", "", tok), http.StatusOK, "config")
+	// The owner sees when it was last used, and the wrong token refused.
+	var st struct {
+		Last struct {
+			OKAt   *time.Time `json:"ok_at"`
+			FailAt *time.Time `json:"fail_at"`
+			Error  string     `json:"error"`
+		} `json:"last"`
+	}
+	decode(t, authdo(r, "GET", "/api/v1/scim-config", "", owner), &st)
+	if st.Last.OKAt == nil || st.Last.FailAt == nil || !strings.Contains(st.Last.Error, "token") {
+		t.Fatalf("SCIM's last: %+v", st.Last)
+	}
 
 	// An account made; its userName unique; a local account never taken over.
 	w := scimDo(r, "POST", "/scim/v2/Users", `{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"erin","externalId":"e-1","name":{"givenName":"Erin","familyName":"Cole"},"emails":[{"value":"erin@corp.test","primary":true}],"active":true}`, tok)

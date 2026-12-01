@@ -129,6 +129,14 @@ export interface OIDCConfig {
   default_role: string
   allow_admin?: boolean // the identity provider may grant admin roles
   has_secret?: boolean
+  last?: SSOLast // the list's only: its last sign-in and last failure
+}
+
+// A sign-in provider's (or SCIM's) last success and last failure.
+export interface SSOLast {
+  ok_at?: string
+  fail_at?: string
+  error?: string
 }
 
 export interface VersionHistoryEntry {

@@ -24,7 +24,7 @@ Replace these throughout:
   **Owner**, not **Admin**.
 - If the owner turned on **Step-up re-authentication** (**Owner → Owner →
   Feature flags**), saving SSO settings asks you to confirm with your password
-  or a passkey first. The **Test** button does not.
+  or a passkey first. **Check the issuer** does not.
 - Orbit must run on its public host name with HTTPS. See
   [reverse-proxies.md](reverse-proxies.md).
 
@@ -138,8 +138,9 @@ sure it's included in the **ID** token. Set **Role claim** to `groups`.
 
 ## 6. Enter the settings in Orbit
 
-Sign in as the owner and open **Owner → SSO**, then **OpenID Connect** to add
-a provider (or the pencil, to change the one you have). Give it a **Name** —
+Sign in as the owner and open **Owner → SSO**, then **Microsoft Entra ID** under **Add a
+provider** (it fills in the name, the id, the groups claim and where to look;
+or **Edit** on the one you have). Give it a **Name** —
 the login button says "Sign in with <Name>" — and an **Id** (the first
 provider's is `default`; keep it if people already sign in with SSO).
 
@@ -154,7 +155,7 @@ provider's is `default`; keep it if people already sign in with SSO).
 | **Role claim** | `roles` (option A), `groups` (option B), or empty |
 | **Default role** | the role for new or unmatched users; empty means `none`. Use `member` if everyone should be able to create workspaces |
 
-1. Click **Test** next to **Issuer URL**. "Discovery succeeded — issuer looks
+1. Click **Check the issuer** at the bottom of the window. "Discovery succeeded — issuer looks
    good" means Orbit reached Entra and found a valid OIDC provider.
 2. Click **Save SSO settings**. Optional: **Allowed email domains** keeps it
    to your organisation's addresses; **Groups claim** keeps the provider's
@@ -230,7 +231,7 @@ sign-in is logged as `auth.oidc_login`.
 So Entra makes Orbit accounts and groups as it assigns people to the app —
 and deactivates them when they leave — instead of at their first sign-in:
 
-1. In Orbit, **Owner → SSO → Provisioning (SCIM)**: turn it on, note the
+1. In Orbit, **Owner → SSO → Provisioning (SCIM) → Edit**: turn it on, note the
    **SCIM base URL** (`https://orbit.example.org/scim/v2`), and **Make a
    token** (shown once).
 2. In Entra, the **Enterprise application** for Orbit → **Provisioning** →
@@ -248,7 +249,7 @@ stays); their first SSO sign-in finds the account Entra made, by email.
   at the end, no trailing slash. Check that the Orbit host can reach
   `login.microsoftonline.com` (proxy, firewall, DNS).
 - **"The identity provider is unavailable."** → Orbit couldn't start the
-  flow, usually because discovery failed. Click **Test** and read the error.
+  flow, usually because discovery failed. Click **Check the issuer** in its window and read the error. Its row in **Owner → SSO** also shows its last failed sign-in and why.
 - **Entra shows `AADSTS50011` (redirect URI mismatch)** → The **Redirect URL**
   in Orbit and the **Web** redirect URI in Entra must be identical: `https`,
   host, path `/api/v1/auth/oidc/callback`, no trailing slash.

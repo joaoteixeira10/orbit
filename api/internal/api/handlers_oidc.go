@@ -62,16 +62,25 @@ func (h *Handlers) oidcLogin(c *gin.Context) {
 //	@Router		/auth/oidc/callback [get]
 func (h *Handlers) oidcCallback(c *gin.Context) {
 	if e := c.Query("error"); e != "" {
+		why := "the provider refused: " + e
+		if d := c.Query("error_description"); d != "" {
+			why += " (" + d + ")"
+		}
+		h.ssoRecord(h.oidc.Abandon(c.Query("state")), why)
 		ssoFail(c, "idp_error")
 		return
 	}
 	info, err := h.oidc.Finish(c.Request.Context(), c.Query("state"), c.Query("code"))
 	if errors.Is(err, auth.ErrOIDCDomain) {
+		h.ssoRecord(info.Provider, "an email address outside the allowed domains")
 		ssoFail(c, "domain")
 		return
 	}
 	if err != nil {
 		h.log.Warn("oidc callback failed", zap.Error(err))
+		if info != nil {
+			h.ssoRecord(info.Provider, err.Error())
+		}
 		ssoFail(c, "auth_failed")
 		return
 	}
@@ -85,6 +94,7 @@ func (h *Handlers) ssoComplete(c *gin.Context, info *auth.OIDCUserInfo, action s
 	user, err := h.provisionOIDCUser(info)
 	if err != nil {
 		h.log.Warn("sso provisioning failed", zap.Error(err))
+		h.ssoRecord(info.Provider, "the account couldn't be made or found: "+err.Error())
 		ssoFail(c, "provisioning")
 		return
 	}
@@ -99,6 +109,7 @@ func (h *Handlers) ssoComplete(c *gin.Context, info *auth.OIDCUserInfo, action s
 		return
 	}
 	h.auth.RecordLoginSuccess(&user)
+	h.ssoRecord(info.Provider, "")
 	h.audit.Record(user.ID, action, "user", user.ID, c.ClientIP(), gin.H{"provider": info.Provider})
 	c.Redirect(http.StatusFound, "/login?sso="+code)
 }
@@ -334,11 +345,12 @@ type oidcConfigDTO struct {
 	Scopes       string   `json:"scopes"`
 	RoleClaim    string   `json:"role_claim"`
 	DefaultRole  string   `json:"default_role"`
-	AllowAdmin   bool     `json:"allow_admin"`  // the IdP may grant admin (superuser) roles
-	GroupClaim   string   `json:"group_claim"`  // the IdP's groups, kept as Orbit groups
-	Domains      []string `json:"domains"`      // only verified emails of these domains
-	MetadataXML  string   `json:"metadata_xml"` // SAML: the IdP's metadata, pasted (else from Issuer, its URL)
-	HasSecret    bool     `json:"has_secret"`   // response only
+	AllowAdmin   bool     `json:"allow_admin"`    // the IdP may grant admin (superuser) roles
+	GroupClaim   string   `json:"group_claim"`    // the IdP's groups, kept as Orbit groups
+	Domains      []string `json:"domains"`        // only verified emails of these domains
+	MetadataXML  string   `json:"metadata_xml"`   // SAML: the IdP's metadata, pasted (else from Issuer, its URL)
+	HasSecret    bool     `json:"has_secret"`     // response only
+	Last         *ssoLast `json:"last,omitempty"` // the list's only: its last sign-in and last failure
 }
 
 func toOIDCDTO(s auth.OIDCSettings) oidcConfigDTO {
@@ -366,8 +378,13 @@ func toOIDCDTO(s auth.OIDCSettings) oidcConfigDTO {
 //	@Router		/auth/oidc/providers [get]
 func (h *Handlers) listOIDCProviders(c *gin.Context) {
 	out := []oidcConfigDTO{}
+	last := h.ssoStatuses()
 	for _, p := range h.oidc.Providers() {
-		out = append(out, toOIDCDTO(p))
+		d := toOIDCDTO(p)
+		if l, ok := last[p.ID]; ok {
+			d.Last = &l
+		}
+		out = append(out, d)
 	}
 	c.JSON(http.StatusOK, out)
 }
@@ -524,6 +541,7 @@ func (h *Handlers) deleteOIDCProvider(c *gin.Context) {
 	if !h.oidc.Enabled() {
 		_ = h.setBoolSetting(settingAutoSSO, false)
 	}
+	h.ssoForget(id)
 	h.recordCtx(c, "auth.oidc_config", "settings", "oidc:"+id, gin.H{"removed": true})
 	h.securityAlert(c, "config_change", "SSO/OIDC configuration changed")
 	c.Status(http.StatusNoContent)

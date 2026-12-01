@@ -79,9 +79,13 @@ func (h *Handlers) scimAuth() gin.HandlerFunc {
 		raw, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 		if !s.Enabled || s.TokenHash == "" || !ok ||
 			subtle.ConstantTimeCompare([]byte(scimHash(strings.TrimSpace(raw))), []byte(s.TokenHash)) != 1 {
+			if s.Enabled {
+				h.scimRecord("a request with a wrong or missing token")
+			}
 			scimFail(c, http.StatusUnauthorized, "SCIM is off, or this isn't its token")
 			return
 		}
+		h.scimRecord("")
 		c.Next()
 	}
 }
@@ -89,10 +93,11 @@ func (h *Handlers) scimAuth() gin.HandlerFunc {
 // ---- The owner's settings ----
 
 type scimConfigResponse struct {
-	Enabled     bool   `json:"enabled"`
-	HasToken    bool   `json:"has_token"`
-	DefaultRole string `json:"default_role"`
-	URL         string `json:"url"` // the base URL to give the identity provider
+	Enabled     bool    `json:"enabled"`
+	HasToken    bool    `json:"has_token"`
+	DefaultRole string  `json:"default_role"`
+	URL         string  `json:"url"`  // the base URL to give the identity provider
+	Last        ssoLast `json:"last"` // when the identity provider last used it, and its last refused request
 }
 
 // getSCIMConfig: whether SCIM is on, and where.
@@ -105,7 +110,7 @@ type scimConfigResponse struct {
 //	@Router		/scim-config [get]
 func (h *Handlers) getSCIMConfig(c *gin.Context) {
 	s := h.scimSettings()
-	c.JSON(http.StatusOK, scimConfigResponse{Enabled: s.Enabled, HasToken: s.TokenHash != "", DefaultRole: s.DefaultRole, URL: h.baseURL(c) + "/scim/v2"})
+	c.JSON(http.StatusOK, scimConfigResponse{Enabled: s.Enabled, HasToken: s.TokenHash != "", DefaultRole: s.DefaultRole, URL: h.baseURL(c) + "/scim/v2", Last: h.scimStatus()})
 }
 
 type scimConfigRequest struct {

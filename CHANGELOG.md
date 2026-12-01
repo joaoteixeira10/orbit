@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
 ### Changed
 
 - **Owner → SSO has the same layout as Notifications**: your sign-in

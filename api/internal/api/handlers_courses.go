@@ -457,8 +457,8 @@ func (h *Handlers) selfAccess(c *gin.Context, wsID string) (models.Workspace, bo
 	if !ok {
 		return ws, false
 	}
-	if auth.Effective(c).ReadOnly {
-		c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+	if !auth.InScope(c, wsID, true) { // read-only, or a token that only reads this workspace
+		c.JSON(http.StatusForbidden, gin.H{"error": "this API token can't change anything here"})
 		return ws, false
 	}
 	if ws.ArchivedAt != nil {

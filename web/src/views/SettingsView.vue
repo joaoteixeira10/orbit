@@ -31,6 +31,7 @@ import { User, Palette, Globe, Lock, Bell, ShieldCheck, KeyRound, Fingerprint, T
 import CopyButton from '@/components/ui/CopyButton.vue'
 import { calendarApi, type Feed } from '@/api/planner'
 import { useWorkspacesStore } from '@/stores/workspaces'
+import { PERSONAL, scopePills, type ScopeLevel } from '@/lib/tokenScope'
 import type { APIToken } from '@/api/types'
 import { GLOBAL_PRIVILEGES, isOwnerOnlyPriv } from '@/lib/privileges'
 import { Button } from '@/components/shadcn/button'
@@ -354,6 +355,12 @@ const createdToken = ref('') // shown once
 const tkLimit = ref(false)
 const tkPrivs = ref<string[]>([])
 const tkReadOnly = ref(false)
+// And the workspaces it reaches (PORTING 49), each to read or to change,
+// with your own things as one more; not limited, all of them.
+const tkScopeOn = ref(false)
+const tkScope = ref<Record<string, ScopeLevel>>({})
+const scopeRows = computed(() => [{ id: PERSONAL, name: t('settings.tokenScopeMeLong') }, ...wss.list.map((w) => ({ id: w.id, name: w.name }))])
+const tokenScope = (tk: APIToken) => scopePills(tk, t, (id) => wss.list.find((w) => w.id === id)?.name)
 // Only what you hold can be given to a token (owner status never is).
 const tokenPrivChoices = computed(() => GLOBAL_PRIVILEGES.filter((p) => (isOwnerOnlyPriv(p.id) ? auth.privileges.global.includes(p.id) : auth.can(p.id))))
 const privLabel = (id: string) => GLOBAL_PRIVILEGES.find((p) => p.id === id)?.label ?? id
@@ -376,6 +383,8 @@ function openCreateToken() {
   tkLimit.value = false
   tkPrivs.value = []
   tkReadOnly.value = false
+  tkScopeOn.value = false
+  tkScope.value = {}
   createdToken.value = ''
   showTokenCreate.value = true
 }
@@ -384,7 +393,8 @@ async function createToken() {
   tkBusy.value = true
   try {
     const privs = tkLimit.value ? tkPrivs.value : []
-    const r = await meApi.createApiToken(tkName.value.trim() || 'token', tkExpiry.value, privs, tkReadOnly.value, tkLimit.value)
+    const scope = tkScopeOn.value ? Object.fromEntries(Object.entries(tkScope.value).filter(([, l]) => l)) : undefined
+    const r = await meApi.createApiToken(tkName.value.trim() || 'token', tkExpiry.value, privs, tkReadOnly.value, tkLimit.value, scope)
     createdToken.value = r.token
     await loadTokens()
   } catch (e: any) {
@@ -878,14 +888,18 @@ onMounted(loadSessions)
             </div>
 
             <div v-if="tokens.length" class="flex flex-col divide-y divide-border rounded-xl border border-border">
-              <div v-for="tk in tokens" :key="tk.id" class="flex items-center justify-between gap-3 px-4 py-3">
+              <div v-for="tk in tokens" :key="tk.id" class="flex items-center justify-between gap-3 px-4 py-3" data-testid="api-token">
                 <div>
                   <div class="text-[13px] font-medium">{{ tk.name }} <span class="font-mono text-[11px] text-text-3">{{ tk.prefix }}…</span></div>
-                  <div v-if="tk.limited || tk.privileges?.length || tk.read_only" class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-text-2">
+                  <div v-if="tk.limited || tk.privileges?.length || tk.read_only || tk.workspaces_limited" class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-text-2">
                     <span class="cap">{{ t('settings.tokenLimited') }}</span>
                     <span v-if="tk.read_only" class="pill text-[11px]!">{{ t('settings.tokenReadOnly') }}</span>
                     <span v-if="tk.limited && !tk.privileges?.length" class="pill text-[11px]!">{{ t('settings.tokenOwnData') }}</span>
                     <span v-for="p in tk.privileges ?? []" :key="p" class="pill text-[11px]!">{{ privLabel(p) }}</span>
+                    <template v-if="tk.workspaces_limited">
+                      <span v-for="x in tokenScope(tk)" :key="x" class="pill text-[11px]!" data-testid="token-scope">{{ x }}</span>
+                      <span v-if="!tokenScope(tk).length" class="pill text-[11px]!">{{ t('settings.tokenScopeNone') }}</span>
+                    </template>
                   </div>
                   <div class="text-[11px] text-text-3">
                     {{ t('acct.tokens.addedOn', { when: fmtDate(tk.created_at) }) }}<span v-if="tk.last_used_at"> · {{ t('acct.tokens.lastUsed', { when: fmtDate(tk.last_used_at) }) }}</span><span v-if="tk.expires_at"> · {{ t('acct.tokens.expiresOn', { when: fmtDate(tk.expires_at) }) }}</span><span v-else> · {{ t('acct.tokens.neverExpires') }}</span>
@@ -999,6 +1013,20 @@ onMounted(loadSessions)
             </div>
           </div>
         </template>
+        <div>
+          <Checkbox v-model="tkScopeOn" class="text-text-2" data-testid="token-scope-on">{{ t('settings.tokenScope') }}</Checkbox>
+          <p class="mt-0.5 text-[12px] text-text-3">{{ t('settings.tokenScopeHint') }}</p>
+        </div>
+        <div v-if="tkScopeOn" class="flex max-h-64 flex-col gap-1.5 overflow-y-auto" data-testid="token-scope-rows">
+          <div v-for="w in scopeRows" :key="w.id" class="flex items-center justify-between gap-3">
+            <span class="min-w-0 truncate text-[12.5px]">{{ w.name }}</span>
+            <NativeSelect v-model="tkScope[w.id]" class="w-40 shrink-0" :aria-label="w.name">
+              <option value="">{{ t('settings.tokenScopeOff') }}</option>
+              <option value="read">{{ t('settings.tokenScopeRead') }}</option>
+              <option value="write">{{ t('settings.tokenScopeWrite') }}</option>
+            </NativeSelect>
+          </div>
+        </div>
         <p v-if="tkErr" class="rounded-lg bg-crit-bg px-3 py-2 text-[12px] text-crit-text">{{ tkErr }}</p>
         <div class="flex justify-end gap-2">
           <Button variant="ghost" type="button" @click="showTokenCreate = false">{{ t('common.cancel') }}</Button>

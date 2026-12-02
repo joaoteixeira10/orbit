@@ -224,8 +224,7 @@ func (h *Handlers) folderAccess(c *gin.Context, need string) (models.Folder, boo
 			c.JSON(http.StatusNotFound, gin.H{"error": "folder not found"})
 			return f, false
 		}
-		if need != models.WSViewer && auth.Effective(c).ReadOnly {
-			c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+		if !personalOK(c, need, "folder") {
 			return f, false
 		}
 		return f, true

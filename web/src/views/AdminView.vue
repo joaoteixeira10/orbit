@@ -5,6 +5,7 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { onLiveEvent } from '@/lib/live'
+import { scopePills } from '@/lib/tokenScope'
 import { useFlash } from '@/lib/highlight'
 import { appsApi } from '@/lib/apps'
 import { usersApi, apiTokensAdminApi, rolesApi, settingsApi, notifyApi, securityApi, featuresApi, ownerApi, type CreateUserInput, type RoleInput } from '@/api'
@@ -1015,10 +1016,15 @@ function switchTab(t: Tab) {
               <td class="td"><span class="font-medium">{{ tk.name }}</span> <span class="font-mono text-[11px] text-text-3">{{ tk.prefix }}…</span></td>
               <td class="td font-mono" :data-label="t('admin.colOwner')">{{ tk.username || '—' }}</td>
               <td class="td" :data-label="t('admin.colScope')">
-                <span v-if="!tk.privileges?.length && !tk.read_only" class="text-text-3">{{ t('admin.tokenFull') }}</span>
+                <span v-if="!tk.limited && !tk.privileges?.length && !tk.read_only && !tk.workspaces_limited" class="text-text-3">{{ t('admin.tokenFull') }}</span>
                 <span v-else class="inline-flex flex-wrap gap-1">
                   <span v-if="tk.read_only" class="pill text-[11px]!">{{ t('settings.tokenReadOnly') }}</span>
+                  <span v-if="tk.limited && !tk.privileges?.length" class="pill text-[11px]!">{{ t('settings.tokenOwnData') }}</span>
                   <span v-for="p in tk.privileges ?? []" :key="p" class="pill text-[11px]!">{{ privLabel(p) }}</span>
+                  <template v-if="tk.workspaces_limited">
+                    <span v-for="x in scopePills(tk, t)" :key="x" class="pill text-[11px]!">{{ x }}</span>
+                    <span v-if="!scopePills(tk, t).length" class="pill text-[11px]!">{{ t('settings.tokenScopeNone') }}</span>
+                  </template>
                 </span>
               </td>
               <td class="td text-text-2" :data-label="t('admin.colLastUsed')">{{ tk.last_used_at ? ago(tk.last_used_at) : t('admin.never') }}</td>

@@ -225,7 +225,10 @@ func New(d Deps) *gin.Engine {
 		// Server-scoped privileges are enforced inside the handlers (they need
 		// the server); global privileges are gated by RequireGlobal middleware.
 		authed := v1.Group("")
-		authed.Use(h.auth.Required(), h.auditImpersonated()) // changes while acting as someone are audited
+		// Changes while acting as someone are audited; a token limited to some
+		// workspaces reaches nothing outside them (and its own things only if
+		// it lists them).
+		authed.Use(h.auth.Required(), h.auditImpersonated(), tokenScope())
 		{
 			// Self-service.
 			authed.GET("/auth/me", h.me)

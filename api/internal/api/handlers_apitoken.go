@@ -21,6 +21,11 @@ type createAPITokenRequest struct {
 	Limited    bool     `json:"limited"`
 	Privileges []string `json:"privileges"`
 	ReadOnly   bool     `json:"read_only"`
+	// And only these workspaces (and "me": the person's own things), each
+	// "read" or "write" (limit_workspaces with none: none of it). Left off:
+	// everything of theirs.
+	LimitWorkspaces bool              `json:"limit_workspaces"`
+	Workspaces      map[string]string `json:"workspaces"`
 }
 
 // createAPIToken mints a personal API token (inheriting the caller's RBAC). The
@@ -51,10 +56,18 @@ func (h *Handlers) createAPIToken(c *gin.Context) {
 			return
 		}
 	}
+	if msg := h.checkTokenScope(c, req.Workspaces); msg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg})
+		return
+	}
 	plaintext, hash, prefix := auth.NewAPITokenSecret()
 	row := models.APIToken{UserID: auth.UserID(c), Name: req.Name, Prefix: prefix, TokenHash: hash, ReadOnly: req.ReadOnly}
 	if req.Limited || len(req.Privileges) > 0 {
 		row.ScopePrivileges, row.Privileges, row.Limited = rbac.EncodeStrings(req.Privileges), req.Privileges, true
+	}
+	if req.LimitWorkspaces || len(req.Workspaces) > 0 {
+		row.ScopeWorkspaces, row.WorkspacesLimited = auth.EncodeScope(req.Workspaces), true
+		row.Workspaces = auth.DecodeScope(row.ScopeWorkspaces)
 	}
 	if req.ExpiresInDays > 0 {
 		exp := time.Now().AddDate(0, 0, req.ExpiresInDays)
@@ -66,6 +79,25 @@ func (h *Handlers) createAPIToken(c *gin.Context) {
 	}
 	h.recordCtx(c, "auth.api_token_create", "api_token", row.ID, nil)
 	c.JSON(http.StatusCreated, gin.H{"token": plaintext, "api_token": row})
+}
+
+// checkTokenScope: each entry is the person's own things or a workspace they
+// belong to, to read or to change ("" when all is well).
+func (h *Handlers) checkTokenScope(c *gin.Context, m map[string]string) string {
+	for k, l := range m {
+		if l != auth.ScopeRead && l != auth.ScopeWrite {
+			return "each workspace is read or write"
+		}
+		if k == auth.ScopePersonal {
+			continue
+		}
+		var n int64
+		h.db.Model(&models.WorkspaceMember{}).Where("workspace_id = ? AND user_id = ?", k, auth.UserID(c)).Count(&n)
+		if n == 0 {
+			return "not one of your workspaces: " + k
+		}
+	}
+	return ""
 }
 
 // listAPITokens lists the caller's active API tokens (no secrets).

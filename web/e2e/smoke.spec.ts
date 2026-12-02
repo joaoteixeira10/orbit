@@ -2181,6 +2181,37 @@ test('a user creates a read-only API token and an admin sees it', async ({ page 
   await expect(page.getByRole('row', { name: new RegExp(name) })).toContainText('read-only')
 })
 
+test('API tokens: one limited to a workspace reaches only it, as chosen', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const stamp = Date.now()
+  const mk = async (name: string) => (await (await request.post('/api/v1/workspaces', { headers: H, data: { name, kind: 'personal', modules: ['home', 'tasks'] } })).json()).id as string
+  const shed = await mk(`Shed ${stamp}`)
+  const attic = await mk(`Attic ${stamp}`)
+
+  await signIn(page, NEW_PASSWORD)
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'New token' }).click()
+  const name = `e2e-scoped-${stamp}`
+  await page.getByPlaceholder('CI deploy').fill(name)
+  await page.getByTestId('token-scope-on').click()
+  const rows = page.getByTestId('token-scope-rows')
+  await rows.getByRole('combobox', { name: `Shed ${stamp}` }).selectOption('read')
+  await page.getByRole('button', { name: 'Create token' }).click()
+  const token = (await page.getByRole('dialog').locator('code').textContent())!.trim()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByTestId('api-token').filter({ hasText: name }).getByTestId('token-scope')).toHaveText([`Shed ${stamp}: Read`])
+
+  const T = { Authorization: `Bearer ${token}` }
+  const list = await (await request.get('/api/v1/workspaces', { headers: T })).json()
+  expect(list.map((w: { id: string }) => w.id)).toEqual([shed])
+  expect((await request.get(`/api/v1/workspaces/${shed}/tasks`, { headers: T })).status()).toBe(200)
+  expect((await request.post(`/api/v1/workspaces/${shed}/tasks`, { headers: T, data: { title: 'nope' } })).status()).toBe(403)
+  expect((await request.get(`/api/v1/workspaces/${attic}/tasks`, { headers: T })).status()).toBe(404)
+  expect((await request.get('/api/v1/me/notes', { headers: T })).status()).toBe(403)
+  expect((await request.get('/api/v1/me/sessions', { headers: T })).status()).toBe(403)
+})
+
 // RFC 6238 TOTP (SHA-1, 6 digits, 30 s) from a base32 secret.
 function totp(secret: string, at = Date.now()): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
@@ -4160,6 +4191,12 @@ test('the Konami card: ↑↑↓↓←→←→ B A', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'João Teixeira' }).getByRole('link')).toHaveAttribute('href', 'https://github.com/joaoteixeira10')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'João Teixeira' })).toHaveCount(0)
+  for (const k of [...arrows, 'j', 't']) await page.keyboard.press(k)
+  const card = page.getByRole('dialog', { name: 'João Teixeira' })
+  await expect(card).toBeVisible()
+  await expect(card.locator('kbd').last()).toHaveText('T')
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
 })
 
 test('documentation: Orbit’s guides in one place — read, follow a link between guides, search', async ({ page }) => {

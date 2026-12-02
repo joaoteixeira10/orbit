@@ -81,6 +81,10 @@ func (m *Manager) requireAPIToken(c *gin.Context, raw string) {
 	c.Set(ctxViaKey, true)
 	// The token's own scope narrows the owner's rights; it never widens them.
 	c.Set(ctxEff, rbac.Build(append(u.Roles, GroupRoles(m.db, u.ID)...)).Narrow(rbac.DecodeStrings(t.ScopePrivileges), t.ScopePrivileges != "", t.ReadOnly))
+	// And the workspaces (and own things) it reaches (nil: all of them).
+	if s := DecodeScope(t.ScopeWorkspaces); s != nil {
+		c.Set(ctxScope, s)
+	}
 	c.Next()
 }
 

@@ -53,6 +53,8 @@ export interface APIToken {
   privileges?: string[] // narrowed to these (absent = all of the owner's)
   limited?: boolean // narrowed: only `privileges`, none = only the owner's own data
   read_only?: boolean // workspace content can be read, not changed
+  workspaces?: Record<string, 'read' | 'write'> // only these workspaces ("me": the owner's own things)
+  workspaces_limited?: boolean // narrowed to `workspaces` (none: nothing of theirs)
   user_id?: string
   username?: string // admin list only
 }

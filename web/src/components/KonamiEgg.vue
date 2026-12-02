@@ -6,9 +6,16 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import EggCard from '@/components/EggCard.vue'
 
 // Developer easter egg: the Konami code (↑↑↓↓←→←→ B A) reveals a little card.
-const SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
+const ARROWS = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']
+const ENDINGS: [string, string][] = [
+  ['b', 'a'],
+  ['j', 't'],
+]
+const SEQS = ENDINGS.map((end) => [...ARROWS, ...end])
 const open = ref(false)
-let pos = 0
+const pos = SEQS.map(() => 0)
+// the ending typed, as the card shows the keys
+const last = ref<[string, string]>(['B', 'A'])
 
 function onKey(e: KeyboardEvent) {
   if (open.value && e.key === 'Escape') {
@@ -16,14 +23,19 @@ function onKey(e: KeyboardEvent) {
     return
   }
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-  if (key === SEQ[pos]) {
-    pos++
-    if (pos === SEQ.length) {
-      pos = 0
-      open.value = true
+  for (let i = 0; i < SEQS.length; i++) {
+    const seq = SEQS[i]
+    if (key === seq[pos[i]]) {
+      pos[i]++
+      if (pos[i] === seq.length) {
+        pos.fill(0)
+        last.value = [ENDINGS[i][0].toUpperCase(), ENDINGS[i][1].toUpperCase()]
+        open.value = true
+        return
+      }
+    } else {
+      pos[i] = key === seq[0] ? 1 : 0
     }
-  } else {
-    pos = key === SEQ[0] ? 1 : 0
   }
 }
 
@@ -32,5 +44,5 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <EggCard :open="open" name="João Teixeira" quote="Build your own" github="joaoteixeira10" :last="['B', 'A']" @close="open = false" />
+  <EggCard :open="open" name="João Teixeira" quote="Build your own" github="joaoteixeira10" :last="last" @close="open = false" />
 </template>

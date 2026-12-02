@@ -154,8 +154,7 @@ func (h *Handlers) noteAccessID(c *gin.Context, id, need string) (models.Note, b
 			c.JSON(http.StatusNotFound, gin.H{"error": "note not found"})
 			return n, false
 		}
-		if need != models.WSViewer && auth.Effective(c).ReadOnly {
-			c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+		if !personalOK(c, need, "note") {
 			return n, false
 		}
 		return n, true

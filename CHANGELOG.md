@@ -24,6 +24,13 @@ merge, not at release time.
   privileges** with none ticked now leaves no admin privilege (it meant all
   of yours, the same as not limiting it). Tokens made before keep what they
   had.
+- **An API token for some workspaces only**: **Limit which workspaces it
+  reaches** picks the workspaces, each **Read** or **Read and change**, and
+  your own things (Today, Quick Notes, My files, connected apps…) as one
+  more. Other workspaces aren't there for it (404, and left out of lists and
+  search); it never reaches your password, two-factor, passkeys, devices,
+  other tokens or new workspaces. Settings and Admin → API tokens show what
+  each token reaches; Admin no longer calls an own-data token "full".
 - **A connected app's card stays current.** An app can send
   `{"refresh": true}` to its incoming address when its card changes; Orbit
   tells your open pages and they fetch the card again (nothing goes in the

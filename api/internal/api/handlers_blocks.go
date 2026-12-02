@@ -62,7 +62,7 @@ func (h *Handlers) listBlocks(c *gin.Context) {
 	uid := auth.UserID(c)
 	var blocks []models.TaskBlock
 	h.db.Where("user_id = ? AND starts_at < ? AND ends_at > ?", uid, to, from).
-		Where("workspace_id IN (?)", h.db.Model(&models.WorkspaceMember{}).Select("workspace_id").Where("user_id = ?", uid)).
+		Where("workspace_id IN ?", h.myWorkspaceIDs(c, false)).
 		Order("starts_at").Find(&blocks)
 	out := make([]blockResponse, 0, len(blocks))
 	if len(blocks) == 0 {

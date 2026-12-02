@@ -377,7 +377,7 @@ func (h *Handlers) getPage(c *gin.Context) {
 	h.db.Model(&models.PageFavorite{}).Where("user_id = ? AND page_id = ?", auth.UserID(c), p.ID).Count(&n)
 	var ws models.Workspace
 	h.db.Select("id", "archived_at").First(&ws, "id = ?", p.WorkspaceID)
-	canEdit := roleRank(m.Role) >= roleRank(models.WSEditor) && !auth.Effective(c).ReadOnly && p.TrashedAt == nil && ws.ArchivedAt == nil
+	canEdit := roleRank(m.Role) >= roleRank(models.WSEditor) && auth.InScope(c, ws.ID, true) && p.TrashedAt == nil && ws.ArchivedAt == nil
 	c.JSON(http.StatusOK, pageOut(p, n > 0, canEdit))
 }
 

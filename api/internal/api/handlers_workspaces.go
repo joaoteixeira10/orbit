@@ -56,6 +56,16 @@ func (h *Handlers) wsAccess(c *gin.Context, wsID, need string) (ws models.Worksp
 		c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
 		return ws, member, false
 	}
+	// A token limited to some workspaces (PORTING 49): the others aren't
+	// there for it, and one it only reads stays as it is.
+	if !auth.InScope(c, wsID, false) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "workspace not found"})
+		return ws, member, false
+	}
+	if need != models.WSViewer && !auth.InScope(c, wsID, true) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "this API token can only read this workspace"})
+		return ws, member, false
+	}
 	if roleRank(member.Role) < roleRank(need) {
 		msg := "you need to be an editor of this workspace"
 		if need == models.WSOwner {
@@ -110,7 +120,42 @@ func (h *Handlers) myWorkspaceIDs(c *gin.Context, active bool) []string {
 	}
 	var ids []string
 	q.Pluck("workspace_members.workspace_id", &ids)
-	return ids
+	return inScope(c, ids)
+}
+
+// inScope keeps the workspaces the request's token reaches (all, for a
+// session or a token not limited to some).
+func inScope(c *gin.Context, ids []string) []string {
+	if auth.TokenScope(c) == nil {
+		return ids
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if auth.InScope(c, id, false) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// personalOK checks a request may see (need viewer) or change the person's
+// own things — Quick Notes, My files, Quick Draw…: a read-only token
+// changes nothing, a token limited to some workspaces reaches them only if
+// it lists "me". It writes the error; false means stop.
+func personalOK(c *gin.Context, need, what string) bool {
+	if !auth.InScope(c, auth.ScopePersonal, false) {
+		c.JSON(http.StatusNotFound, gin.H{"error": what + " not found"})
+		return false
+	}
+	if need != models.WSViewer && !auth.InScope(c, auth.ScopePersonal, true) {
+		msg := "this API token is read-only"
+		if !auth.Effective(c).ReadOnly {
+			msg = "this API token can only read your own things"
+		}
+		c.JSON(http.StatusForbidden, gin.H{"error": msg})
+		return false
+	}
+	return true
 }
 
 // publishWS tells every member's open sessions that part of a workspace
@@ -233,7 +278,7 @@ func (h *Handlers) listWorkspaces(c *gin.Context) {
 	out := make([]workspaceResponse, 0, len(members))
 	for _, m := range members {
 		var ws models.Workspace
-		if h.db.First(&ws, "id = ?", m.WorkspaceID).Error == nil && (!ws.AssistantOff || viaOf(c) != "assistant") {
+		if h.db.First(&ws, "id = ?", m.WorkspaceID).Error == nil && (!ws.AssistantOff || viaOf(c) != "assistant") && auth.InScope(c, ws.ID, false) {
 			out = append(out, h.toWorkspaceResponse(ws, m))
 		}
 	}

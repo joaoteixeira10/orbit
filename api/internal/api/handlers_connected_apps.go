@@ -568,8 +568,8 @@ type appNoticeRequest struct {
 	// again. Alone (no title) nothing goes in the bell.
 	Refresh bool   `json:"refresh"`
 	Title   string `json:"title" binding:"max=200"`
-	Body  string `json:"body" binding:"max=1000"`
-	Link  string `json:"link" binding:"max=500"`
+	Body    string `json:"body" binding:"max=1000"`
+	Link    string `json:"link" binding:"max=500"`
 	// Group folds a repeat within a few minutes into the unread entry
 	// (e.g. one per reminder kind).
 	Group string `json:"group" binding:"max=60"`

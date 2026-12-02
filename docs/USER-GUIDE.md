@@ -1938,10 +1938,14 @@ Your name at the bottom of the sidebar → **Settings**. Sections:
 
 **API tokens**: **New token**, a name and an expiry. **Read-only** lets the
 token read your workspaces but not change them. **Limit this token's instance
-privileges** keeps only the admin privileges you tick — none ticked, the token
-keeps only your own workspaces and data (unlimited, it can do everything you
-can). The token is shown once. See
-[API](API.md).
+privileges** keeps only the admin privileges you tick — none ticked, no admin
+work (unlimited, it can do everything you can). **Limit which workspaces it
+reaches** gives it only the workspaces you choose, each **Read** or **Read and
+change**, and **Your own things** (Today, Quick Notes, My files, connected
+apps…) as one more choice: the others aren't there for it, and it never
+reaches your password, two-factor, passkeys, devices, other tokens or new
+workspaces. Your tokens list what each one reaches. The token is shown once.
+See [API](API.md).
 
 **Assistants (MCP)**: Claude, ChatGPT, Cursor and other assistants that
 speak MCP (the Model Context Protocol) can use Orbit as you — nearly

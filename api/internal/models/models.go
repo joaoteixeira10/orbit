@@ -309,9 +309,15 @@ type APIToken struct {
 	// workspace content. It never grants more than the owner has.
 	ScopePrivileges string `gorm:"type:text" json:"-"`
 	ReadOnly        bool   `gorm:"not null;default:false" json:"read_only"`
+	// Optional narrowing of what is the person's (PORTING 49): a JSON map
+	// workspace id (or "me": their own things) → "read" or "write"; "" = all
+	// of it, "{}" = none.
+	ScopeWorkspaces string `gorm:"type:text" json:"-"`
 	// Decoded scope for API responses (set in AfterFind / by the handler).
-	Privileges []string `gorm:"-" json:"privileges,omitempty"`
-	Limited    bool     `gorm:"-" json:"limited,omitempty"` // narrowed (privileges may be none)
+	Privileges        []string          `gorm:"-" json:"privileges,omitempty"`
+	Limited           bool              `gorm:"-" json:"limited,omitempty"` // narrowed (privileges may be none)
+	Workspaces        map[string]string `gorm:"-" json:"workspaces,omitempty"`
+	WorkspacesLimited bool              `gorm:"-" json:"workspaces_limited,omitempty"` // narrowed (may be none)
 	// Username of the token's owner (admin list only).
 	Username string `gorm:"-" json:"username,omitempty"`
 }
@@ -320,6 +326,11 @@ type APIToken struct {
 func (t *APIToken) AfterFind(*gorm.DB) error {
 	_ = json.Unmarshal([]byte(orEmptyList(t.ScopePrivileges)), &t.Privileges)
 	t.Limited = t.ScopePrivileges != ""
+	if t.ScopeWorkspaces != "" {
+		t.Workspaces = map[string]string{}
+		_ = json.Unmarshal([]byte(t.ScopeWorkspaces), &t.Workspaces)
+		t.WorkspacesLimited = true
+	}
 	return nil
 }
 

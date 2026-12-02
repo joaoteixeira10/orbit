@@ -11,7 +11,14 @@ or create pages. Read this when you want to automate Orbit.
   (shown once). It acts as you, in the workspaces you belong to. Tick
   **Read-only** for scripts that only read: they can't change anything in a
   workspace or create one. **Limit this token** narrows its instance
-  privileges (admin work). Send it as `Authorization: Bearer orb_…`.
+  privileges (admin work); **Limit which workspaces it reaches** gives it only
+  the workspaces you pick, each read or read-and-change, and your own things
+  (Today, Quick Notes, My files…) only if you pick them — other workspaces
+  answer 404, a change where it only reads 403, and your account's own
+  settings and security are out of its reach. Send it as
+  `Authorization: Bearer orb_…`.
+- Through the API: `POST /me/api-tokens` with `"limit_workspaces": true,
+  "workspaces": {"<workspace id>": "read" | "write", "me": "read" | "write"}`.
 - Admins see and revoke everyone's tokens in **Admin → API tokens**. A token
   can't create tokens or calendar feeds, and never carries owner status.
 

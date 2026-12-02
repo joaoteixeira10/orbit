@@ -59,8 +59,7 @@ func (h *Handlers) uploadTarget(c *gin.Context, target, id, need string) (string
 		wsID = t.WorkspaceID
 	case uploads.File:
 		if id == uploads.Me {
-			if need != models.WSViewer && auth.Effective(c).ReadOnly {
-				c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+			if !personalOK(c, need, "file") {
 				return "", false
 			}
 			return "", true
@@ -75,8 +74,7 @@ func (h *Handlers) uploadTarget(c *gin.Context, target, id, need string) (string
 			if n.OwnerID != auth.UserID(c) {
 				return notFound()
 			}
-			if need != models.WSViewer && auth.Effective(c).ReadOnly {
-				c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+			if !personalOK(c, need, "file") {
 				return "", false
 			}
 			return "", true
@@ -233,8 +231,7 @@ func (h *Handlers) uploadAccess(c *gin.Context, need string) (models.Upload, boo
 			c.JSON(http.StatusNotFound, gin.H{"error": "file not found"})
 			return u, false
 		}
-		if need != models.WSViewer && auth.Effective(c).ReadOnly {
-			c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+		if !personalOK(c, need, "file") {
 			return u, false
 		}
 		return u, true

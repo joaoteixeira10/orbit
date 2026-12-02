@@ -185,7 +185,7 @@ func (h *Handlers) search(c *gin.Context) {
 		wsIDs = []string{ws}
 	}
 	if search.Ready() {
-		c.JSON(http.StatusOK, h.searchIndex(c, q, wsIDs))
+		c.JSON(http.StatusOK, ownHits(c, h.searchIndex(c, q, wsIDs)))
 		return
 	}
 	// No workspaces: "IN ?" matches nothing, and the caller's own notes still
@@ -238,7 +238,22 @@ func (h *Handlers) search(c *gin.Context) {
 		s := e.StartsAt
 		out = append(out, searchHit{Kind: "event", ID: e.ID, WorkspaceID: e.WorkspaceID, Title: e.Title, Start: &s})
 	}
-	c.JSON(http.StatusOK, out)
+	c.JSON(http.StatusOK, ownHits(c, out))
+}
+
+// ownHits leaves out the person's own things (no workspace) for a token
+// that doesn't reach them (PORTING 49).
+func ownHits(c *gin.Context, hits []searchHit) []searchHit {
+	if auth.InScope(c, auth.ScopePersonal, false) {
+		return hits
+	}
+	out := hits[:0]
+	for _, x := range hits {
+		if x.WorkspaceID != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 // searchIndex answers a search from the full-text index: the best matches

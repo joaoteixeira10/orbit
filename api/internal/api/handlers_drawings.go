@@ -57,8 +57,7 @@ func (h *Handlers) drawingAccess(c *gin.Context, need string) (models.Drawing, b
 			c.JSON(http.StatusNotFound, gin.H{"error": "drawing not found"})
 			return d, false
 		}
-		if need != models.WSViewer && auth.Effective(c).ReadOnly {
-			c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+		if !personalOK(c, need, "drawing") {
 			return d, false
 		}
 		return d, true
@@ -406,8 +405,7 @@ func (h *Handlers) moveDrawing(c *gin.Context) {
 		}
 		d.WorkspaceID, d.OwnerID = ws.ID, ""
 	} else {
-		if auth.Effective(c).ReadOnly {
-			c.JSON(http.StatusForbidden, gin.H{"error": "this API token is read-only"})
+		if !personalOK(c, models.WSEditor, "drawing") {
 			return
 		}
 		d.WorkspaceID, d.OwnerID = "", uid

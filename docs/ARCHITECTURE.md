@@ -81,8 +81,12 @@ Every planner handler loads the resource, then calls `wsAccess(ws, need)`:
 
 1. not a member → **404** (ids reveal nothing);
 2. a write through a **read-only API token** → 403;
-3. role below `need` (viewer < editor < owner) → 403;
-4. a write in an **archived** workspace → 409.
+3. an **API token limited to some workspaces** (`auth.InScope`) that doesn't
+   list this one → **404**; a write where it only reads → 403 (the routes
+   outside workspaces — the person's own things, their account — are placed
+   by `tokenScope()` in `api/token_scope.go`);
+4. role below `need` (viewer < editor < owner) → 403;
+5. a write in an **archived** workspace → 409.
 
 Instance roles (`admin`, `member`, `none`) only gate administration,
 `system.updates` (update status in About) and `workspaces.create` — a person's own plus their groups' (`auth.GroupRoles`).

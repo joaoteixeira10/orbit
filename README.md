@@ -65,7 +65,8 @@ and season themes.
   OpenID Connect provider, SAML 2.0 — kept to your email domains if you
   like), accounts and groups provisioned by Okta or Entra (SCIM), groups
   that carry roles and workspaces, sign in with Gitea, GitHub or GitLab for
-  the git integration, API tokens (optionally read-only), a tamper-evident
+  the git integration, API tokens (optionally read-only, or limited to some
+  workspaces), a tamper-evident
   audit log (what an admin did as someone, said plainly), encrypted
   backups.
 - **Locked notes and pages** — a note or a page kept to you, encrypted in

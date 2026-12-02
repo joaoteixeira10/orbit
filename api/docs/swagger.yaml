@@ -237,6 +237,11 @@ definitions:
     type: object
   api.appSection:
     properties:
+      id:
+        description: |-
+          ID names the section for the person's folding (kept while its title
+          changes, e.g. "resets in 6 h").
+        type: string
       items:
         items:
           $ref: '#/definitions/api.appCardItem'
@@ -1058,17 +1063,31 @@ definitions:
       expires_in_days:
         description: 0 = never expires
         type: integer
+      limit_workspaces:
+        description: |-
+          And only these workspaces (and "me": the person's own things), each
+          "read" or "write" (limit_workspaces with none: none of it). Left off:
+          everything of theirs.
+        type: boolean
+      limited:
+        description: |-
+          Optional narrowing (never widens the owner's rights): only these
+          instance privileges (limited with none: no instance privilege, only
+          the person's own workspaces and data), and read-only access to
+          workspace content.
+        type: boolean
       name:
         type: string
       privileges:
-        description: |-
-          Optional narrowing (never widens the owner's rights): only these
-          instance privileges, and read-only access to workspace content.
         items:
           type: string
         type: array
       read_only:
         type: boolean
+      workspaces:
+        additionalProperties:
+          type: string
+        type: object
     required:
     - name
     type: object
@@ -5015,6 +5034,9 @@ definitions:
         type: string
       last_used_at:
         type: string
+      limited:
+        description: narrowed (privileges may be none)
+        type: boolean
       name:
         type: string
       prefix:
@@ -5033,6 +5055,13 @@ definitions:
       username:
         description: Username of the token's owner (admin list only).
         type: string
+      workspaces:
+        additionalProperties:
+          type: string
+        type: object
+      workspaces_limited:
+        description: narrowed (may be none)
+        type: boolean
     type: object
   models.CalDAVLink:
     properties:

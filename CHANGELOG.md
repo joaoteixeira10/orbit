@@ -18,8 +18,9 @@ merge, not at release time.
   itself. Kept on this device, the same on Today and the Connected apps
   page. The page lists your apps on the side — **All apps**, or one app's
   card on its own (`/connected/<id>`).
-- **Bigger cards**: up to 20 sections of 50 items (were 8 of 20); a section
-  can carry an `id` so its folding stays while its title changes.
+- **Bigger cards**: up to 20 sections of 50 items (were 8 of 20), and an
+  answer up to 512 KB (was 128 KB); a section can carry an `id` so its
+  folding stays while its title changes.
 - **An API token for your own data only**: **Limit this token's instance
   privileges** with none ticked now leaves no admin privilege (it meant all
   of yours, the same as not limiting it). Tokens made before keep what they

@@ -70,7 +70,7 @@ The app answers with JSON:
 | `lines` | no | Up to 8 plain lines under the sections, each optionally a link. |
 
 Everything is **text**: Orbit shows no HTML. Links must be `http` or `https`
-(anything else is dropped). Longer text is cut. The answer may be 128 KB at
+(anything else is dropped). Longer text is cut. The answer may be 512 KB at
 most and must come within 8 seconds.
 
 ### Ticking an item

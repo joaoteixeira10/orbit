@@ -14393,6 +14393,10 @@ const docTemplate = `{
         "api.appSection": {
             "type": "object",
             "properties": {
+                "id": {
+                    "description": "ID names the section for the person's folding (kept while its title\nchanges, e.g. \"resets in 6 h\").",
+                    "type": "string"
+                },
                 "items": {
                     "type": "array",
                     "items": {
@@ -15553,11 +15557,18 @@ const docTemplate = `{
                     "description": "0 = never expires",
                     "type": "integer"
                 },
+                "limit_workspaces": {
+                    "description": "And only these workspaces (and \"me\": the person's own things), each\n\"read\" or \"write\" (limit_workspaces with none: none of it). Left off:\neverything of theirs.",
+                    "type": "boolean"
+                },
+                "limited": {
+                    "description": "Optional narrowing (never widens the owner's rights): only these\ninstance privileges (limited with none: no instance privilege, only\nthe person's own workspaces and data), and read-only access to\nworkspace content.",
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
                 "privileges": {
-                    "description": "Optional narrowing (never widens the owner's rights): only these\ninstance privileges, and read-only access to workspace content.",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -15565,6 +15576,12 @@ const docTemplate = `{
                 },
                 "read_only": {
                     "type": "boolean"
+                },
+                "workspaces": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -21070,6 +21087,10 @@ const docTemplate = `{
                 "last_used_at": {
                     "type": "string"
                 },
+                "limited": {
+                    "description": "narrowed (privileges may be none)",
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -21095,6 +21116,16 @@ const docTemplate = `{
                 "username": {
                     "description": "Username of the token's owner (admin list only).",
                     "type": "string"
+                },
+                "workspaces": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "workspaces_limited": {
+                    "description": "narrowed (may be none)",
+                    "type": "boolean"
                 }
             }
         },

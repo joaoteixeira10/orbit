@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-02
+
 ### Added
 
 - **Connected apps have a page of their own.** Once you connect an app,

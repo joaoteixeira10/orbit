@@ -36,6 +36,7 @@ import { DEV_THEME_LIST, resolveCrest, resolveThemeAccent, type DevThemeId } fro
 import DevThemesCard from '@/components/admin/DevThemesCard.vue'
 import LegalCard from '@/components/admin/LegalCard.vue'
 import HolidayThemesCard from '@/components/admin/HolidayThemesCard.vue'
+import EventThemesCard from '@/components/admin/EventThemesCard.vue'
 import SeasonThemesCard from '@/components/admin/SeasonThemesCard.vue'
 import AssistantCard from '@/components/admin/AssistantCard.vue'
 import AdminAudit from '@/components/admin/AdminAudit.vue'
@@ -1044,9 +1045,11 @@ function switchTab(t: Tab) {
       <AdminAudit />
     </section>
 
-    <section v-else-if="tab === 'branding'" class="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-      <!-- LEFT column: Identity -->
-      <div class="flex flex-col gap-5">
+    <section v-else-if="tab === 'branding'" class="flex flex-col gap-5">
+      <!-- One run of cards in two columns the browser keeps level (CSS
+           columns, cards never split): no card is pinned to a side, so a
+           long one can't leave a gap beside it. -->
+      <div class="lg:columns-2 lg:gap-5 [&>*]:mb-5 [&>*]:min-w-0 [&>*]:break-inside-avoid [&>*:last-child]:mb-0">
       <!-- Identity -->
       <div class="card overflow-hidden">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3"><SlidersHorizontal class="h-[18px] w-[18px] text-text-2" /><h3 class="text-[14px] font-semibold">{{ t('adm.branding.identity') }}</h3></div>
@@ -1078,48 +1081,6 @@ function switchTab(t: Tab) {
           </div>
         </div>
       </div>
-
-      <!-- Developer themes (the shared card) -->
-      <DevThemesCard
-        v-model:enabled="brandForm.developer_themes_enabled"
-        v-model:theme="brandForm.developer_theme"
-        v-model:logo="brandForm.asset_source_logo"
-        v-model:wordmark="brandForm.asset_source_wordmark"
-        v-model:favicon="brandForm.asset_source_favicon"
-        v-model:personal="brandForm.developer_themes_personal"
-        :has-logo="!!brandForm.logo_data_url"
-        :has-favicon="!!brandForm.favicon_data_url"
-      />
-
-      <!-- Holiday themes: off, each in its season, or one now -->
-      <HolidayThemesCard />
-
-      <!-- Season themes: off, the season today is in, or one now -->
-      <SeasonThemesCard />
-
-      <!-- Privacy policy and terms: public at /privacy and /terms -->
-      <LegalCard />
-
-      <!-- Page history: how many versions a page keeps -->
-      <div class="card overflow-hidden" data-testid="history-admin">
-        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
-          <History class="h-[18px] w-[18px] text-text-2" /><h3 class="text-[14px] font-semibold">{{ t('history.title') }}</h3>
-        </div>
-        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveVersionsKept">
-          <p class="text-[12px] text-text-3">{{ t('history.keptHint') }}</p>
-          <label class="flex items-center gap-2 text-[13px]">
-            {{ t('history.keep') }}
-            <Input v-model.number="versionsKept" class="w-24!" type="number" min="5" max="1000" data-testid="versions-kept" />
-            {{ t('history.perPage') }}
-          </label>
-          <div><Button size="sm" type="submit" data-testid="versions-kept-save">{{ t('common.save') }}</Button></div>
-        </form>
-      </div>
-
-      </div><!-- /left column -->
-
-      <!-- RIGHT column: Assets → Display options → Live preview -->
-      <div class="flex flex-col gap-5">
       <!-- Display options -->
       <div class="card overflow-hidden">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3"><SlidersHorizontal class="h-[18px] w-[18px] text-text-2" /><h3 class="text-[14px] font-semibold">{{ t('adm.branding.display') }}</h3></div>
@@ -1219,10 +1180,47 @@ function switchTab(t: Tab) {
           </div>
         </div>
       </div>
+      <!-- Developer themes (the shared card) -->
+      <DevThemesCard
+        v-model:enabled="brandForm.developer_themes_enabled"
+        v-model:theme="brandForm.developer_theme"
+        v-model:logo="brandForm.asset_source_logo"
+        v-model:wordmark="brandForm.asset_source_wordmark"
+        v-model:favicon="brandForm.asset_source_favicon"
+        v-model:personal="brandForm.developer_themes_personal"
+        :has-logo="!!brandForm.logo_data_url"
+        :has-favicon="!!brandForm.favicon_data_url"
+      />
 
-      </div><!-- /right column -->
+      <!-- Holiday themes: off, each in its season, or one now -->
+      <HolidayThemesCard />
 
-      <div class="flex justify-end lg:col-span-2"><Button @click="saveBranding"><Send class="h-4 w-4" /> {{ t('adm.branding.save') }}</Button></div>
+      <!-- Season themes: off, the season today is in, or one now -->
+      <SeasonThemesCard />
+
+      <!-- Event themes from the theme shelf (only with one) -->
+      <EventThemesCard v-if="auth.isOwner" />
+
+      <!-- Privacy policy and terms: public at /privacy and /terms -->
+      <LegalCard />
+
+      <!-- Page history: how many versions a page keeps -->
+      <div class="card overflow-hidden" data-testid="history-admin">
+        <div class="flex items-center gap-2 border-b border-border px-5 py-3">
+          <History class="h-[18px] w-[18px] text-text-2" /><h3 class="text-[14px] font-semibold">{{ t('history.title') }}</h3>
+        </div>
+        <form class="flex flex-col gap-3 p-5" @submit.prevent="saveVersionsKept">
+          <p class="text-[12px] text-text-3">{{ t('history.keptHint') }}</p>
+          <label class="flex items-center gap-2 text-[13px]">
+            {{ t('history.keep') }}
+            <Input v-model.number="versionsKept" class="w-24!" type="number" min="5" max="1000" data-testid="versions-kept" />
+            {{ t('history.perPage') }}
+          </label>
+          <div><Button size="sm" type="submit" data-testid="versions-kept-save">{{ t('common.save') }}</Button></div>
+        </form>
+      </div>
+      </div>
+      <div class="flex justify-end"><Button @click="saveBranding"><Send class="h-4 w-4" /> {{ t('adm.branding.save') }}</Button></div>
     </section>
 
     <!-- ===== Notifications ===== -->

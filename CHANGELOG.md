@@ -6,6 +6,43 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **Event themes, without a new version.** A look for a day or a few (a
+  premiere, a launch) comes as a pack from a **theme shelf**
+  (`THEME_SHELF_URL`; its own small service, following a themes repo). On
+  its days everyone has it, over holiday, season and developer themes:
+  - one look, dark or light;
+  - its colours, a picture behind the page, a crest in the sidebar and the tab, a wordmark in place of the name, a font, falling pictures, a picture behind the selected Today (darkened in a light pack, so its white name stays readable);
+  - or, with `"none"` as its crest or wordmark, Orbit's mark or name hidden for its days;
+  - a banner, closed for the day with ×;
+  - or, with a secret word (`"secret"` in its pack; then it needs no days), for one person only: ↓↓↑↑→←→← and then the word, anywhere but a text field (no Enter: it's on a second after the last letter). It stays theirs until they turn it off in Settings → Appearance. The word never reaches a page, and a few tries a minute is the limit.
+
+  Each person can turn event themes off (Settings → Appearance).
+
+  Owner → Branding → **Event themes**:
+  - the shelf's state, every pack with its days, and the refused ones with why;
+  - a pack on today that another one wins over says so ("Not shown today");
+  - **clashes**: packs on the same days where only the start date or the folder name decides, with how to fix them on the shelf;
+  - **Preview for me** (the owner alone, whatever the days);
+  - **Turn on for everyone**: a pack on for everyone now, whatever its days, until a last day or **Stop** (it wins over the calendar; each person's switch still applies);
+  - **Secret words**: on (the default) or off for Orbit, and which packs have one (never the word);
+  - **Check now**.
+
+  Orbit asks the shelf every 2 minutes, checks every pack again, keeps them
+  (a shelf that's down changes nothing) and serves their files itself.
+  Without a shelf nothing is asked and nothing shows.
+
+### Changed
+
+- **A new Christmas theme: a cosy cabin.** Pine green and candlelight
+  (light and dark), a pine garland with warm lights and red berries along
+  the top of Home, real snowflakes drifting down, a wreath for the mark, a
+  frosted pine tile, and a snowy pine forest with a cabin's glowing windows
+  behind the page (a moonlit night in dark mode, a snowy afternoon in light;
+  original drawings). Holiday themes can now carry a picture like this; with
+  the glass on, it takes the landscape's place.
+
 ## [0.13.0] - 2026-12-02
 
 ### Added

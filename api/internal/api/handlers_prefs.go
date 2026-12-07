@@ -31,9 +31,14 @@ type prefsResponse struct {
 	DevTheme      string                    `json:"dev_theme"`     // "" (as the instance) | none | a theme id
 	HolidayTheme  string                    `json:"holiday_theme"` // "" (as the instance) | off | auto | a holiday
 	SeasonTheme   string                    `json:"season_theme"`  // "" (as the instance) | off | auto | a season
-	RemoteImages  string                    `json:"remote_images"` // ask | always
-	SketchColors  []string                  `json:"sketch_colors"` // their own palette in Quick Draw
-	EditorThemes  map[string]string         `json:"editor_themes"` // sheets / diagrams / whiteboards: light | dark
+	EventThemes   string                    `json:"event_themes"`  // "" (on, the default) | off
+	// EventThemePreview: the owner's preview of a pack, whatever its days.
+	EventThemePreview string `json:"event_theme_preview"`
+	// EventThemeSecret: the pack they turned on with its secret word ("" = none).
+	EventThemeSecret string            `json:"event_theme_secret"`
+	RemoteImages     string            `json:"remote_images"` // ask | always
+	SketchColors     []string          `json:"sketch_colors"` // their own palette in Quick Draw
+	EditorThemes     map[string]string `json:"editor_themes"` // sheets / diagrams / whiteboards: light | dark
 	// CalendarColors: own colours for calendars (a workspace id, list:<id>, sub:<id>, holidays).
 	CalendarColors map[string]string `json:"calendar_colors"`
 	// TaskViews: how each task list is shown (list, board, timeline).
@@ -95,39 +100,42 @@ func toPrefsResponse(p models.UserPrefs) prefsResponse {
 		_ = json.Unmarshal([]byte(p.FocusLengths), &lengths)
 	}
 	return prefsResponse{
-		CalendarColors: calColors,
-		TaskViews:      views,
-		CalendarHidden: calHidden,
-		FocusLengths:   lengths,
-		EditorThemes:   editors,
-		Timezone:       p.Timezone,
-		Theme:          p.Theme,
-		AccentColor:    p.AccentColor,
-		NotifyEvents:   p.NotifyEvents,
-		NotifyChannels: chans,
-		ChannelDetails: p.ChannelDetails,
-		WeekStart:      p.WeekStart,
-		TimeFormat:     orDefault(p.TimeFormat, "24h"),
-		NotifyPrefs:    inbox.PrefsOf(p),
-		DigestEnabled:  p.DigestEnabled,
-		DigestTime:     orDefault(p.DigestTime, "08:00"),
-		Locale:         p.Locale,
-		PageEditor:     orDefault(p.PageEditor, "visual"),
-		DevTheme:       p.DevTheme,
-		HolidayTheme:   p.HolidayTheme,
-		SeasonTheme:    p.SeasonTheme,
-		RemoteImages:   orDefault(p.RemoteImages, "ask"),
-		SketchColors:   colors,
-		DayFrom:        orDefault(p.DayFrom, "07:00"),
-		NightFrom:      orDefault(p.NightFrom, "20:00"),
-		QuietFrom:      p.QuietFrom,
-		QuietTo:        p.QuietTo,
-		QuietReminders: p.QuietReminders,
-		Quiet:          inbox.Quiet(p, time.Now()),
-		HolidayEffects: p.HolidayEffects,
-		Glass:          p.Glass,
-		Animations:     p.Animations,
-		Background:     orDefault(p.Background, "plain"),
+		CalendarColors:    calColors,
+		TaskViews:         views,
+		CalendarHidden:    calHidden,
+		FocusLengths:      lengths,
+		EditorThemes:      editors,
+		Timezone:          p.Timezone,
+		Theme:             p.Theme,
+		AccentColor:       p.AccentColor,
+		NotifyEvents:      p.NotifyEvents,
+		NotifyChannels:    chans,
+		ChannelDetails:    p.ChannelDetails,
+		WeekStart:         p.WeekStart,
+		TimeFormat:        orDefault(p.TimeFormat, "24h"),
+		NotifyPrefs:       inbox.PrefsOf(p),
+		DigestEnabled:     p.DigestEnabled,
+		DigestTime:        orDefault(p.DigestTime, "08:00"),
+		Locale:            p.Locale,
+		PageEditor:        orDefault(p.PageEditor, "visual"),
+		DevTheme:          p.DevTheme,
+		HolidayTheme:      p.HolidayTheme,
+		SeasonTheme:       p.SeasonTheme,
+		EventThemes:       p.EventThemes,
+		EventThemePreview: p.EventThemePreview,
+		EventThemeSecret:  p.EventThemeSecret,
+		RemoteImages:      orDefault(p.RemoteImages, "ask"),
+		SketchColors:      colors,
+		DayFrom:           orDefault(p.DayFrom, "07:00"),
+		NightFrom:         orDefault(p.NightFrom, "20:00"),
+		QuietFrom:         p.QuietFrom,
+		QuietTo:           p.QuietTo,
+		QuietReminders:    p.QuietReminders,
+		Quiet:             inbox.Quiet(p, time.Now()),
+		HolidayEffects:    p.HolidayEffects,
+		Glass:             p.Glass,
+		Animations:        p.Animations,
+		Background:        orDefault(p.Background, "plain"),
 	}
 }
 
@@ -394,6 +402,31 @@ func (h *Handlers) updatePrefs(c *gin.Context) {
 			return
 		}
 		updates["dev_theme"] = *req.DevTheme
+	}
+	if req.EventThemes != nil {
+		if *req.EventThemes != "" && *req.EventThemes != "off" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "event_themes must be empty (on) or off"})
+			return
+		}
+		updates["event_themes"] = *req.EventThemes
+	}
+	if req.EventThemePreview != nil {
+		if !auth.IsOwner(c) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "only the owner previews event themes"})
+			return
+		}
+		if !validEventPreview(*req.EventThemePreview) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "event_theme_preview must be a pack's id or empty"})
+			return
+		}
+		updates["event_theme_preview"] = *req.EventThemePreview
+	}
+	if req.EventThemeSecret != nil {
+		if *req.EventThemeSecret != "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "event_theme_secret can only be cleared; a pack's word turns one on (POST /event-themes/secret)"})
+			return
+		}
+		updates["event_theme_secret"] = ""
 	}
 	if req.HolidayTheme != nil {
 		if *req.HolidayTheme != "" && validHolidayTheme(*req.HolidayTheme) != *req.HolidayTheme {

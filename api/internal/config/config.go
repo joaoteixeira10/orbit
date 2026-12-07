@@ -125,6 +125,13 @@ type Config struct {
 	// EmbedSites are the sites the Apps module may show in a frame (scheme +
 	// host [+ port]), until the owner sets them in Owner settings.
 	EmbedSites []string // EMBED_SITES (comma list)
+	// ThemeShelfURL is the theme shelf Orbit fetches event themes from
+	// (PROJECT-BLUEPRINT §9.6); empty = event themes off: nothing is asked
+	// and nothing shows. ThemeShelfToken is its SHELF_TOKEN, if it has one.
+	// The packs are kept in EventThemesDir (next to the uploads).
+	ThemeShelfURL   string // THEME_SHELF_URL
+	ThemeShelfToken string // THEME_SHELF_TOKEN
+	EventThemesDir  string // EVENT_THEMES_DIR
 
 	// Optional app-terminated HTTPS for the MAIN listener. When both are set the
 	// app serves HTTPS on HTTPAddr itself (run with nothing in front, or encrypt
@@ -186,6 +193,10 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	shelfToken, err := prov.Get("THEME_SHELF_TOKEN")
+	if err != nil {
+		return nil, err
+	}
 	c := &Config{
 		HTTPAddr:            env("HTTP_ADDR", ":8080"),
 		GinMode:             env("GIN_MODE", "debug"),
@@ -203,6 +214,9 @@ func Load() (*Config, error) {
 		AppServers:          splitNonEmpty(env("APP_SERVERS", "")),
 		DrawioURL:           env("DRAWIO_URL", "https://embed.diagrams.net"),
 		EmbedSites:          splitNonEmpty(env("EMBED_SITES", "")),
+		ThemeShelfURL:       strings.TrimRight(env("THEME_SHELF_URL", ""), "/"),
+		ThemeShelfToken:     shelfToken,
+		EventThemesDir:      env("EVENT_THEMES_DIR", ""),
 		MaxBodyBytes:        int64(envInt("MAX_BODY_BYTES", 4<<20)), // 4 MiB
 		UploadMaxBytes:      int64(envInt("UPLOAD_MAX_MB", 25)) << 20,
 		UploadQuotaBytes:    int64(envInt("UPLOAD_QUOTA_MB", 2048)) << 20,
@@ -256,6 +270,15 @@ func Load() (*Config, error) {
 		if c.DBDriver == "sqlite" {
 			c.UploadDir = filepath.Join(filepath.Dir(c.DBURL), "files")
 		}
+	}
+	if c.EventThemesDir == "" {
+		c.EventThemesDir = "/data/event-themes"
+		if c.DBDriver == "sqlite" {
+			c.EventThemesDir = filepath.Join(filepath.Dir(c.DBURL), "event-themes")
+		}
+	}
+	if c.ThemeShelfURL != "" && !strings.HasPrefix(c.ThemeShelfURL, "http://") && !strings.HasPrefix(c.ThemeShelfURL, "https://") {
+		return nil, fmt.Errorf("THEME_SHELF_URL must be an http or https address (the theme shelf), got %q", c.ThemeShelfURL)
 	}
 
 	// In release mode secrets must be supplied explicitly. In dev we fall back

@@ -1,3 +1,4 @@
+import type { EventPack, EventWindow } from '@/lib/eventThemes'
 import { api } from '@/lib/api'
 import type { User, Role, AuditEntry, Branding, About, NotifConfig, NotifStatus, NotifyPrefs, OIDCConfig, APIToken } from './types'
 
@@ -106,6 +107,63 @@ export const auditApi = {
     ),
   verify: () => api<{ ok: boolean; checked: number; broken_at?: string; reason?: string }>('/audit/verify'),
 }
+// Event themes (from the theme shelf; PROJECT-BLUEPRINT §9.6).
+export interface OwnerEventTheme {
+  id: string
+  name: string
+  hash: string
+  days: EventWindow[]
+  banner?: Record<string, string>
+  crest?: string
+  /** It has a secret word (never sent: only that there is one). */
+  secret?: boolean
+}
+/** The owner's pick: a pack on for everyone, until its last day ("" = until stopped). */
+export interface EventEveryone {
+  id: string
+  until?: string
+}
+export interface EventShelfStatus {
+  shelf: string
+  version?: string
+  branch?: string
+  commit?: string
+  last_try?: string
+  last_ok?: string
+  failing_since?: string
+  error?: string
+  broken?: { id: string; problems: string[] }[]
+}
+/** Days on which several packs are on: the one shown, the hidden ones, and
+ *  why (themepack.Run). clash: only the later start or the name decided. */
+export interface EventRun {
+  from: string
+  to: string
+  shown: string
+  hidden: string[]
+  by: 'shorter' | 'own' | 'later' | 'name'
+  clash?: boolean
+}
+export interface OwnerEventThemes {
+  enabled: boolean
+  status?: EventShelfStatus
+  packs: OwnerEventTheme[]
+  overlaps?: EventRun[]
+  everyone?: EventEveryone | null
+  /** Secret words work (the owner's switch). */
+  secrets?: boolean
+}
+export const eventThemesApi = {
+  list: () => api<{ enabled: boolean; packs: EventPack[]; everyone?: EventEveryone | null; secrets?: boolean }>('/event-themes'),
+  // A pack's secret word (typed after the secret code): that pack, now this person's.
+  secret: (word: string) => api<{ pack: EventPack }>('/event-themes/secret', { method: 'POST', body: JSON.stringify({ word }) }),
+  // The owner: a pack on for everyone until a day ("" id = stop); secret words on or off.
+  setEveryone: (id: string, until = '') => api<OwnerEventThemes>('/owner/event-themes/everyone', { method: 'PUT', body: JSON.stringify({ id, until }) }),
+  setSecrets: (allow: boolean) => api<OwnerEventThemes>('/owner/event-themes/secrets', { method: 'PUT', body: JSON.stringify({ allow }) }),
+  owner: () => api<OwnerEventThemes>('/owner/event-themes'),
+  check: () => api<OwnerEventThemes>('/owner/event-themes/check', { method: 'POST' }),
+}
+
 export const settingsApi = {
   branding: () => api<Branding>('/branding'),
   update: (body: Partial<Branding>) => api<Branding>('/settings', { method: 'PUT', body: JSON.stringify(body) }),

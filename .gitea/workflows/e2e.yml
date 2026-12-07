@@ -72,6 +72,8 @@ jobs:
           E2E_CALDAV_URL: http://radicale:5232
           # The connected-apps test's own app, on this machine.
           APP_SERVERS: http://127.0.0.1:18089
+          # the event themes test serves a theme shelf here (Owner → Branding → Check now asks it)
+          THEME_SHELF_URL: http://127.0.0.1:18090
         run: |
           /tmp/orbit & SRV=$!
           trap 'kill "$SRV" 2>/dev/null || true' EXIT

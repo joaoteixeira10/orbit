@@ -14,9 +14,15 @@ const decors = computed(() => {
   return h ? ([h.decor, h.extraDecor].filter(Boolean) as Decor[]) : []
 })
 
-const lights = computed(() => {
+const lightsDecor = computed(() => {
   const d = decors.value.find((x) => x.kind === 'lights')
-  return d?.kind === 'lights' ? lightsLayout(d.count) : null
+  return d?.kind === 'lights' ? d : null
+})
+const lights = computed(() => (lightsDecor.value ? lightsLayout(lightsDecor.value.count, lightsDecor.value.colors) : null))
+// Berries on a pine garland: a little cluster where each scallop meets the next.
+const berries = computed(() => {
+  const n = lightsDecor.value?.garland ? lightsDecor.value.count : 0
+  return Array.from({ length: Math.max(0, n - 1) }, (_, i) => ({ leftPct: ((i + 1) / n) * 100, flip: i % 2 === 1 }))
 })
 const bunting = computed(() => {
   const d = decors.value.find((x) => x.kind === 'bunting')
@@ -41,8 +47,15 @@ function drops(d: Extract<Decor, { kind: 'drop' }>) {
     <template v-for="(d, n) in decors" :key="n">
       <template v-if="d.kind === 'lights' && lights">
         <svg class="h-wire" :viewBox="lights.viewBox" preserveAspectRatio="none">
-          <path :d="lights.wire" fill="none" stroke="var(--h-wire)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+          <!-- A pine garland: a dark bough, needles drawn as dashes over it, light tips. -->
+          <template v-if="lightsDecor?.garland">
+            <path :d="lights.wire" fill="none" stroke="#163f2b" stroke-width="10" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            <path :d="lights.wire" fill="none" stroke="#2c6a48" stroke-width="8" stroke-dasharray="2 2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            <path :d="lights.wire" fill="none" stroke="#4f9a6c" stroke-width="4" stroke-dasharray="1 4" stroke-dashoffset="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          </template>
+          <path v-else :d="lights.wire" fill="none" stroke="var(--h-wire)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
         </svg>
+        <span v-for="(b, i) in berries" :key="'b' + i" class="h-berries" :class="{ flip: b.flip }" :style="{ left: `${b.leftPct}%` }" />
         <span
           v-for="(b, i) in lights.bulbs"
           :key="i"
@@ -112,6 +125,20 @@ function drops(d: Extract<Decor, { kind: 'drop' }>) {
   width: 8px;
   flex-direction: column;
   align-items: center;
+}
+.h-berries {
+  position: absolute;
+  top: -1px;
+  width: 10px;
+  height: 8px;
+  translate: -50% 0;
+  background:
+    radial-gradient(circle at 30% 60%, #e5484d 0 2px, transparent 2.4px),
+    radial-gradient(circle at 70% 55%, #c92f3b 0 2px, transparent 2.4px),
+    radial-gradient(circle at 50% 25%, #ef5a62 0 1.8px, transparent 2.2px);
+}
+.h-berries.flip {
+  scale: -1 1;
 }
 .h-bulb-cap {
   width: 5px;

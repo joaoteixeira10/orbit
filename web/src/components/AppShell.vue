@@ -24,6 +24,10 @@ import { wireNotesLive } from '@/stores/notes'
 import { wireInboxLive } from '@/stores/inbox'
 import { useFocusStore, wireFocusLive, clockOf } from '@/stores/focus'
 import { useHolidayStore } from '@/stores/holiday'
+import { useEventThemeStore } from '@/stores/eventTheme'
+import EventBanner from '@/components/EventBanner.vue'
+import { useEventSecretCode } from '@/lib/eventSecretCode'
+import { onLiveEvent } from '@/lib/live'
 import { drawingsApi } from '@/components/draw/drawing'
 import { emptySketch } from '@/lib/sketch'
 import { refreshPush } from '@/lib/push'
@@ -54,10 +58,23 @@ const branding = useBrandingStore()
 // A holiday theme (the owner's): its colours on, re-checked every minute (a
 // season starts and ends; New Year's hours count down).
 const holiday = useHolidayStore()
+// An event theme (from the theme shelf): over holiday and season themes.
+const eventTheme = useEventThemeStore()
+useEventSecretCode() // the secret code: a pack's word turns it on for this person
 // The assistant (when the owner set one up): ✦ beside the inbox, ⌘J.
 const assistant = useAssistantStore()
 void assistant.loadStatus()
-watch(() => [holiday.look?.id, holiday.mode], () => holiday.apply(), { immediate: true })
+watch(() => [holiday.look?.id, holiday.mode, eventTheme.active?.hash], () => holiday.apply(), { immediate: true })
+// An event theme starts or ends (its day, a new pack, the owner's preview,
+// this person's switch): its dark or light, accent and tab icon follow.
+watch(
+  () => eventTheme.active?.id + '@' + eventTheme.active?.hash,
+  () => {
+    prefs.applyTheme()
+    branding.applyAccent()
+    branding.applyFavicon()
+  },
+)
 // Impersonating: its own theme over every other (branding, holiday stores).
 watch(
   () => !!auth.impersonator,
@@ -67,7 +84,12 @@ watch(
   },
   { immediate: true },
 )
-const holidayClock = window.setInterval(() => holiday.tick(), 60_000)
+const holidayClock = window.setInterval(() => {
+  holiday.tick()
+  eventTheme.tick()
+}, 60_000)
+// The shelf's packs changed: fetch them again.
+const offEventThemes = onLiveEvent('event-themes', () => void eventTheme.load())
 // Its falling snow, bats, confetti… over every page: each person's Effects,
 // never with reduced motion.
 const still = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -77,7 +99,11 @@ still.addEventListener('change', onMotion)
 onUnmounted(() => {
   window.clearInterval(holidayClock)
   still.removeEventListener('change', onMotion)
+  offEventThemes()
+  eventTheme.clear()
   holiday.clear()
+  // Signed out: the sign-in page is plain (its own dark or light, accent, icon).
+  prefs.applyTheme()
 })
 const toast = useToastStore()
 const wss = useWorkspacesStore()
@@ -101,6 +127,7 @@ watch(
     wireNotesLive()
     wireInboxLive()
     wireFocusLive()
+    void eventTheme.load()
     void refreshPush().catch(() => {})
     try {
       await Promise.all([wss.load(), wss.loadFavorites(), wss.loadCatalog()])
@@ -472,7 +499,8 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
             <img v-else :src="DEFAULT_MARK" alt="" class="logo" aria-hidden="true" />
           </template>
           <template v-if="branding.showName">
-            <b v-if="branding.wordmarkIsTheme && branding.theme" class="brand-word blackletter" :style="{ color: branding.theme.mark, '-webkit-text-stroke': `1.6px ${branding.theme.halo}` }">UBonito</b>
+            <img v-if="branding.wordmarkUrl" :src="branding.wordmarkUrl" :alt="branding.appName" class="brand-wordmark" data-testid="event-wordmark" />
+            <b v-else-if="branding.wordmarkIsTheme && branding.theme" class="brand-word blackletter" :style="{ color: branding.theme.mark, '-webkit-text-stroke': `1.6px ${branding.theme.halo}` }">UBonito</b>
             <b v-else class="truncate">{{ branding.appName }}</b>
           </template>
           <span class="ml-auto" />
@@ -684,6 +712,8 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
         <Button variant="secondary" size="sm" @click="stopImpersonating">{{ t('impersonate.return') }}</Button>
       </div>
 
+      <EventBanner />
+
       <!-- Narrow screens: a slim bar with the menu and search. -->
       <header v-if="narrow || sideHidden" class="topbar">
         <div class="tb-side">
@@ -723,8 +753,8 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
     </template>
     <button v-if="railHere && !rail.open && !phone" type="button" class="rail-tab" :title="t('outline.title')" :aria-label="t('outline.title')" data-testid="rail-open" @click="setRailOpen(true)"><PanelRight class="h-4 w-4" /></button>
 
-    <HolidayParticles v-if="holiday.look && prefs.holidayEffects && motionOk" />
-    <GlassScene v-if="holiday.look && prefs.glass > 0" />
+    <HolidayParticles v-if="holiday.particles && prefs.holidayEffects && motionOk" />
+    <GlassScene v-if="holiday.look && !holiday.event && !holiday.background && prefs.glass > 0" />
     <AssistantPanel />
     <LockPinDialog />
     <CommandPalette :open="paletteOpen" @close="paletteOpen = false" @new-workspace="newWsOpen = true" @new-task="onNewTask" @quick-note="quickNoteOpen = true" />
@@ -834,6 +864,21 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
   height: 24px;
   flex: none;
   border-radius: 6px;
+}
+.brand-wordmark {
+  /* Shrinks to the room the row's buttons leave, scaled down whole
+     (never cut): a wide wordmark is smaller, not clipped. */
+  flex: 0 1 auto;
+  min-width: 0;
+  width: auto;
+  height: 30px;
+  max-width: 150px;
+  object-fit: contain;
+  object-position: left center;
+}
+.brand:has(.brand-wordmark) .logo {
+  width: 30px;
+  height: 30px;
 }
 .brand-word {
   font-size: 19px;

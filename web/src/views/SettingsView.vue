@@ -7,6 +7,8 @@ import { useAssistantStore } from '@/stores/assistant'
 import PhotoCrop from '@/components/ui/PhotoCrop.vue'
 import DevThemePicker from '@/components/DevThemePicker.vue'
 import HolidayThemePicker from '@/components/HolidayThemePicker.vue'
+import { useEventThemeStore } from '@/stores/eventTheme'
+import { activeOn, windowLabel } from '@/lib/eventThemes'
 import { useBrandingStore } from '@/stores/branding'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
@@ -44,6 +46,17 @@ const prefs = usePrefsStore()
 // The system's reduced motion holds the app still whatever the switch says.
 const systemStill = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const branding = useBrandingStore()
+// Event themes (from the theme shelf): what's on now, or what comes next.
+const eventTheme = useEventThemeStore()
+const eventNow = computed(() => {
+  const today = eventTheme.today
+  const on = activeOn(eventTheme.packs, today)
+  if (on) return t('eventThemes.nowOn', { name: on.name })
+  let next: { name: string; w: { from: string; to: string } } | null = null
+  for (const p of eventTheme.packs)
+    for (const w of p.days) if (w.from > today && (!next || w.from < next.w.from)) next = { name: p.name, w }
+  return next ? t('eventThemes.next', { name: next.name, when: windowLabel(next.w, locale.value) }) : t('eventThemes.noneComing')
+})
 const auth = useAuthStore()
 const wss = useWorkspacesStore()
 const { t } = useI18n()
@@ -604,7 +617,24 @@ onMounted(loadSessions)
               </div>
               <Toggle :model-value="prefs.animations" :aria-label="t('acct.appearance.animations')" data-testid="animations-toggle" @update:model-value="prefs.setAnimations" />
             </div>
-            <div v-if="branding.holidayTheme !== 'off' || branding.seasonTheme !== 'off'" class="flex items-center justify-between gap-4 border-t border-border pt-5">
+            <!-- Event themes (from the theme shelf): on their days, or never for me. -->
+            <div v-if="eventTheme.enabled" class="flex items-center justify-between gap-4 border-t border-border pt-5" data-testid="my-event-themes">
+              <div>
+                <div class="text-[13px] font-semibold">{{ t('eventThemes.mine') }}</div>
+                <div class="text-[12px] text-text-3">{{ t('eventThemes.mineHint') }}</div>
+                <div class="mt-1 text-[12px] text-text-2">{{ eventNow }}</div>
+              </div>
+              <Toggle :model-value="prefs.eventThemes !== 'off'" :aria-label="t('eventThemes.mine')" data-testid="event-themes-toggle" @update:model-value="(v: boolean) => prefs.setEventThemes(v ? '' : 'off')" />
+            </div>
+            <!-- The pack this person turned on with its secret word: theirs until they turn it off. -->
+            <div v-if="eventTheme.mine" class="flex items-center justify-between gap-4 border-t border-border pt-5" data-testid="my-secret-theme">
+              <div>
+                <div class="text-[13px] font-semibold">{{ t('eventThemes.mySecret', { name: eventTheme.mine.name }) }}</div>
+                <div class="text-[12px] text-text-3">{{ t('eventThemes.mySecretHint') }}</div>
+              </div>
+              <Button variant="secondary" size="sm" data-testid="my-secret-off" @click="prefs.clearEventThemeSecret()">{{ t('eventThemes.mySecretOff') }}</Button>
+            </div>
+            <div v-if="branding.holidayTheme !== 'off' || branding.seasonTheme !== 'off' || eventTheme.enabled" class="flex items-center justify-between gap-4 border-t border-border pt-5">
               <div><div class="text-[13px] font-semibold">{{ t('holiday.effectsSetting') }}</div><div class="text-[12px] text-text-3">{{ t('holiday.effectsHint') }}</div></div>
               <Toggle :model-value="prefs.holidayEffects" :aria-label="t('holiday.effectsSetting')" data-testid="holiday-effects" @update:model-value="prefs.setHolidayEffects" />
             </div>

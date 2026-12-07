@@ -391,21 +391,32 @@ func main() {
 	git.Inbox = notes // new issues and forge assignments, told to people
 	// CalDAV: workspace calendars kept in step with iCloud / Nextcloud ones.
 	dav := caldav.New(gdb, sealer, log).NotifyHub(hub)
+	// Event themes: the theme shelf's packs, kept current (only with
+	// THEME_SHELF_URL; otherwise nothing is asked and nothing shows).
+	eventThemes := api.NewEventThemes(cfg.ThemeShelfURL, cfg.ThemeShelfToken, cfg.EventThemesDir, log,
+		func() { hub.Broadcast(`{"type":"event-themes"}`) })
+	themesCtx, stopThemes := context.WithCancel(context.Background())
+	defer stopThemes()
+	if eventThemes != nil {
+		eventThemes.Start(themesCtx)
+		log.Info("event themes from the theme shelf", zap.String("shelf", cfg.ThemeShelfURL))
+	}
 	router := api.New(api.Deps{
-		Cfg:      cfg,
-		DB:       gdb,
-		Log:      log,
-		Auth:     authMgr,
-		Audit:    auditRec,
-		Updates:  updates,
-		Notify:   notifier,
-		Sealer:   sealer,
-		OIDC:     oidcSvc,
-		WebAuthn: waMgr,
-		Events:   hub,
-		Inbox:    notes,
-		Git:      git,
-		CalDAV:   dav,
+		Cfg:         cfg,
+		DB:          gdb,
+		Log:         log,
+		Auth:        authMgr,
+		Audit:       auditRec,
+		Updates:     updates,
+		Notify:      notifier,
+		Sealer:      sealer,
+		OIDC:        oidcSvc,
+		WebAuthn:    waMgr,
+		Events:      hub,
+		Inbox:       notes,
+		Git:         git,
+		CalDAV:      dav,
+		EventThemes: eventThemes,
 	})
 
 	// Background scheduler: update checks, token sweeps, backups, calendar

@@ -2,9 +2,38 @@ import { defineStore } from 'pinia'
 import { useBrandingStore } from '@/stores/branding'
 import { cssVars, resolveHoliday, type Holiday, type Look, type Mode } from '@/lib/holidayThemes'
 import { resolveSeason, type Season } from '@/lib/seasonThemes'
+import { useEventThemeStore } from '@/stores/eventTheme'
+import type { EventPack } from '@/lib/eventThemes'
+import { eventParticles } from '@/lib/eventLook'
+import type { Particles } from '@/lib/holidayThemes'
 
 // The custom properties apply() set last, removed before the next.
 let applied: string[] = []
+
+// An event theme's background picture and font (html.event-theme,
+// .event-bg, .event-font; styles/holiday.css): set, or taken off with null.
+let eventFont: FontFace | null = null
+let eventFontSrc = ''
+function applyEvent(p: EventPack | null) {
+  const root = document.documentElement
+  root.classList.toggle('event-theme', !!p)
+  root.classList.toggle('event-bg', !!p?.background)
+  if (p?.background) root.style.setProperty('--event-bg', `url("${p.background}")`)
+  else root.style.removeProperty('--event-bg')
+  const font = p?.font ?? ''
+  if (eventFont && eventFontSrc !== font) {
+    document.fonts.delete(eventFont)
+    eventFont = null
+  }
+  root.classList.toggle('event-font', !!font)
+  if (font && !eventFont) {
+    const f = new FontFace('OrbitEventFont', `url("${font}") format("woff2")`, { display: 'swap' })
+    eventFont = f
+    eventFontSrc = font
+    document.fonts.add(f)
+    void f.load().catch(() => root.classList.remove('event-font'))
+  }
+}
 
 // Holiday and season themes: which one shows — the owner's settings (or this
 // person's own, when the owner lets each choose): off, auto (the one whose
@@ -21,6 +50,7 @@ export const useHolidayStore = defineStore('holiday', {
     active(): Holiday | null {
       const b = useBrandingStore()
       if (b.impersonating) return null // the impersonation theme instead
+      if (useEventThemeStore().active) return null // an event theme sets holidays aside
       const set = b.effectiveHolidayTheme
       return set === 'off' ? null : resolveHoliday(set, this.now)
     },
@@ -29,14 +59,37 @@ export const useHolidayStore = defineStore('holiday', {
       if (this.active) return null
       const b = useBrandingStore()
       if (b.impersonating) return null
+      if (useEventThemeStore().active) return null // an event theme sets seasons aside
       const set = b.effectiveSeasonTheme
       return set === 'off' ? null : resolveSeason(set, this.now)
     },
-    // What colours the app now: the holiday, else the season.
+    // The event theme that's on (from the theme shelf), if any.
+    event(): Look | null {
+      return useEventThemeStore().look
+    },
+    // What colours the app now: an event theme (when it brings colours;
+    // while one is on, holidays and seasons are set aside either way), else
+    // the holiday, else the season.
     look(): Look | null {
+      if (useEventThemeStore().active) return this.event
       return this.active ?? this.season
     },
+    // What falls now: an event theme's pictures (whether or not it brings
+    // colours), else the look's.
+    particles(): Particles | null {
+      const ev = useEventThemeStore().active
+      const p = ev ? eventParticles(ev) : (this.look?.particles ?? null)
+      return p && p.count > 0 ? p : null
+    },
+    // The look's picture behind the page, for this mode (a holiday's, e.g.
+    // Christmas); an event theme's own picture is applyEvent's.
+    background(): string {
+      if (useEventThemeStore().active) return ''
+      return this.look?.art.background?.[this.mode] ?? ''
+    },
     mode(): Mode {
+      const ev = useEventThemeStore().active
+      if (ev?.colors) return ev.scheme // one look: its own dark or light
       return useBrandingStore().dark ? 'dark' : 'light'
     },
   },
@@ -50,6 +103,16 @@ export const useHolidayStore = defineStore('holiday', {
       applied = []
       const h = this.look
       root.classList.toggle('holiday', !!h)
+      const ev = useEventThemeStore().active
+      applyEvent(ev)
+      // No event: the holiday's own picture, if it has one (the same layer:
+      // styles/event-theme.css, under a veil of the look's ground).
+      if (!ev) {
+        const bg = this.background
+        root.classList.toggle('event-bg', !!bg)
+        if (bg) root.style.setProperty('--event-bg', `url("${bg}")`)
+        else root.style.removeProperty('--event-bg')
+      }
       if (!h) {
         delete root.dataset.holiday
         return
@@ -84,6 +147,7 @@ export const useHolidayStore = defineStore('holiday', {
       applied = []
       root.classList.remove('holiday')
       delete root.dataset.holiday
+      applyEvent(null)
     },
   },
 })

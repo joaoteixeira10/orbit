@@ -1902,7 +1902,11 @@ Your name at the bottom of the sidebar → **Settings**. Sections:
   **Theme effects** instead. **Editors**: **Sheets**, **Diagrams (draw.io)** and
   **Whiteboards** each **As the theme**, or always **Light** / **Dark** —
   say Sheets and draw.io light in a dark Orbit (draw.io takes it when it
-  next opens).
+  next opens). **Event themes** (when the server has a theme shelf): on, the
+  look of a premiere or a launch on its days (with what's on now or next
+  under it), or off to keep your own; the banner they bring closes for the
+  day with ×. A pack you turned on with its secret word shows as **Your
+  secret theme**, with **Turn off**.
   When the owner lets each person choose, **Developer theme**: as the
   instance (the default), none, or one of the seven themes — for you only.
   Likewise, when the owner allows each, **Holiday theme** and **Season
@@ -2310,7 +2314,8 @@ logo, the Today tile in its pattern, and falling snow, bats, confetti or
 petals; on the overviews (your Home and each workspace's) also lights,
 bunting or things on threads along the top and art on the cards, and by your
 greeting a countdown ("51 days to Christmas"; New Year's in hours on 31
-December). Pick **Off**, **Automatic** — each in its season:
+December). Christmas also puts a snowy pine forest with a glowing cabin behind
+the page (a moonlit night in dark mode, a snowy afternoon in light). Pick **Off**, **Automatic** — each in its season:
 Halloween 25–31 October, Christmas 20–26 December, New Year's Eve
 27 December – 1 January, Easter Palm Sunday – Easter Monday, Santos Populares
 10–14 June, Lunar New Year three days before to four days after (the card
@@ -2330,6 +2335,36 @@ Pick **Off**, **Automatic** — spring 20 March – 20 June, summer 21 June –
 19 March — or one of the four, shown now whatever the date. A holiday theme
 in its days shows instead. With **Let each person choose** on, everyone can
 pick their own season theme, or none, in **Settings → Appearance**.
+
+**Event themes** (only when the server has a theme shelf, `THEME_SHELF_URL`):
+a look for a day or a few — a premiere, a launch, a birthday — made without a
+new version of Orbit. Each comes as a pack on the theme shelf: its colours (one
+look, dark or light, whatever each person's own), a picture behind the page,
+its crest in the sidebar and the browser tab, a wordmark in place of the
+app's name (a pack can also hide Orbit's own mark or name for its days),
+a font, pictures falling as
+the holiday themes' snow, and a line across the top of the page. On its days
+everyone has it, over a holiday, season or developer theme, unless they
+turned event themes off in **Settings → Appearance**; when two overlap, the
+shorter one shows, then one made for Orbit over one for every app. The card
+lists the shelf (the branch and commit it's on, when it last answered, or
+since when it hasn't) and every pack with its days — **On now**, **Not shown
+today** (another pack wins the day), coming, or **Past** — any **clash**
+(packs on the same days where only the start date or the folder name
+decides, most likely a mistake to fix on the shelf), and the ones the shelf
+refused, with why. **Preview for me** shows a pack to you alone, whatever its days
+(**Stop** on the banner, or the button again, ends it); **Check now** asks the
+shelf at once (otherwise every 2 minutes). **Turn on for everyone** puts a
+pack on for everyone now, whatever its days, until its **Last day** or until
+**Stop**; it wins over the calendar, and each person's own switch still
+applies. A pack can also have a **secret word**: whoever types ↓ ↓ ↑ ↑ → ← → ←
+and then the word (anywhere but a text field; no Enter: it's on a second
+after the last letter) gets that pack, for
+themselves, until they turn it off in **Settings → Appearance**. The card
+marks those packs (**Secret word**; never the word itself), and **Secret
+words** turns them off for Orbit. A pack is data only — colours,
+pictures, fonts, words — checked by the shelf and again by Orbit, and served
+from Orbit's own address; how to write one is in the themes repo's README.
 
 > Try ↑ ↑ ↓ ↓ ← → ← → B A anywhere in Orbit.
 

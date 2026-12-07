@@ -36,6 +36,9 @@ interface ServerPrefs {
   night_from?: string // and dark from
   holiday_theme?: string // "" = as the instance | off | auto | a holiday
   season_theme?: string // "" = as the instance | off | auto | a season
+  event_themes?: string // "" = on (the default) | off
+  event_theme_preview?: string // the owner's preview of a pack (its id) | ""
+  event_theme_secret?: string // the pack they turned on with its secret word | ""
   remote_images?: 'ask' | 'always'
   sketch_colors?: string[] // their own palette in Quick Draw
   editor_themes?: EditorThemes
@@ -58,6 +61,16 @@ export type TaskView = 'list' | 'board' | 'timeline'
 export const BACKDROPS = ['plain', 'glow', 'dots', 'grid', 'aurora'] as const
 export type Backdrop = (typeof BACKDROPS)[number]
 const asBackdrop = (v: unknown): Backdrop => (BACKDROPS.includes(v as Backdrop) ? (v as Backdrop) : 'plain')
+// The scheme of the event theme on now, if any: set by the event theme
+// store (a function here, so prefs needn't import it: no store cycle).
+let eventSchemeOf: () => 'dark' | 'light' | null = () => null
+export function setEventScheme(f: () => 'dark' | 'light' | null) {
+  eventSchemeOf = f
+}
+function eventScheme() {
+  return eventSchemeOf()
+}
+
 function applyBackdrop(b: Backdrop) {
   const root = document.documentElement
   if (b === 'plain') delete root.dataset.bg
@@ -182,11 +195,19 @@ export const usePrefsStore = defineStore('prefs', {
     // Own holiday and season themes ("" = as the instance), when allowed.
     holidayTheme: localStorage.getItem('orbit_holiday_theme') || '',
     seasonTheme: localStorage.getItem('orbit_season_theme') || '',
+    // Event themes (from the theme shelf): on their days, unless turned
+    // off; the owner may preview one whatever its days.
+    eventThemes: localStorage.getItem('orbit_event_themes') === 'off' ? 'off' : '',
+    eventThemePreview: localStorage.getItem('orbit_event_preview') || '',
+    eventThemeSecret: localStorage.getItem('orbit_event_secret') || '',
     // Images from other sites in pages: after a click (ask) or at once.
     remoteImages: (localStorage.getItem('orbit_remote_images') === 'always' ? 'always' : 'ask') as 'ask' | 'always',
   }),
   actions: {
     isDark(): boolean {
+      // An event theme is one look: its own dark or light while it's on.
+      const ev = eventScheme()
+      if (ev) return ev === 'dark'
       if (this.theme === 'dark') return true
       if (this.theme === 'light') return false
       if (this.theme === 'daynight') return isNight(new Date(), this.dayFrom, this.nightFrom)
@@ -250,6 +271,12 @@ export const usePrefsStore = defineStore('prefs', {
       this.holidayTheme = p.holiday_theme || ''
       this.seasonTheme = p.season_theme || ''
       pushHolidays(this.holidayTheme, this.seasonTheme)
+      this.eventThemes = p.event_themes === 'off' ? 'off' : ''
+      this.eventThemePreview = p.event_theme_preview || ''
+      this.eventThemeSecret = p.event_theme_secret || ''
+      localStorage.setItem('orbit_event_themes', this.eventThemes)
+      localStorage.setItem('orbit_event_preview', this.eventThemePreview)
+      localStorage.setItem('orbit_event_secret', this.eventThemeSecret)
       this.remoteImages = p.remote_images === 'always' ? 'always' : 'ask'
       this.sketchColors = p.sketch_colors ?? []
       this.editorThemes = p.editor_themes ?? {}
@@ -352,6 +379,28 @@ export const usePrefsStore = defineStore('prefs', {
       this.seasonTheme = choice
       pushHolidays(this.holidayTheme, choice)
       await this.persist({ season_theme: choice })
+    },
+    // Event themes on their days ("") or never ("off"), for this person.
+    async setEventThemes(v: '' | 'off') {
+      this.eventThemes = v
+      localStorage.setItem('orbit_event_themes', v)
+      await this.persist({ event_themes: v })
+    },
+    // The owner's preview of a pack ("" = none), whatever its days.
+    async setEventThemePreview(id: string) {
+      this.eventThemePreview = id
+      localStorage.setItem('orbit_event_preview', id)
+      await this.persist({ event_theme_preview: id })
+    },
+    // The pack turned on with its secret word (set when the server accepts
+    // the word; turned off here, "").
+    setEventThemeSecret(id: string) {
+      this.eventThemeSecret = id
+      localStorage.setItem('orbit_event_secret', id)
+    },
+    async clearEventThemeSecret() {
+      this.setEventThemeSecret('')
+      await this.persist({ event_theme_secret: '' })
     },
     // An editor's look: as Orbit's, or always light / dark.
     editorTheme(kind: EditorKind): EditorTheme {

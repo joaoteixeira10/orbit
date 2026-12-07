@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { currentLocale } from '@/i18n'
 import { api } from '@/lib/api'
 import { mediaPrefs } from '@/lib/media'
-import { applyMotion, themeSweep } from '@/lib/motion'
+import { applyMotion, lookChange, themeSweep } from '@/lib/motion'
 
 // daynight: light by day, dark by night, at the person's times (this device's clock).
 export type Theme = 'light' | 'dark' | 'system' | 'daynight'
@@ -364,38 +364,51 @@ export const usePrefsStore = defineStore('prefs', {
       await this.persist({ remote_images: v })
     },
     // Pick this person's developer theme ("" = as the instance, "none").
+    // A new look sweeps in, as light ↔ dark does (lookChange).
     async setDevTheme(choice: string) {
-      this.devTheme = choice
-      pushDevTheme(choice)
+      lookChange(() => {
+        this.devTheme = choice
+        pushDevTheme(choice)
+      })
       await this.persist({ dev_theme: choice })
     },
     // Pick this person's holiday or season theme ("" = as the instance).
     async setHolidayTheme(choice: string) {
-      this.holidayTheme = choice
-      pushHolidays(choice, this.seasonTheme)
+      lookChange(() => {
+        this.holidayTheme = choice
+        pushHolidays(choice, this.seasonTheme)
+      })
       await this.persist({ holiday_theme: choice })
     },
     async setSeasonTheme(choice: string) {
-      this.seasonTheme = choice
-      pushHolidays(this.holidayTheme, choice)
+      lookChange(() => {
+        this.seasonTheme = choice
+        pushHolidays(this.holidayTheme, choice)
+      })
       await this.persist({ season_theme: choice })
     },
     // Event themes on their days ("") or never ("off"), for this person.
     async setEventThemes(v: '' | 'off') {
-      this.eventThemes = v
+      lookChange(() => {
+        this.eventThemes = v
+      })
       localStorage.setItem('orbit_event_themes', v)
       await this.persist({ event_themes: v })
     },
     // The owner's preview of a pack ("" = none), whatever its days.
     async setEventThemePreview(id: string) {
-      this.eventThemePreview = id
+      lookChange(() => {
+        this.eventThemePreview = id
+      })
       localStorage.setItem('orbit_event_preview', id)
       await this.persist({ event_theme_preview: id })
     },
     // The pack turned on with its secret word (set when the server accepts
     // the word; turned off here, "").
     setEventThemeSecret(id: string) {
-      this.eventThemeSecret = id
+      lookChange(() => {
+        this.eventThemeSecret = id
+      })
       localStorage.setItem('orbit_event_secret', id)
     },
     async clearEventThemeSecret() {
@@ -464,10 +477,12 @@ export const usePrefsStore = defineStore('prefs', {
     },
     // What's behind the page.
     async setBackground(b: Backdrop) {
-      this.background = asBackdrop(b)
-      localStorage.setItem('orbit_background', this.background)
-      applyBackdrop(this.background)
-      await this.persist({ background: this.background })
+      lookChange(() => {
+        this.background = asBackdrop(b)
+        applyBackdrop(this.background)
+      }, { fade: true })
+      localStorage.setItem('orbit_background', asBackdrop(b))
+      await this.persist({ background: asBackdrop(b) })
     },
     // The app's animations on or off (the system's reduced motion still wins).
     async setAnimations(on: boolean) {
@@ -487,9 +502,11 @@ export const usePrefsStore = defineStore('prefs', {
     },
     // Set ("" clears) the personal accent; repaints immediately + persists.
     async setAccentColor(color: string) {
-      this.accentColor = color
+      lookChange(() => {
+        this.accentColor = color
+        pushAccent(color)
+      }, { fade: true })
       localStorage.setItem('orbit_accent', color)
-      pushAccent(color)
       await this.persist({ accent_color: color })
     },
 

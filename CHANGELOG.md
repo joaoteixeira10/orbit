@@ -8,6 +8,14 @@ merge, not at release time.
 
 ### Added
 
+- **Theme changes move as light ↔ dark does.** A developer, holiday,
+  season or event theme picked (Settings, Owner → Branding), a preview,
+  "turn on for everyone", a secret word, event themes on or off, or a
+  holiday or event theme starting at midnight: the new look sweeps up from
+  the bottom, after its background picture has loaded (it never sweeps in
+  empty). The accent colour and the background choice crossfade. With
+  Animations off or reduced motion, it simply changes.
+
 - **Event themes, without a new version.** A look for a day or a few (a
   premiere, a launch) comes as a pack from a **theme shelf**
   (`THEME_SHELF_URL`; its own small service, following a themes repo). On

@@ -35,7 +35,8 @@ import InboxButton from '@/components/InboxButton.vue'
 import HolidayEffectsRow from '@/components/holiday/HolidayEffectsRow.vue'
 import HolidayParticles from '@/components/holiday/HolidayParticles.vue'
 import GlassScene from '@/components/holiday/GlassScene.vue'
-import { pageIn, glide, openUp, foldAway } from '@/lib/motion'
+import { pageIn, glide, openUp, foldAway, lookChange } from '@/lib/motion'
+import { localDate } from '@/lib/eventThemes'
 import AssistantPanel from '@/components/assistant/AssistantPanel.vue'
 import LockPinDialog from '@/components/LockPinDialog.vue'
 import { useAssistantStore } from '@/stores/assistant'
@@ -84,9 +85,18 @@ watch(
   },
   { immediate: true },
 )
+// A new day may start or end a holiday or an event theme: that sweeps in
+// (TODO 206); the other minutes just move the clock on.
+let lookDay = localDate()
 const holidayClock = window.setInterval(() => {
-  holiday.tick()
-  eventTheme.tick()
+  const day = localDate()
+  const tick = () => {
+    holiday.tick()
+    eventTheme.tick()
+  }
+  if (day === lookDay) return tick()
+  lookDay = day
+  lookChange(tick)
 }, 60_000)
 // The shelf's packs changed: fetch them again.
 const offEventThemes = onLiveEvent('event-themes', () => void eventTheme.load())

@@ -5,6 +5,10 @@ import { eventLook } from '@/lib/eventLook'
 import type { Look } from '@/lib/holidayThemes'
 import { setEventScheme, usePrefsStore } from '@/stores/prefs'
 import { useBrandingStore } from '@/stores/branding'
+import { lookChange } from '@/lib/motion'
+
+// the first load shows what's there; later changes sweep in
+let loadedOnce = false
 
 // Event themes (PROJECT-BLUEPRINT §9.6): the packs the server keeps from
 // the theme shelf, and the one on for this person now, first match wins:
@@ -59,10 +63,20 @@ export const useEventThemeStore = defineStore('eventTheme', {
     async load() {
       try {
         const r = await eventThemesApi.list()
-        this.enabled = r.enabled
-        this.packs = r.packs ?? []
-        this.everyone = r.everyone ?? null
-        this.secrets = r.secrets !== false
+        const next = { enabled: r.enabled, packs: r.packs ?? [], everyone: r.everyone ?? null, secrets: r.secrets !== false }
+        const now = { enabled: this.enabled, packs: this.packs, everyone: this.everyone, secrets: this.secrets }
+        if (JSON.stringify(next) === JSON.stringify(now)) return
+        const assign = () => {
+          this.enabled = next.enabled
+          this.packs = next.packs
+          this.everyone = next.everyone
+          this.secrets = next.secrets
+        }
+        // after the first load, a change (turned on for everyone, a pack
+        // updated on the shelf) sweeps in (TODO 206); the start just shows it
+        if (loadedOnce) lookChange(assign)
+        else assign()
+        loadedOnce = true
       } catch {
         // Keep what was there: a passing error shouldn't drop the look.
       }
@@ -86,6 +100,7 @@ export const useEventThemeStore = defineStore('eventTheme', {
       if (d !== this.today) this.today = d
     },
     clear() {
+      loadedOnce = false
       this.enabled = false
       this.packs = []
       this.everyone = null

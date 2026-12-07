@@ -1896,7 +1896,10 @@ Your name at the bottom of the sidebar → **Settings**. Sections:
   bars, windows, popovers and menus as glass over a soft wash of colour (and,
   with a holiday or season theme on, a landscape behind the cards); what they
   hold stays solid. **Animations** (on by default): motion as you work —
-  switching between light and dark, opening a page, ticking a task, lists
+  switching between light and dark or to another theme (a developer,
+  holiday, season or event theme, chosen or starting at midnight: the new
+  look sweeps up from the bottom, its picture loaded first; the accent and
+  the background crossfade), opening a page, ticking a task, lists
   that rearrange, counts, windows and menus. Off keeps everything still (as
   does reduced motion set on the device); a theme's own effects follow
   **Theme effects** instead. **Editors**: **Sheets**, **Diagrams (draw.io)** and

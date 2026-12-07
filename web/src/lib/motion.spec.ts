@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { applyMotion, moving, spotlight, themeSweep, vCountUp } from './motion'
+import { applyMotion, lookChange, moving, spotlight, themeSweep, vCountUp } from './motion'
 
 describe('motion', () => {
   it('turns the app still and moving again', () => {
@@ -34,6 +34,50 @@ describe('motion', () => {
     await finished
     await Promise.resolve()
     expect(document.documentElement.classList.contains('theme-sweep')).toBe(false)
+    delete (document as any).startViewTransition
+  })
+
+  it('changes a look at once when still, else sweeps (or fades) after the new picture decodes', async () => {
+    const apply = vi.fn()
+    applyMotion(false)
+    lookChange(apply)
+    expect(apply).toHaveBeenCalledTimes(1)
+    applyMotion(true)
+    let cb: () => Promise<void> = async () => {}
+    let done!: () => void
+    const finished = new Promise<void>((ok) => (done = ok))
+    ;(document as any).startViewTransition = vi.fn((f: () => Promise<void>) => ((cb = f), { finished }))
+    const root = document.documentElement
+    root.style.setProperty('--event-bg', 'url("/holiday/x.webp")')
+    const decode = vi.fn(() => Promise.resolve())
+    const RealImage = globalThis.Image
+    ;(globalThis as any).Image = class { src = ''; decode = decode }
+    lookChange(apply, { fade: true })
+    expect(root.classList.contains('theme-fade')).toBe(true)
+    await cb()
+    expect(apply).toHaveBeenCalledTimes(2)
+    expect(decode).toHaveBeenCalled() // the picture first
+    done()
+    await finished
+    await Promise.resolve()
+    expect(root.classList.contains('theme-fade')).toBe(false)
+    ;(globalThis as any).Image = RealImage
+    root.style.removeProperty('--event-bg')
+    delete (document as any).startViewTransition
+  })
+
+  it('a transition skipped by the next one is no error (the page still changes)', async () => {
+    applyMotion(true)
+    const skipped = () => Promise.reject(new DOMException('Transition was skipped', 'AbortError'))
+    ;(document as any).startViewTransition = vi.fn((f: () => void) => {
+      void Promise.resolve().then(f)
+      return { finished: Promise.resolve(), ready: skipped(), updateCallbackDone: skipped() }
+    })
+    const apply = vi.fn()
+    lookChange(apply)
+    themeSweep(apply)
+    await new Promise((ok) => setTimeout(ok, 0)) // an unhandled rejection would fail the run here
+    expect(apply).toHaveBeenCalledTimes(2)
     delete (document as any).startViewTransition
   })
 

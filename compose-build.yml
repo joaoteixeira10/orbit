@@ -18,14 +18,30 @@ services:
     env_file:
       - .env
     environment:
-      GIN_MODE: release
       DB_DRIVER: sqlite
       DB_URL: /data/orbit.db
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       ORBIT_MASTER_KEY: ${ORBIT_MASTER_KEY:?set ORBIT_MASTER_KEY in .env}
+      TMPDIR: /data/tmp
     volumes:
       - orbit-data:/data
     restart: unless-stopped
+    # Hardening (as the theme shelf): the root filesystem is read-only, only
+    # /data (the volume) and /tmp are written; no new privileges, no Linux
+    # capabilities. Temporary files (a backup being made) go in /data/tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Docker keeps a container's output for ever unless told: 5 files of 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   orbit-data:

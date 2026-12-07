@@ -109,7 +109,7 @@ func TestDrawioAddress(t *testing.T) {
 	if b.DrawioURL != "https://embed.diagrams.net" {
 		t.Fatalf("default: %q", b.DrawioURL)
 	}
-	if csp := do(r, "GET", "/api/v1/branding", "").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'self' https://embed.diagrams.net;") {
+	if csp := do(r, "GET", "/w/page", "").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'self' https://embed.diagrams.net;") {
 		t.Errorf("csp: %s", csp)
 	}
 	owner := loginTok(t, r, "admin", "adminpass")
@@ -122,7 +122,7 @@ func TestDrawioAddress(t *testing.T) {
 	if b.DrawioURL != "https://drawio.example.org:8443/app" {
 		t.Errorf("set: %q", b.DrawioURL)
 	}
-	if csp := do(r, "GET", "/api/v1/branding", "").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'self' https://drawio.example.org:8443;") {
+	if csp := do(r, "GET", "/w/page", "").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'self' https://drawio.example.org:8443;") {
 		t.Errorf("csp after: %s", csp)
 	}
 	w = authdo(r, "PUT", "/api/v1/settings", `{"drawio_url":""}`, owner)

@@ -6,6 +6,47 @@ merge, not at release time.
 
 ## [Unreleased]
 
+Made the same as NTE and the theme shelf (the consistency check, TODO 201).
+
+### Changed
+
+- **`GIN_MODE` unset now means `release`** (it meant `debug`): a binary
+  started without it needs real secrets and gives `Secure` cookies. An
+  unknown value stops the start. The dev stack sets `debug` itself; the
+  compose files no longer set `GIN_MODE` (the default does). If you run
+  Orbit by hand for development, set `GIN_MODE=debug`.
+- **`COOKIE_SECURE` takes `auto`** (Secure when the request came over
+  HTTPS, directly or through a proxy's `X-Forwarded-Proto`), the default
+  outside release mode without TLS.
+- **Passkeys follow `PUBLIC_URL`** when it is `https`: the RP ID and origin
+  come from it unless `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` are set.
+  Passkey settings that don't fit together (an origin not on the RP ID, an
+  IP address as RP ID, plain http off localhost) now stop the start instead
+  of leaving passkeys no browser accepts. `CORS_ORIGINS` entries must be
+  origins (no `*`).
+- **Logs**: `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) and `LOG_FORMAT`
+  (`json`, `text`); the database's lines (failed and slow statements) are
+  JSON fields too; the start logs the version, and warnings for a dev
+  secret in use, CORS in release mode, and `/metrics` being on (it has no
+  sign-in: block it at your proxy). Times are ISO 8601. An error's log line
+  hides a secret in the address, as the request line does. [LOGGING.md](docs/LOGGING.md)
+  says how to ship them to Loki or Elasticsearch.
+- **API answers are never stored** (`Cache-Control: no-store`) and carry a
+  strict Content-Security-Policy; files keep their own.
+- **Removing a passkey asks for your password** (or a code from your
+  authenticator app), and a failed passkey second step counts toward the
+  lockout, as in NTE.
+- **The compose files harden the container**: a read-only root filesystem
+  (`/data` and `/tmp` are written; temporary files go to `/data/tmp`), no
+  new privileges, no Linux capabilities; and every container's log is kept
+  to five files of 10 MB.
+- The API description files are `api/docs/openapi.json` / `openapi.yaml`
+  (were `swagger.*`); the served address is unchanged.
+- `make`: `web-check`, `e2e` (as the E2E workflow, on a fresh image),
+  `dev-down`, `dev-logs`, `logs`; `make dev` starts the dev stack in the
+  background.
+- `.env.example` lists every setting.
+
 ## [0.13.0] - 2026-12-02
 
 ### Added

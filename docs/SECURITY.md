@@ -483,7 +483,7 @@ user. Release mode refuses either secret under 32 characters.
 
 ## Operator checklist
 
-- [ ] `GIN_MODE=release` (the compose files set it).
+- [ ] `GIN_MODE` unset or `release` (the default; only the dev stack sets `debug`).
 - [ ] `JWT_SECRET` and `ORBIT_MASTER_KEY`: 32+ random characters each
       (`openssl rand -hex 32`), kept out of git.
 - [ ] **Back up `ORBIT_MASTER_KEY`**, and back up the database (`/data/orbit.db`)

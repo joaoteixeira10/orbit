@@ -143,7 +143,7 @@ func (h *Handlers) startGoogle(c *gin.Context) {
 		return
 	}
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(googleOAuthCookie, st.Nonce, 600, "/api/v1/google/oauth", h.cfg.CookieDomain, h.cfg.CookieSecure, true)
+	c.SetCookie(googleOAuthCookie, st.Nonce, 600, "/api/v1/google/oauth", h.cfg.CookieDomain, h.secure(c), true)
 	c.JSON(http.StatusOK, gin.H{"url": google.AuthorizeURL(app, h.googleRedirect(c), state, st.Verifier)})
 }
 
@@ -158,7 +158,7 @@ func (h *Handlers) googleCallback(c *gin.Context) {
 	var st googleOAuthState
 	done := func(ws, q string) {
 		c.SetSameSite(http.SameSiteLaxMode)
-		c.SetCookie(googleOAuthCookie, "", -1, "/api/v1/google/oauth", h.cfg.CookieDomain, h.cfg.CookieSecure, true)
+		c.SetCookie(googleOAuthCookie, "", -1, "/api/v1/google/oauth", h.cfg.CookieDomain, h.secure(c), true)
 		if ws == "" {
 			c.Redirect(http.StatusFound, "/?"+q)
 			return

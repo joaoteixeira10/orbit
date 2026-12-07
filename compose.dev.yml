@@ -45,6 +45,11 @@ services:
       - orbit-go-modcache:/go/pkg/mod
       - orbit-go-bin:/go/bin # keeps the installed `air` across restarts
       - orbit-dev-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   orbit-web-dev:
     container_name: orbit-web-dev
@@ -62,6 +67,11 @@ services:
       - .:/src
       # The container's node_modules (Linux/musl binaries) stay apart from the host's.
       - orbit-web-node-modules:/src/web/node_modules
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   orbit-go-cache:

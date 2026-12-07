@@ -296,6 +296,16 @@ const pkName = ref('')
 const pkErr = ref('')
 const pkBusy = ref(false)
 const confirmPk = ref<WebAuthnCredential | null>(null)
+// removing one needs the password, or a code when two-factor is on
+const pkProof = ref('')
+const pkByCode = ref(false)
+const pkRemoveErr = ref('')
+function askRemovePasskey(pk: WebAuthnCredential) {
+  confirmPk.value = pk
+  pkProof.value = ''
+  pkByCode.value = false
+  pkRemoveErr.value = ''
+}
 
 async function loadPasskeys() {
   try {
@@ -326,15 +336,17 @@ async function createPasskey() {
 }
 async function removePasskey() {
   const cred = confirmPk.value
-  confirmPk.value = null
-  if (!cred) return
+  if (!cred || !pkProof.value) return
+  pkRemoveErr.value = ''
   try {
-    await passkeysApi.remove(cred.id)
+    await passkeysApi.remove(cred.id, pkByCode.value ? { code: pkProof.value } : { password: pkProof.value })
+    confirmPk.value = null
     await loadPasskeys()
     await auth.fetchMe()
     toast.success(t('acct.passkeys.removed'))
   } catch (e: any) {
-    toast.error(e?.message || t('acct.passkeys.cantRemove'))
+    pkRemoveErr.value = e?.message || t('acct.passkeys.cantRemove')
+    pkProof.value = ''
   }
 }
 onMounted(loadPasskeys)
@@ -857,7 +869,7 @@ onMounted(loadSessions)
                     </div>
                   </div>
                 </div>
-                <button class="rounded-lg p-1.5 text-text-3 transition hover:bg-crit-bg hover:text-crit-text" :title="t('ws.remove')" @click="confirmPk = pk">
+                <button class="rounded-lg p-1.5 text-text-3 transition hover:bg-crit-bg hover:text-crit-text" :title="t('ws.remove')" @click="askRemovePasskey(pk)">
                   <Trash2 class="h-4 w-4" />
                 </button>
               </div>
@@ -1097,15 +1109,28 @@ onMounted(loadSessions)
       </form>
     </Overlay>
 
-    <Confirm
-      :open="!!confirmPk"
-      :title="t('acct.passkeys.removeTitle')"
-      :message="t('acct.passkeys.removeBody', { name: confirmPk?.name })"
-      :confirm-label="t('ws.remove')"
-      danger
-      @confirm="removePasskey"
-      @close="confirmPk = null"
-    />
+    <!-- Remove a passkey: the password, or a code (as NTE) -->
+    <Overlay :open="!!confirmPk" :title="t('acct.passkeys.removeTitle')" mode="centered" @close="confirmPk = null">
+      <form class="flex flex-col gap-3" data-testid="passkey-remove" @submit.prevent="removePasskey">
+        <p class="text-[13px] text-text-2">{{ t('acct.passkeys.removeBody', { name: confirmPk?.name }) }}</p>
+        <template v-if="pkByCode">
+          <p class="text-center text-[13px] text-text-2">{{ t('acct.passkeys.removeCode') }}</p>
+          <div class="flex justify-center"><CodeInput v-model="pkProof" @complete="removePasskey" /></div>
+        </template>
+        <template v-else>
+          <label class="text-[13px] text-text-2" for="pkRemovePw">{{ t('acct.passkeys.removePassword') }}</label>
+          <Input id="pkRemovePw" v-model="pkProof" type="password" autocomplete="current-password" autofocus />
+        </template>
+        <button v-if="auth.user?.otp_enabled" type="button" class="self-start text-[12px] text-accent hover:underline" @click="pkByCode = !pkByCode; pkProof = ''; pkRemoveErr = ''">
+          {{ pkByCode ? t('acct.passkeys.removeUsePassword') : t('acct.passkeys.removeUseCode') }}
+        </button>
+        <p v-if="pkRemoveErr" class="rounded-lg bg-crit-bg px-3 py-2 text-[12px] text-crit-text">{{ pkRemoveErr }}</p>
+        <div class="flex justify-end gap-2">
+          <Button variant="ghost" type="button" @click="confirmPk = null">{{ t('common.cancel') }}</Button>
+          <Button variant="destructive" type="submit" :disabled="!pkProof">{{ t('ws.remove') }}</Button>
+        </div>
+      </form>
+    </Overlay>
 
     <!-- OTP setup modal -->
     <Overlay :open="showOtpSetup" :title="t('acct.otp.setUp')" mode="centered" @close="showOtpSetup = false">

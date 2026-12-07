@@ -28,7 +28,7 @@ func (h *Handlers) recordCtx(c *gin.Context, action, targetType, targetID string
 // internalError logs the underlying error server-side and returns a generic
 // message to the client, so DB/driver internals never leak in 500 responses.
 func (h *Handlers) internalError(c *gin.Context, err error, msg string) {
-	h.log.Error(msg, zap.String("path", c.Request.URL.Path), zap.Error(err))
+	h.log.Error(msg, zap.String("method", c.Request.Method), zap.String("path", logPath(c.Request.URL.Path)), zap.String("request_id", c.GetString(ctxRequestID)), zap.Error(err))
 	c.JSON(http.StatusInternalServerError, gin.H{"error": msg})
 }
 

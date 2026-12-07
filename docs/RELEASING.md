@@ -132,7 +132,7 @@ that isn't `X.Y.Z` is refused). It rewrites:
 | `api/internal/version/version.go` | `Version = "…"` | Fallback for builds without `-ldflags` |
 | `.env.example` | `ORBIT_VERSION=v…` | The image tag compose pulls by default |
 | `api/cmd/server/main.go` | `@version` | The OpenAPI source annotation |
-| `api/docs/docs.go`, `swagger.json`, `swagger.yaml` | the version field only | The committed, generated OpenAPI served at `/api/docs` |
+| `api/docs/docs.go`, `openapi.json`, `openapi.yaml` | the version field only | The committed, generated OpenAPI description, served at `/api/v1/openapi.json` (the reference page: `/api/docs`) |
 
 It does **not** touch `CHANGELOG.md` and does not run `make swag`. If you
 changed API annotations, run `make swag` first and commit the result, then bump.

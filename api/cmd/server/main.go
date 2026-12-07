@@ -41,6 +41,7 @@ import (
 	"github.com/joaoteixeira10/orbit/api/internal/gitsync"
 	"github.com/joaoteixeira10/orbit/api/internal/inbox"
 	"github.com/joaoteixeira10/orbit/api/internal/jobs"
+	"github.com/joaoteixeira10/orbit/api/internal/logging"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/notify"
 	"github.com/joaoteixeira10/orbit/api/internal/rbac"
@@ -257,6 +258,15 @@ func main() {
 		healthcheck()
 		return
 	}
+	// Temporary files (a backup being made or restored) go in TMPDIR; the
+	// compose files point it into the data volume (/data/tmp), the root
+	// filesystem being read-only, so it may not exist yet.
+	if d := os.Getenv("TMPDIR"); d != "" {
+		if err := os.MkdirAll(d, 0o700); err != nil { //nolint:gosec // the operator's own TMPDIR
+			fmt.Fprintln(os.Stderr, "orbit: TMPDIR:", err)
+			os.Exit(1)
+		}
+	}
 	// `orbit restore-backup <archive> [--force]` writes the database inside
 	// an encrypted backup to DB_URL, with Orbit stopped, then exits.
 	if len(os.Args) > 2 && os.Args[1] == "restore-backup" {
@@ -282,8 +292,20 @@ func main() {
 		os.Exit(1)
 	}
 
-	log := newLogger(cfg.GinMode)
+	log, err := logging.New(cfg.GinMode, cfg.LogLevel, cfg.LogFormat)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "orbit: configuration error:", err)
+		os.Exit(1)
+	}
 	defer func() { _ = log.Sync() }()
+	zap.ReplaceGlobals(log) // gorm's lines (logging.Gorm) and any package without one
+	log.Info("Orbit", zap.String("version", version.Version), zap.String("commit", version.Commit), zap.String("mode", cfg.GinMode))
+	for _, n := range cfg.Notes {
+		log.Info(n)
+	}
+	for _, w := range cfg.Warnings {
+		log.Warn(w)
+	}
 
 	gdb, err := db.Open(cfg)
 	if err != nil {
@@ -427,10 +449,7 @@ func main() {
 	// Start server. If TLS_CERT_FILE / TLS_KEY_FILE are set the app terminates
 	// HTTPS itself (run with nothing in front, or to encrypt the proxy→app hop);
 	// otherwise it serves plain HTTP and TLS is terminated upstream.
-	tlsEnabled := cfg.TLSCertFile != "" && cfg.TLSKeyFile != ""
-	if (cfg.TLSCertFile != "") != (cfg.TLSKeyFile != "") {
-		log.Fatal("TLS_CERT_FILE and TLS_KEY_FILE must be set together")
-	}
+	tlsEnabled := cfg.TLSCertFile != "" // config.Load checks the key file goes with it
 	if tlsEnabled {
 		// The certificate is loaded again when its files change, so a renewal
 		// needs no restart.
@@ -441,7 +460,7 @@ func main() {
 		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certs.ServerCertificate}
 	}
 	go func() {
-		log.Info("listening", zap.String("addr", cfg.HTTPAddr), zap.Bool("tls", tlsEnabled))
+		log.Info("listening", zap.String("addr", cfg.HTTPAddr), zap.Bool("tls", tlsEnabled), zap.String("version", version.Version))
 		var err error
 		if tlsEnabled {
 			err = srv.ListenAndServeTLS("", "")
@@ -495,13 +514,4 @@ func orJSON(s string) string {
 		return "null"
 	}
 	return s
-}
-
-func newLogger(mode string) *zap.Logger {
-	if mode == "release" {
-		l, _ := zap.NewProduction()
-		return l
-	}
-	l, _ := zap.NewDevelopment()
-	return l
 }

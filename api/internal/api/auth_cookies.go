@@ -3,8 +3,10 @@ package api
 import (
 	"crypto/rand"
 	"encoding/base64"
-	"github.com/joaoteixeira10/orbit/api/internal/auth"
 	"net/http"
+	"strings"
+
+	"github.com/joaoteixeira10/orbit/api/internal/auth"
 
 	"github.com/gin-gonic/gin"
 )
@@ -21,10 +23,24 @@ const (
 	refreshCookiePath = "/api/v1/auth"
 )
 
+// secure says whether cookies are marked Secure: COOKIE_SECURE true or false,
+// or auto (the request came over HTTPS, directly or through a proxy sending
+// X-Forwarded-Proto). The default is true in release mode or with TLS in the
+// app; auto otherwise. As NTE's.
+func (h *Handlers) secure(c *gin.Context) bool {
+	switch h.cfg.CookieSecure {
+	case "true":
+		return true
+	case "false":
+		return false
+	}
+	return c.Request != nil && (c.Request.TLS != nil || strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https"))
+}
+
 // setAuthCookies issues the HttpOnly refresh cookie (Strict, path-scoped) plus a
-// readable CSRF companion cookie. Secure is gated on config (TLS/release).
+// readable CSRF companion cookie. Secure follows COOKIE_SECURE (h.secure).
 func (h *Handlers) setAuthCookies(c *gin.Context, refresh string) {
-	secure := h.cfg.CookieSecure
+	secure := h.secure(c)
 	domain := h.cfg.CookieDomain // "" = host-only; set to share across subdomains
 	ttl := auth.RefreshTokenTTL  // the default, for handlers built without a manager
 	if h.auth != nil {
@@ -38,7 +54,7 @@ func (h *Handlers) setAuthCookies(c *gin.Context, refresh string) {
 
 // clearAuthCookies expires both auth cookies (logout).
 func (h *Handlers) clearAuthCookies(c *gin.Context) {
-	secure := h.cfg.CookieSecure
+	secure := h.secure(c)
 	domain := h.cfg.CookieDomain
 	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(refreshCookieName, "", -1, refreshCookiePath, domain, secure, true)

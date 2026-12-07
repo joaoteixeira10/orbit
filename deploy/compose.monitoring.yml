@@ -10,6 +10,7 @@
 # prometheus.yml (e.g. "orbit:8080") and attach this stack to that network.
 services:
   prometheus:
+    container_name: orbit-prometheus
     image: prom/prometheus:v3.1.0
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
     volumes:
@@ -21,8 +22,14 @@ services:
     ports:
       - "9090:9090"
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   grafana:
+    container_name: orbit-grafana
     image: grafana/grafana:11.4.0
     environment:
       GF_SECURITY_ADMIN_USER: admin
@@ -36,6 +43,11 @@ services:
       - "3000:3000"
     depends_on: [prometheus]
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   prom-data:

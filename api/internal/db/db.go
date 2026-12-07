@@ -12,11 +12,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
 	"slices"
 	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/config"
+	"github.com/joaoteixeira10/orbit/api/internal/logging"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/planner"
 	"github.com/joaoteixeira10/orbit/api/internal/search"
@@ -24,7 +24,6 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 )
 
 // Open connects using cfg and returns a ready *gorm.DB.
@@ -34,23 +33,9 @@ func Open(cfg *config.Config) (*gorm.DB, error) {
 		return nil, err
 	}
 
-	logLevel := gormlogger.Warn
-	if cfg.GinMode != "release" {
-		logLevel = gormlogger.Info
-	}
-
-	// IgnoreRecordNotFoundError: "record not found" is expected for optional
-	// setting lookups (otp_enforced, oidc_config, …) and shouldn't be logged.
-	gdb, err := gorm.Open(dialector, &gorm.Config{
-		Logger: gormlogger.New(
-			log.New(os.Stdout, "\r\n", log.LstdFlags),
-			gormlogger.Config{
-				SlowThreshold:             200 * time.Millisecond,
-				LogLevel:                  logLevel,
-				IgnoreRecordNotFoundError: true,
-			},
-		),
-	})
+	// Statements go through the app's logger (internal/logging): failed ones
+	// as errors, slow ones as warnings, every one at debug.
+	gdb, err := gorm.Open(dialector, &gorm.Config{Logger: logging.Gorm(200 * time.Millisecond)})
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}

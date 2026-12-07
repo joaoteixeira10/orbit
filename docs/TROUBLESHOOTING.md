@@ -229,7 +229,8 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
 
 ## Dev loop
 
-- **Start it** with `make dev`: the API (Go, live reload with `air`) on
+- **Start it** with `make dev` (in the background; `make dev-logs` follows
+  it, `make dev-down` stops it): the API (Go, live reload with `air`) on
   **:8090** and the app (Vite) on **http://localhost:5180**. Sign in as
   `admin` / `admin` and choose a new password. Use :5180; the dev API on its
   own serves only a placeholder page.

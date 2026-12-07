@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -122,25 +123,72 @@ func (h *Handlers) renameWebAuthnCredential(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// deleteWebAuthnCredential removes one of the user's passkeys.
+// passkeyRemoveRequest proves it's the person: their password, or a code
+// from their authenticator app.
+type passkeyRemoveRequest struct {
+	Password string `json:"password"`
+	Code     string `json:"code"`
+}
+
+// deleteWebAuthnCredential removes one of the user's passkeys. It needs the
+// password or a current authenticator code (a wrong one counts toward the
+// lockout), so a session left open can't take a passkey away. As NTE's.
 //
 //	@Summary	Delete a passkey
 //	@Tags		auth
 //	@Security	BearerAuth
-//	@Param		id	path	int	true	"Credential id"
+//	@Param		id		path	int						true	"Credential id"
+//	@Param		body	body	passkeyRemoveRequest	true	"The password, or an authenticator code"
 //	@Success	204
+//	@Failure	400,404,429	{object}	map[string]string
 //	@Router		/me/webauthn/{id} [delete]
 func (h *Handlers) deleteWebAuthnCredential(c *gin.Context) {
 	id, ok := idParam(c)
 	if !ok {
 		return
 	}
-	res := h.db.Where("id = ? AND user_id = ?", id, auth.UserID(c)).Delete(&models.WebAuthnCredential{})
-	if res.RowsAffected == 0 {
+	var req passkeyRemoveRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	var user models.User
+	if err := h.db.First(&user, "id = ?", auth.UserID(c)).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+	var cred models.WebAuthnCredential
+	if err := h.db.First(&cred, "id = ? AND user_id = ?", id, user.ID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "passkey not found"})
 		return
 	}
-	h.recordCtx(c, "auth.webauthn_delete", "webauthn", id, nil)
+	switch {
+	case req.Password != "":
+		if !h.recheckPassword(c, &user, req.Password, http.StatusBadRequest, "the password is wrong") {
+			return
+		}
+	case req.Code != "":
+		if h.auth.IsLocked(&user) {
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many attempts; try again later"})
+			return
+		}
+		secret, ok := h.unsealOTP(user)
+		if !user.OTPEnabled || !ok || !auth.ValidateTOTP(secret, req.Code) {
+			if h.auth.RecordFailure(&user) {
+				h.audit.Record(user.ID, "auth.lockout", "user", user.ID, c.ClientIP(), gin.H{"reason": "too many wrong codes"})
+			}
+			c.JSON(http.StatusBadRequest, gin.H{"error": "that code is not right"})
+			return
+		}
+		h.auth.ClearFailures(&user)
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "type your password or a code from your authenticator app"})
+		return
+	}
+	if err := h.db.Delete(&cred).Error; err != nil {
+		h.internalError(c, err, "could not remove the passkey")
+		return
+	}
+	h.recordCtx(c, "auth.webauthn_delete", "webauthn", id, gin.H{"name": cred.Name})
 	c.Status(http.StatusNoContent)
 }
 
@@ -183,9 +231,16 @@ func (h *Handlers) webauthnLoginFinish(c *gin.Context) {
 		return
 	}
 	now := time.Now()
-	user, err := h.webauthn.FinishLogin(c.Query("sid"), c.Request)
+	user, secondStep, err := h.webauthn.FinishLogin(c.Query("sid"), c.Request)
 	if err != nil {
 		metrics.Login("passkey", "failure")
+		// A failed second step (the password was right) counts toward the
+		// lockout, as a wrong code does. As NTE's.
+		if user != nil && secondStep && !errors.Is(err, auth.ErrUserDisabled) {
+			if h.auth.RecordFailure(user) {
+				h.audit.Record(user.ID, "auth.lockout", "user", user.ID, c.ClientIP(), gin.H{"reason": "too many failed passkey attempts"})
+			}
+		}
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "passkey authentication failed"})
 		return
 	}

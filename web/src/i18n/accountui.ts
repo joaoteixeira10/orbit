@@ -134,6 +134,10 @@ export const accountUiEn = {
       cantRemove: 'Could not remove passkey',
       removeTitle: 'Remove passkey',
       removeBody: 'Remove “{name}”? You won’t be able to sign in with it anymore.',
+      removePassword: 'Your password, to confirm',
+      removeCode: 'The code from your authenticator app',
+      removeUseCode: 'Use an authenticator code instead',
+      removeUsePassword: 'Use your password instead',
     },
     tokens: {
       personal: 'Personal access tokens',
@@ -355,6 +359,10 @@ export const accountUiPt: typeof accountUiEn = {
       cantRemove: 'Não foi possível remover a passkey',
       removeTitle: 'Remover passkey',
       removeBody: 'Remover “{name}”? Deixa de poder iniciar sessão com ela.',
+      removePassword: 'A sua palavra-passe, para confirmar',
+      removeCode: 'O código da sua aplicação de autenticação',
+      removeUseCode: 'Usar antes um código de autenticação',
+      removeUsePassword: 'Usar antes a palavra-passe',
     },
     tokens: {
       personal: 'Tokens de acesso pessoal',

@@ -18,7 +18,7 @@ Replace `orbit.example.org` with Orbit's public host name throughout.
 - Proxy **everything** on that host to Orbit's port `8080`: the pages, the
   API, and the API reference at `/api/docs`.
 - Keep port `8080` off the public network. With the stock `compose.yml`,
-  set `LB_PORT=127.0.0.1:8080` in `.env` so the port is published on loopback
+  set `ORBIT_PORT=127.0.0.1:8080` in `.env` so the port is published on loopback
   only, or don't publish it at all when the proxy is on the same Docker
   network.
 
@@ -28,7 +28,7 @@ In Orbit's `.env`:
 
 | Setting | Value | Why |
 |---|---|---|
-| `GIN_MODE` | `release` (the compose files set it) | enforces strong secrets and makes auth cookies `Secure` |
+| `GIN_MODE` | `release` (the default) | enforces strong secrets and makes auth cookies `Secure` |
 | `TRUSTED_PROXIES` | the proxy's address or CIDR as Orbit sees it | client IPs for rate limits and the audit log come from `X-Forwarded-For` only from these |
 | `WEBAUTHN_RP_ID` | `orbit.example.org` | passkeys are bound to this host name; empty disables passkeys |
 | `WEBAUTHN_RP_ORIGINS` | `https://orbit.example.org` | the full origin the browser uses (add `:port` if it isn't 443) |
@@ -230,12 +230,11 @@ Add this to Orbit's service, for example in a `compose.override.yml`:
 
 ```yaml
 services:
-  api:
+  orbit:
     networks: [proxy]
     environment:
       TRUSTED_PROXIES: 172.16.0.0/12     # the Docker network's CIDR
-      WEBAUTHN_RP_ID: orbit.example.org
-      WEBAUTHN_RP_ORIGINS: https://orbit.example.org
+      PUBLIC_URL: https://orbit.example.org   # passkeys follow it
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
@@ -246,6 +245,13 @@ services:
       - traefik.http.middlewares.orbit-hsts.headers.stsSeconds=31536000
       - traefik.http.services.orbit.loadbalancer.server.port=8080
       - traefik.http.services.orbit.loadbalancer.healthcheck.path=/api/v1/healthz
+      # /metrics (with METRICS_ENABLED=true): refused from outside; Prometheus
+      # scrapes it inside the Docker network (orbit:8080/metrics)
+      - traefik.http.routers.orbit-metrics.rule=Host(`orbit.example.org`) && Path(`/metrics`)
+      - traefik.http.routers.orbit-metrics.entrypoints=websecure
+      - traefik.http.routers.orbit-metrics.tls.certresolver=le
+      - traefik.http.routers.orbit-metrics.middlewares=orbit-metrics-deny
+      - traefik.http.middlewares.orbit-metrics-deny.ipallowlist.sourcerange=127.0.0.1/32
 
 networks:
   proxy:
@@ -253,11 +259,12 @@ networks:
 ```
 
 Traefik streams `text/event-stream` responses without buffering, and by
-default replaces `X-Forwarded-For` from clients it doesn't trust. It has no
-simple per-path block, so leave `METRICS_ENABLED` off, or scrape `/metrics`
-from inside the Docker network.
+default replaces `X-Forwarded-For` from clients it doesn't trust. The
+`orbit-metrics` router (its longer rule wins over `orbit`'s) answers `/metrics`
+with `403` to everyone outside; Prometheus scrapes Orbit inside the Docker
+network.
 
-Set `LB_PORT=127.0.0.1:8080` in `.env` so the stock `ports:` line doesn't
+Set `ORBIT_PORT=127.0.0.1:8080` in `.env` so the stock `ports:` line doesn't
 publish `8080` to the world.
 
 ## 8. Or let Orbit terminate TLS itself
@@ -275,7 +282,7 @@ TLS_KEY_FILE=/certs/orbit.example.org.key    # private key, PEM
 - The files are read at start. **Restart Orbit after renewing the
   certificate.**
 - Mount the files into the container (for example `./certs:/certs:ro`) and
-  publish the port you want, e.g. `LB_PORT=443`.
+  publish the port you want, e.g. `ORBIT_PORT=443`.
 - `TRUSTED_PROXIES` stays empty: there's no proxy.
 - Health checks now use `https://`.
 

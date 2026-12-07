@@ -315,7 +315,7 @@ c.SetSameSite(http.SameSiteStrictMode)
 c.SetCookie("pki_refresh", refresh, maxAge, "/api/v1/auth", domain, secure, true)  // HttpOnly
 c.SetCookie("pki_csrf",    random24B, maxAge, "/",            domain, secure, false) // readable
 ```
-- `COOKIE_SECURE` defaults to true in release mode or when the app serves TLS.
+- `COOKIE_SECURE` defaults to true in release mode or when the app serves TLS, else `auto` (Secure when the request came over HTTPS).
 - `COOKIE_DOMAIN` is empty by default (host-only). Set it to the parent domain only for split-origin setups.
 - The token response body **never** contains the refresh token.
 - `/auth/refresh` and `/auth/logout` require `X-CSRF-Token == cookie pki_csrf`.
@@ -388,8 +388,13 @@ step. Failed second factors count toward the same lockout.
 
 ### 5.2 Passkeys (WebAuthn)
 - Config: `WEBAUTHN_RP_ID` (the registrable domain, effectively permanent),
-  `WEBAUTHN_RP_ORIGINS` (full origins), `WEBAUTHN_RP_DISPLAY_NAME`. Empty RP ID → every handler returns 501.
-  Dev default: `localhost` + `http://localhost:5173,http://localhost:8080`.
+  `WEBAUTHN_RP_ORIGINS` (full origins), `WEBAUTHN_RP_DISPLAY_NAME`. Both follow an `https`
+  `PUBLIC_URL` unless set. None usable → every handler returns 501. Settings that disagree (an
+  origin not on the RP ID, an IP as RP ID, plain http off localhost) stop the start.
+  Dev default: `localhost` + the dev stack's origins.
+- **Removing a passkey needs the password or a current authenticator code** (a wrong one counts
+  toward the lockout). **A failed passkey second step counts toward the lockout**, as a wrong code
+  does; a lockout holds for passkey sign-in too.
 - Registration: `ResidentKey=preferred`, `UserVerification=preferred`, exclude existing creds.
 - The challenge store is the shared ephemeral table (kind `webauthn`), keyed by a random opaque `session_id`, single-use, **3 min TTL**.
   Registration challenges are bound to the user who began them.
@@ -543,19 +548,19 @@ Public `GET /branding` tells the login page what to render: `oidc_enabled`,
 
 | Var | Default | Notes |
 |---|---|---|
-| `GIN_MODE` | debug | `release` enforces secrets + Secure cookies |
+| `GIN_MODE` | release | `release` enforces secrets + Secure cookies; `debug` for the dev stack |
 | `JWT_SECRET` | dev fallback | ≥ 32 chars in release |
 | `PKI_MASTER_KEY` | dev fallback | KEK for sealing (Argon2id over a stored salt → AES-256-GCM). **Must never change.** |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | admin / – | first run only |
 | `SECRETS_BACKEND` | env | `env` \| `file` (`<KEY>_FILE`) \| `vault` |
-| `COOKIE_SECURE` | release or TLS | |
+| `COOKIE_SECURE` | true in release or with TLS, else auto | `auto`: Secure when the request came over HTTPS |
 | `COOKIE_DOMAIN` | host-only | only for split-origin |
 | `CORS_ORIGINS` | – | dev or split-origin; credentials allowed |
 | `TRUSTED_PROXIES` | none | **set this behind a proxy**, or the IP used for rate limits and audit can be spoofed/wrong |
 | `AUTH_RATE_BURST` / `AUTH_RATE_PER_MINUTE` | 8 / 12 | per-IP bucket on login, oidc exchange, cert, webauthn login, OTP verify/disable/backup |
 | `LOGIN_LOCKOUT_THRESHOLD` / `LOGIN_LOCKOUT_MINUTES` | 5 / 15 | 0 disables the lockout |
 | `MAX_BODY_BYTES` | 4 MiB | |
-| `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` / `WEBAUTHN_RP_DISPLAY_NAME` | – | empty RP ID disables passkeys |
+| `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` / `WEBAUTHN_RP_DISPLAY_NAME` | the host of an https `PUBLIC_URL` / `PUBLIC_URL` / the app's name | passkeys follow `PUBLIC_URL`; set these only to differ. None usable in release mode: passkeys off (501) |
 | `MTLS_ADDR` / `MTLS_CERT_FILE` / `MTLS_KEY_FILE` | – | app-terminated cert-login listener |
 | `TLS_CERT_FILE` / `TLS_KEY_FILE` | – | HTTPS on the main listener (TLS 1.2+) |
 

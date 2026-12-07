@@ -131,6 +131,10 @@ func TestLoadPasskeysFollowPublicURL(t *testing.T) {
 	if c, err = Load(); err != nil || c.WebAuthnRPID != "" || c.PublicURL != "http://192.168.1.20:8080" {
 		t.Fatalf("http PUBLIC_URL: %q %v", c.WebAuthnRPID, err)
 	}
+	t.Setenv("PUBLIC_URL", "https://orbit.example.org/app")
+	if _, err := Load(); err == nil {
+		t.Fatal("a PUBLIC_URL with a path should error")
+	}
 	t.Setenv("PUBLIC_URL", "")
 	t.Setenv("WEBAUTHN_RP_ID", "example.org")
 	t.Setenv("WEBAUTHN_RP_ORIGINS", "https://other.example.com")

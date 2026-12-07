@@ -93,7 +93,7 @@ check: vet test web-lint web-typecheck web-test  ## what CI's Test workflow runs
 E2E_ENV = -e GIN_MODE=debug -e DB_URL=/data/e2e-orbit.db \
 	-e JWT_SECRET=e2e-jwt-secret-please-32-bytes-minimum!! \
 	-e ORBIT_MASTER_KEY=e2e-master-key-please-32-bytes-minimum \
-	-e ADMIN_USER=admin -e ADMIN_PASSWORD=admin123 -e UPDATE_CHECK=false \
+	-e ADMIN_USER=admin -e ADMIN_PASSWORD=admin123 \
 	-e AUTH_RATE_BURST=50 -e AUTH_RATE_PER_MINUTE=600 -e APP_SERVERS=http://127.0.0.1:18089
 E2E_WAIT = for i in $$(seq 1 30); do node -e "fetch(process.env.E2E_BASE_URL+\"/api/v1/readyz\").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done
 E2E_CLEAN = docker rm -f orbit-e2e orbit-e2e-radicale >/dev/null 2>&1; docker volume rm orbit-e2e-data >/dev/null 2>&1; docker network rm orbit-e2e >/dev/null 2>&1; true

@@ -96,14 +96,15 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
   [reverse-proxies.md](reverse-proxies.md)).
 
 - **Passkeys don't work** (`passkeys are not enabled on this server`, or the
-  browser refuses). Passkeys need `WEBAUTHN_RP_ID` = the host name people type
-  (e.g. `orbit.example.org`) and `WEBAUTHN_RP_ORIGINS` = its full origin(s) (e.g.
-  `https://orbit.example.org`). Empty RP ID turns passkeys off; only dev defaults
-  to `localhost`. Browsers want HTTPS (except on `localhost`) and a host name,
-  not an IP address.
+  browser refuses). `PUBLIC_URL` must be the exact `https://` address in the
+  address bar (`WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` only to differ, e.g.
+  a parent domain). Without either, passkeys are off in release mode and the
+  start log says so; only dev defaults to `localhost`. Browsers want HTTPS
+  (except on `localhost`) and a host name, not an IP address.
 
-  > Changing `WEBAUTHN_RP_ID` later orphans every registered passkey. Users
-  > sign in with their password and register them again.
+  > Moving Orbit to another host name (or changing `WEBAUTHN_RP_ID`) later
+  > orphans every registered passkey. Users sign in with their password and
+  > register them again.
 
 ## Workspaces and pages
 
@@ -215,7 +216,15 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
   directory must be writable by uid 65532.
 - **"orbit: configuration error: JWT_SECRET must be at least 32 characters
   in release mode"** (or `ORBIT_MASTER_KEY`). Set both in `.env`
-  (`openssl rand -hex 32`).
+  (`openssl rand -hex 32`). Release mode is the default; for development by
+  hand, set `GIN_MODE=debug`.
+- **"orbit: configuration error: …"** about passkeys, `CORS_ORIGINS`,
+  `COOKIE_SECURE`, `LOG_LEVEL` or another setting. The message names the
+  setting and what it takes; settings that don't fit together stop the start
+  rather than half work.
+- **"/metrics has no sign-in"** (a warning in the log). `METRICS_ENABLED=true`:
+  block `/metrics` at your proxy ([reverse-proxies.md](reverse-proxies.md))
+  and let only Prometheus reach it ([deploy/](../deploy/README.md)).
 
 ## The app
 

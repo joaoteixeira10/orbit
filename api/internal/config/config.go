@@ -370,6 +370,9 @@ var devOrigins = []string{"http://localhost:5173", "http://localhost:8080"}
 func (c *Config) passkeys() error {
 	pub := ""
 	if c.PublicURL != "" {
+		if err := plainOrigin(c.PublicURL); err != nil {
+			return fmt.Errorf("PUBLIC_URL: %w", err)
+		}
 		if o, err := origin(c.PublicURL); err == nil {
 			pub = o
 		} else if c.WebAuthnRPID == "" && len(c.WebAuthnRPOrigins) == 0 {
@@ -429,6 +432,17 @@ func corsOrigins(s string) ([]string, error) {
 		out = append(out, strings.ToLower(u.Scheme+"://"+u.Host))
 	}
 	return out, nil
+}
+
+// plainOrigin checks that s is scheme://host[:port] (http or https) and
+// nothing more: PUBLIC_URL is the site's root.
+func plainOrigin(s string) error {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(s), "/"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" ||
+		u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return fmt.Errorf("%q is not scheme://host[:port], like https://orbit.example.org", s)
+	}
+	return nil
 }
 
 // origin checks and normalises scheme://host[:port]: https, or http on

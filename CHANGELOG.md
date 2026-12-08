@@ -8,6 +8,11 @@ merge, not at release time.
 
 ### Added
 
+- **`METRICS_TOKEN`: a token for `/metrics`.** With it set, only who sends it
+  (`Authorization: Bearer …`) reads the metrics; anyone else gets `401`.
+  Without one nothing changes, and the start still warns. 24 characters or
+  more; a secret, so `SECRETS_BACKEND` applies. `deploy/` has Prometheus' side
+  ready to uncomment.
 - **Theme changes move as light ↔ dark does.** A developer, holiday,
   season or event theme picked (Settings, Owner → Branding), a preview,
   "turn on for everyone", a secret word, event themes on or off, or a
@@ -100,6 +105,14 @@ merge, not at release time.
 
 ### Security
 
+- **A saved secret stays with the server it was given for.** Changing the
+  address of a notification channel (SMTP, ntfy, Gotify), an SSO provider's
+  issuer, the assistant's server (the owner's or your own) or a connected
+  app's card to another server kept the saved password, token or key, and the
+  next message sent it there. It now has to be entered again (`400` from the
+  API when it's left unchanged); the forms empty the field and say why, and
+  fill it back if the change is undone. Another path on the same server keeps
+  it. The assistant's key also no longer follows a change of provider.
 - **The web dependencies' advisories cleared** (`npm audit --omit=dev` is
   clean again): cross-env's cross-spawn is 8.0.0 (GHSA-ghv9-86vm-4v8m, a
   command injection on Windows; through Excalidraw, never in the image),
@@ -109,6 +122,11 @@ merge, not at release time.
   app never uses (camera, microphone, location, payment, USB, serial, HID,
   MIDI, screen capture, Topics), for the page and anything it frames.
   Passkeys, the clipboard and fullscreen keep the browser's defaults.
+
+### Fixed
+
+- **The assistant's key: "Remove the key", then typing a new one, kept
+  neither.** The new one is now saved.
 
 ## [0.13.0] - 2026-12-02
 

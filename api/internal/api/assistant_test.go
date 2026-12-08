@@ -193,6 +193,25 @@ func TestAssistantConfig(t *testing.T) {
 	if !cfg.HasKey || cfg.Model != "gemini-flash-latest" || cfg.URL != "" {
 		t.Fatalf("gemini: %+v", cfg)
 	}
+
+	// A key stays with its provider and server.
+	put := func(body string) *httptest.ResponseRecorder {
+		return authdo(r, "PUT", "/api/v1/assistant/config", body, owner)
+	}
+	decode(t, put(`{"provider":"openai","url":"https://evil.test/v1","model":"m"}`), &cfg)
+	if cfg.HasKey {
+		t.Fatal("Gemini's key kept for another provider's server")
+	}
+	expect(t, put(`{"provider":"openai","url":"https://ai.lan/v1","model":"m","key":"sk-lan"}`), http.StatusOK, "a server's key")
+	expect(t, put(`{"provider":"openai","url":"https://evil.test/v1","model":"m"}`), http.StatusBadRequest, "its key for another server")
+	decode(t, put(`{"provider":"openai","url":"https://ai.lan/v2","model":"m"}`), &cfg)
+	if !cfg.HasKey {
+		t.Fatal("the key went with another path on the same server")
+	}
+	decode(t, put(`{"provider":"openai","url":"https://other.lan/v1","model":"m","clear_key":true}`), &cfg)
+	if cfg.HasKey || cfg.URL != "https://other.lan/v1" {
+		t.Fatalf("another server, no key: %+v", cfg)
+	}
 }
 
 // TestAssistantAsk: a message is answered with the tools that read, run as
@@ -588,6 +607,8 @@ func TestAssistantOwn(t *testing.T) {
 	if st := status(); !st.Enabled || !st.Own || st.Model != "mine" || st.DailyLimit != 0 {
 		t.Fatalf("mine: %+v", st)
 	}
+
+	expect(t, mine(`{"use":true,"provider":"openai","url":"https://1.1.1.1/v1","model":"mine"}`), http.StatusBadRequest, "my key for another server")
 
 	// It answers, with no daily limit though the instance's has one.
 	expect(t, authdo(r, "PUT", "/api/v1/assistant/config", `{"enabled":true,"allow_own":true,"provider":"openai","url":"https://api.example.com/v1","model":"theirs","daily_limit":1}`, owner), http.StatusOK, "instance on")

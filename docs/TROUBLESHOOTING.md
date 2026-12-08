@@ -222,9 +222,14 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
   `COOKIE_SECURE`, `LOG_LEVEL` or another setting. The message names the
   setting and what it takes; settings that don't fit together stop the start
   rather than half work.
-- **"/metrics has no sign-in"** (a warning in the log). `METRICS_ENABLED=true`:
-  block `/metrics` at your proxy ([reverse-proxies.md](reverse-proxies.md))
-  and let only Prometheus reach it ([deploy/](../deploy/README.md)).
+- **"/metrics has no sign-in"** (a warning in the log). `METRICS_ENABLED=true`
+  without a `METRICS_TOKEN`: set one ([deploy/](../deploy/README.md#the-token)),
+  and block `/metrics` at your proxy ([reverse-proxies.md](reverse-proxies.md)).
+- **Prometheus gets `401` from `/metrics`.** Its token isn't Orbit's
+  `METRICS_TOKEN` ([deploy/](../deploy/README.md#the-token)).
+- **"The server changed, so enter its token again"** (or its password, key or
+  client secret). A saved secret is kept only for the server it was given for:
+  enter the new server's, or empty the field if it needs none.
 
 ## The app
 

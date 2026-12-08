@@ -79,6 +79,9 @@ func (h *Handlers) assistantStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// keyServerChanged: an OpenAI-style server's key isn't kept for another one.
+const keyServerChanged = "the server changed, so enter its API key again, or remove the key (the saved one was for the other server)"
+
 type assistantConfigResponse struct {
 	Enabled    bool   `json:"enabled"`
 	Provider   string `json:"provider"` // anthropic | openai | ollama
@@ -95,7 +98,7 @@ type assistantConfigRequest struct {
 	Provider   string `json:"provider" binding:"omitempty,oneof=anthropic gemini openai ollama"`
 	Model      string `json:"model" binding:"max=120"`
 	URL        string `json:"url" binding:"max=300"`
-	Key        string `json:"key" binding:"max=500"` // "" keeps the one there is
+	Key        string `json:"key" binding:"max=500"` // "" keeps the one there is (same provider and server)
 	ClearKey   bool   `json:"clear_key"`
 	DailyLimit int    `json:"daily_limit" binding:"min=0,max=100000"`
 	// Context: for Ollama, how much the model reads of a request (tokens;
@@ -159,6 +162,13 @@ func (h *Handlers) setAssistantConfig(c *gin.Context) {
 	}
 	if cfg.Model == "" {
 		cfg.Model = assistant.DefaultModel(cfg.Provider)
+	}
+	if old.Key != "" && strings.TrimSpace(req.Key) == "" && !req.ClearKey && !assistant.KeyStays(old.Provider, old.URL, cfg.Provider, cfg.URL) {
+		if cfg.Provider == assistant.OpenAI && old.Provider == cfg.Provider {
+			c.JSON(http.StatusBadRequest, gin.H{"error": keyServerChanged})
+			return
+		}
+		req.ClearKey = true // another provider's (or an Ollama's: it needs none)
 	}
 	if cfg.Enabled {
 		hasKey := strings.TrimSpace(req.Key) != "" || (!req.ClearKey && old.Key != "")

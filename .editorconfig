@@ -1,0 +1,19 @@
+# What editors follow in this repo (https://editorconfig.org). gofmt and
+# ESLint have the last word on code.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[{*.go,go.mod,go.sum,Makefile}]
+indent_style = tab
+indent_size = 4
+
+# Two spaces at a line's end are a line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false

@@ -7241,11 +7241,47 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "The password, or an authenticator code",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.passkeyRemoveRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
                     }
                 }
             },
@@ -14721,7 +14757,7 @@
                     "type": "boolean"
                 },
                 "key": {
-                    "description": "\"\" keeps the one there is",
+                    "description": "\"\" keeps the one there is (same provider and server)",
                     "type": "string",
                     "maxLength": 500
                 },
@@ -14817,7 +14853,7 @@
                     "minimum": 2048
                 },
                 "key": {
-                    "description": "\"\" keeps the one there is",
+                    "description": "\"\" keeps the one there is (same provider and server)",
                     "type": "string",
                     "maxLength": 500
                 },
@@ -15547,7 +15583,7 @@
                     "type": "boolean"
                 },
                 "token": {
-                    "description": "\"\" keeps the one there; send clear_token to remove it",
+                    "description": "\"\" keeps the one there (for the same server); send clear_token to remove it",
                     "type": "string",
                     "maxLength": 2000
                 }
@@ -18747,6 +18783,17 @@
                 },
                 "repo": {
                     "$ref": "#/definitions/models.PagesRepo"
+                }
+            }
+        },
+        "api.passkeyRemoveRequest": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
                 }
             }
         },

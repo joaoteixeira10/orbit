@@ -113,6 +113,9 @@ type Config struct {
 
 	// MetricsEnabled exposes a Prometheus /metrics endpoint when true.
 	MetricsEnabled bool // METRICS_ENABLED
+	// MetricsToken is what Prometheus must send to read it (a Bearer token).
+	// Empty: no sign-in, so the proxy must keep it inside.
+	MetricsToken string // METRICS_TOKEN (secrets backend)
 
 	// SyslogAddr, when set, also forwards every audit entry as JSON to syslog:
 	// "host:514" (UDP; the port defaults to 514) or a socket path like /dev/log.
@@ -213,6 +216,10 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	metricsToken, err := prov.Get("METRICS_TOKEN")
+	if err != nil {
+		return nil, err
+	}
 	c := &Config{
 		HTTPAddr:            env("HTTP_ADDR", ":8080"),
 		GinMode:             strings.ToLower(env("GIN_MODE", "release")),
@@ -259,6 +266,7 @@ func Load() (*Config, error) {
 		LoginLockoutWindow:    time.Duration(envInt("LOGIN_LOCKOUT_MINUTES", 15)) * time.Minute,
 
 		MetricsEnabled: envBool("METRICS_ENABLED", false),
+		MetricsToken:   strings.TrimSpace(metricsToken),
 		SyslogAddr:     env("SYSLOG_ADDR", ""),
 		PublicURL:      strings.TrimRight(env("PUBLIC_URL", ""), "/"),
 
@@ -355,15 +363,21 @@ func Load() (*Config, error) {
 	if err := c.passkeys(); err != nil {
 		return nil, err
 	}
-	if c.MetricsEnabled {
+	if c.MetricsEnabled && c.MetricsToken == "" {
 		c.Warnings = append(c.Warnings, MetricsWarning)
+	}
+	if c.MetricsToken != "" && len(c.MetricsToken) < minMetricsToken {
+		return nil, fmt.Errorf("METRICS_TOKEN must be at least %d characters (openssl rand -hex 32)", minMetricsToken)
 	}
 	return c, nil
 }
 
-// MetricsWarning is said at start when METRICS_ENABLED is on (TODO 196); the
-// same words are in .env.example and docs/CONFIGURATION.md.
-const MetricsWarning = "/metrics has no sign-in: block it at your reverse proxy and let only Prometheus reach it (an internal network); docs/reverse-proxies.md"
+// minMetricsToken: /metrics isn't rate-limited, so its token can't be a word.
+const minMetricsToken = 24
+
+// MetricsWarning is said at start when METRICS_ENABLED is on without a
+// METRICS_TOKEN (TODO 196); .env.example and docs/CONFIGURATION.md say it too.
+const MetricsWarning = "/metrics has no sign-in: set METRICS_TOKEN, or block it at your reverse proxy and let only Prometheus reach it (an internal network); docs/reverse-proxies.md"
 
 // logSettings checks LOG_LEVEL and LOG_FORMAT.
 func (c *Config) logSettings() error {

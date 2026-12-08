@@ -422,7 +422,8 @@ func (h *Handlers) updateOIDCConfig(c *gin.Context) {
 }
 
 // saveOIDCProvider adds or changes a sign-in provider (by its id); the client
-// secret is sealed and kept when the UI leaves it as the placeholder.
+// secret is sealed and kept when the UI leaves it as the placeholder (for the
+// same issuer).
 //
 //	@Summary	Add or change an SSO provider
 //	@Tags		auth
@@ -486,6 +487,15 @@ func (h *Handlers) saveOIDCProvider(c *gin.Context) {
 	if kind == "saml" {
 		s.MetadataXML = strings.TrimSpace(dto.MetadataXML)
 		s.ClientID, s.ClientSecretSealed, s.Scopes = "", nil, ""
+	}
+	// A client secret belongs to the issuer it was given for: with another
+	// one, it's entered again (or left empty: none), never sent along.
+	if len(s.ClientSecretSealed) > 0 && strings.TrimRight(issuer, "/") != strings.TrimRight(cur.Issuer, "/") {
+		if dto.ClientSecret == oidcSecretPlaceholder {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the issuer changed, so enter the client secret again (the saved one was for the other issuer)"})
+			return
+		}
+		s.ClientSecretSealed = nil
 	}
 	if dto.ClientSecret != "" && dto.ClientSecret != oidcSecretPlaceholder {
 		sealed, err := h.oidc.SealSecret(dto.ClientSecret)

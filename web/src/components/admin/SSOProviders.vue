@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, Plus, Users, X } from '@lucide/vue'
 import Toggle from '@/components/ui/Toggle.vue'
@@ -137,6 +137,22 @@ function edit(p?: OIDCConfig, preset: Preset = 'oidc') {
   }
   editing.value = { ...base, domainsText: (base.domains ?? []).join(', '), isNew: !p, preset: p ? presetOf(p) : preset }
 }
+
+// A saved client secret is for the issuer it was given for: with another one
+// its field empties (and fills back if that's undone).
+const HIDDEN = '********' // how the server sends a saved secret
+const issuerMoved = computed(() => {
+  const e = editing.value
+  const was = e && !e.isNew && e.kind === 'oidc' ? list.value.find((p) => p.id === e.id) : undefined
+  const bare = (s?: string) => (s ?? '').trim().replace(/\/+$/, '')
+  return !!was?.has_secret && bare(was.issuer) !== bare(e!.issuer)
+})
+watch(issuerMoved, (m) => {
+  const e = editing.value
+  if (!e) return
+  if (m && e.client_secret === HIDDEN) e.client_secret = ''
+  else if (!m && e.has_secret && !e.client_secret) e.client_secret = HIDDEN
+}, { flush: 'sync' })
 
 async function save() {
   const e = editing.value
@@ -306,9 +322,10 @@ const windowTitle = computed(() => {
             <div><label class="label">{{ t('adm.sso.clientId') }}</label><Input v-model="editing.client_id" data-testid="sso-client-id" /></div>
             <div>
               <label class="label">{{ t('adm.sso.clientSecret') }}</label>
-              <Input v-model="editing.client_secret" type="password" autocomplete="new-password" :placeholder="editing.has_secret ? t('adm.sso.secretUnchanged') : ''" />
+              <Input v-model="editing.client_secret" type="password" autocomplete="new-password" :placeholder="editing.has_secret && !issuerMoved ? t('adm.sso.secretUnchanged') : ''" :aria-describedby="issuerMoved ? 'sso-secret-again' : undefined" data-testid="sso-client-secret" />
             </div>
           </div>
+          <p v-if="issuerMoved" id="sso-secret-again" class="-mt-1 text-[12px] text-warn-text" role="status" data-testid="sso-secret-again">{{ t('adm.sso.secretAgain') }}</p>
           <div>
             <label class="label">{{ t('adm.sso.redirect') }}</label>
             <Input v-model="editing.redirect_url" :placeholder="callback" />

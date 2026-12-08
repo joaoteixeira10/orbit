@@ -156,9 +156,10 @@ func New(d Deps) *gin.Engine {
 	// add coarser limits.
 	authLimit := newIPRateLimiter(float64(d.Cfg.AuthRateBurst), float64(d.Cfg.AuthRatePerMinute)/60.0).middleware()
 
-	// Optional Prometheus endpoint (kept behind the proxy; toggle with METRICS_ENABLED).
+	// Optional Prometheus endpoint (METRICS_ENABLED): with METRICS_TOKEN, or
+	// kept inside by the proxy.
 	if d.Cfg.MetricsEnabled {
-		r.GET("/metrics", metricsHandler())
+		r.GET("/metrics", metricsHandler(d.Cfg.MetricsToken))
 	}
 
 	if len(d.Cfg.CORSOrigins) > 0 {

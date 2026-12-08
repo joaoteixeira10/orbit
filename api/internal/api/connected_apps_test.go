@@ -106,6 +106,25 @@ func TestConnectedApps(t *testing.T) {
 		t.Fatalf("ticked: %+v", card)
 	}
 
+	// The token stays with its server: another path is fine, another server
+	// needs it again (or cleared), and emptying the address drops it.
+	put := func(body string) *httptest.ResponseRecorder {
+		return authdo(r, "PUT", "/api/v1/me/apps/"+a.ID, body, owner)
+	}
+	expect(t, put(`{"card_url":"`+app.URL+`/other"}`), http.StatusOK, "another path")
+	expect(t, put(`{"card_url":"https://1.1.1.1/card"}`), http.StatusBadRequest, "another server, the token kept")
+	expect(t, put(`{"card_url":"https://1.1.1.1/card","token":" "}`), http.StatusBadRequest, "another server, a blank token")
+	decode(t, put(`{"card_url":""}`), &a)
+	if a.HasToken {
+		t.Error("the token outlived its address")
+	}
+	incoming := a.IncomingURL
+	decode(t, put(`{"card_url":"`+app.URL+`/card","token":"app-token"}`), &a)
+	if !a.HasToken {
+		t.Error("the token given again wasn't kept")
+	}
+	a.IncomingURL = incoming
+
 	// incoming: only with the secret
 	secret := a.IncomingURL[strings.Index(a.IncomingURL, "#")+1:]
 	send := func(sec string) int {

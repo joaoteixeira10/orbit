@@ -11,5 +11,9 @@ rule_files:
 scrape_configs:
   - job_name: orbit
     metrics_path: /metrics
+    # With METRICS_TOKEN set on Orbit: put the same value in deploy/metrics_token
+    # and uncomment these two lines and the mount in compose.monitoring.yml.
+    # authorization:
+    #   credentials_file: /etc/prometheus/metrics_token
     static_configs:
       - targets: ["host.docker.internal:8080"]

@@ -5,6 +5,7 @@ import Toggle from '@/components/ui/Toggle.vue'
 import { assistantApi, type AssistantOwn, type AssistantProvider } from '@/api/assistant'
 import { useAssistantStore } from '@/stores/assistant'
 import { useToastStore } from '@/stores/toast'
+import { sameServer } from '@/lib/secretServer'
 import { Button } from '@/components/shadcn/button'
 import { Input } from '@/components/shadcn/input'
 import { NativeSelect } from '@/components/shadcn/native-select'
@@ -38,11 +39,15 @@ const urlHint = computed(() =>
   own.value?.servers.length ? t('assistant.own.urlHintServers', { servers: own.value.servers.join(', ') }) : t('assistant.own.urlHint'),
 )
 
+// A saved key is for the provider and server it was given for: with another
+// one it isn't kept.
+const keyStays = computed(() => !!own.value?.has_key && form.provider === own.value.provider && (!named(form.provider) || sameServer(form.url, own.value.url)))
+
 async function save() {
   saving.value = true
   try {
     const context = form.provider === 'ollama' ? Math.round(form.context || 16384) : 0
-    fill(await assistantApi.setOwn({ ...form, context }))
+    fill(await assistantApi.setOwn({ ...form, clear_key: !form.key.trim() && (form.clear_key || (!!own.value?.has_key && !keyStays.value)), context }))
     toast.success(t('assistant.own.saved'))
     void assistant.loadStatus()
   } catch (e: any) {
@@ -87,9 +92,10 @@ async function save() {
     </label>
     <label v-if="form.provider !== 'ollama'" class="flex flex-col gap-1.5">
       <span class="text-[12px] font-medium text-text-2">{{ t('assistant.admin.key') }}</span>
-      <Input v-model="form.key" type="password" autocomplete="new-password" :placeholder="own.has_key ? '••••••••' : ''" data-testid="assistant-own-key" />
-      <span v-if="form.provider === 'gemini' && !own.has_key" class="text-[11.5px] text-text-3">{{ t('assistant.admin.geminiKey') }}</span>
-      <span v-if="own.has_key" class="flex items-center justify-between text-[11.5px] text-text-3">
+      <Input v-model="form.key" type="password" autocomplete="new-password" :placeholder="keyStays && !form.clear_key ? '••••••••' : ''" data-testid="assistant-own-key" />
+      <span v-if="form.provider === 'gemini' && !keyStays" class="text-[11.5px] text-text-3">{{ t('assistant.admin.geminiKey') }}</span>
+      <span v-if="own.has_key && !keyStays" class="text-[11.5px] text-warn-text" role="status" data-testid="assistant-own-key-again">{{ t('assistant.admin.keyAgain') }}</span>
+      <span v-else-if="keyStays" class="flex items-center justify-between text-[11.5px] text-text-3">
         {{ t('assistant.admin.keySet') }}
         <button type="button" class="text-crit-text hover:underline" @click="form.clear_key = true; form.key = ''">{{ t('assistant.admin.keyClear') }}</button>
       </span>

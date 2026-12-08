@@ -142,3 +142,23 @@ func TestLoadPasskeysFollowPublicURL(t *testing.T) {
 		t.Fatal("an origin not on the RP ID should error")
 	}
 }
+
+// TestMetricsToken: /metrics without a token warns; a short token is refused.
+func TestMetricsToken(t *testing.T) {
+	t.Setenv("GIN_MODE", "debug")
+	t.Setenv("METRICS_ENABLED", "true")
+	t.Setenv("METRICS_TOKEN", "")
+	warned := func(c *Config) bool { return strings.Contains(strings.Join(c.Warnings, "\n"), MetricsWarning) }
+	c, err := Load()
+	if err != nil || !warned(c) {
+		t.Fatalf("no token: %v", err)
+	}
+	t.Setenv("METRICS_TOKEN", "short")
+	if _, err := Load(); err == nil {
+		t.Fatal("a short METRICS_TOKEN should error")
+	}
+	t.Setenv("METRICS_TOKEN", strings.Repeat("m", 32))
+	if c, err = Load(); err != nil || warned(c) || c.MetricsToken == "" {
+		t.Fatalf("with a token: %v", err)
+	}
+}

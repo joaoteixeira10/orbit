@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"encoding/base64"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -90,6 +91,22 @@ func Load(db *gorm.DB, sealer *keystore.Sealer) Config {
 		c.Model = DefaultModel(c.Provider)
 	}
 	return c
+}
+
+// KeyStays tells whether a saved key still goes with the set-up once it's
+// changed: the same provider, at the same server. (A key is for the one it
+// was given for, and must not be sent to another.)
+func KeyStays(oldProvider, oldURL, provider, addr string) bool {
+	return oldProvider == provider && server(oldURL) == server(addr)
+}
+
+// server is an address's scheme://host[:port], or "" when it isn't one.
+func server(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	return strings.ToLower(u.Scheme + "://" + u.Host)
 }
 
 // Save writes it; an empty Key keeps the one there is, clearKey removes it.

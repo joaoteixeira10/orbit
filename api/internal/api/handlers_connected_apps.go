@@ -136,7 +136,7 @@ func (h *Handlers) listConnectedApps(c *gin.Context) {
 type connAppRequest struct {
 	Name       *string `json:"name" binding:"omitempty,max=60"`
 	CardURL    *string `json:"card_url" binding:"omitempty,max=500"`
-	Token      *string `json:"token" binding:"omitempty,max=2000"` // "" keeps the one there; send clear_token to remove it
+	Token      *string `json:"token" binding:"omitempty,max=2000"` // "" keeps the one there (for the same server); send clear_token to remove it
 	ClearToken bool    `json:"clear_token"`
 	ShowOnHome *bool   `json:"show_on_home"`
 	Incoming   *bool   `json:"incoming"` // create: make an incoming address too
@@ -149,6 +149,7 @@ func (h *Handlers) applyConnectedApp(req connAppRequest, a *models.ConnectedApp)
 	if a.Name == "" {
 		return "give the app a name"
 	}
+	server := origin(a.CardURL)
 	if req.CardURL != nil {
 		a.CardURL = strings.TrimSpace(*req.CardURL)
 		if a.CardURL != "" {
@@ -165,6 +166,12 @@ func (h *Handlers) applyConnectedApp(req connAppRequest, a *models.ConnectedApp)
 			return "could not keep the token"
 		}
 		a.TokenSealed = sealed
+	} else if len(a.TokenSealed) > 0 && origin(a.CardURL) != server {
+		// The token belongs to the server it was given for.
+		if a.CardURL != "" {
+			return "the card address is on another server, so enter the app's token again (the saved one was for the other server)"
+		}
+		a.TokenSealed = nil
 	}
 	if req.ShowOnHome != nil {
 		a.ShowOnHome = *req.ShowOnHome

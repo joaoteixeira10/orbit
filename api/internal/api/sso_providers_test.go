@@ -244,3 +244,31 @@ func TestSSOProviders(t *testing.T) {
 		t.Fatal("school's results kept after it went")
 	}
 }
+
+// TestSSOSecretStaysWithItsIssuer: a saved client secret isn't kept for
+// another issuer; a trailing slash is the same one.
+func TestSSOSecretStaysWithItsIssuer(t *testing.T) {
+	r, db, owner, _, _ := plannerSetupDB(t)
+	_ = db
+	put := func(issuer, secret string) *httptest.ResponseRecorder {
+		return authdo(r, "PUT", "/api/v1/auth/oidc/providers/corp", `{"name":"Corp","kind":"oidc","enabled":false,"issuer":"`+issuer+`","client_id":"orbit","client_secret":"`+secret+`"}`, owner)
+	}
+	var p struct {
+		HasSecret bool `json:"has_secret"`
+	}
+	has := func(w *httptest.ResponseRecorder, want bool, what string) {
+		t.Helper()
+		expect(t, w, http.StatusOK, what)
+		p.HasSecret = false
+		decode(t, w, &p)
+		if p.HasSecret != want {
+			t.Errorf("%s: has_secret %v", what, p.HasSecret)
+		}
+	}
+	has(put("https://idp.test/realms/a", "s3cret"), true, "new")
+	has(put("https://idp.test/realms/a/", oidcSecretPlaceholder), true, "the same issuer, with a slash")
+	expect(t, put("https://evil.test", oidcSecretPlaceholder), http.StatusBadRequest, "another issuer, the secret kept")
+	has(put("https://idp.test/realms/a", ""), true, "left empty: kept")
+	has(put("https://idp.test/realms/b", ""), false, "another issuer, left empty: none")
+	has(put("https://idp.test/realms/c", "other"), true, "another issuer, its own")
+}

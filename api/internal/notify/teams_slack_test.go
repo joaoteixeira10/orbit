@@ -47,7 +47,10 @@ func TestTeamsSlackEnabledAndRedacted(t *testing.T) {
 	if r.Teams.WebhookURL != redactedSecret || r.Slack.WebhookURL != redactedSecret {
 		t.Errorf("redact: %+v", r)
 	}
-	m := Merge(cfg, r)
+	m, err := Merge(cfg, r)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if m.Teams.WebhookURL != cfg.Teams.WebhookURL || m.Slack.WebhookURL != cfg.Slack.WebhookURL {
 		t.Errorf("merge: %+v", m)
 	}

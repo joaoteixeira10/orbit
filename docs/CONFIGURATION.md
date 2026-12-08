@@ -55,7 +55,7 @@ plain environment variable.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `SECRETS_BACKEND` | – | `env` | Where the four secrets come from: `env`, `file`, `vault` (also OpenBao) or `infisical`. Any other value stops start-up. |
+| `SECRETS_BACKEND` | – | `env` | Where the secrets come from ([the list](#secrets-backends-file-and-vault)): `env`, `file`, `vault` (also OpenBao) or `infisical`. Any other value stops start-up. |
 | `JWT_SECRET` | **release** | dev fallback | HMAC key that signs the access tokens (HS256). At least 32 characters in release. Make one with `openssl rand -hex 32`. Changing it signs everyone out, nothing else. |
 | `ORBIT_MASTER_KEY` | **release** | dev fallback | Key that **seals secrets at rest**: TOTP secrets, the SSO client secret, notification secrets and the addresses of subscribed calendars. At least 32 characters in release. Make one with `openssl rand -hex 32`. |
 
@@ -233,7 +233,8 @@ sync every 3 minutes; the `git_integration` feature flag turns all of it off.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `METRICS_ENABLED` | – | `false` | Serves Prometheus metrics at `/metrics`: HTTP requests and latency, sign-ins, and counts of users, workspaces, pages, open tasks and failing calendar subscriptions (see [deploy/](../deploy/README.md)). **`/metrics` has no sign-in: block it at your reverse proxy and let only Prometheus reach it (an internal network).** The start logs that as a warning while it's on; [reverse-proxies.md](reverse-proxies.md#3-what-the-proxy-must-do) has the snippets. |
+| `METRICS_ENABLED` | – | `false` | Serves Prometheus metrics at `/metrics`: HTTP requests and latency, sign-ins, and counts of users, workspaces, pages, open tasks and failing calendar subscriptions (see [deploy/](../deploy/README.md)). **Without `METRICS_TOKEN` it has no sign-in** (the start logs a warning). Either way, block it at your reverse proxy and let only Prometheus reach it (an internal network); [reverse-proxies.md](reverse-proxies.md#3-what-the-proxy-must-do) has the snippets. |
+| `METRICS_TOKEN` | – | | What Prometheus must send to read `/metrics` (`Authorization: Bearer <token>`; anyone else gets `401`). 24 characters or more, or the start stops: `openssl rand -hex 32`. It opens nothing else. A secret, through `SECRETS_BACKEND` like the others. Prometheus' side: [deploy/](../deploy/README.md#the-token). |
 | `SYSLOG_ADDR` | – | | Also sends every audit entry as one JSON line to syslog (facility AUTH), with its chain hash. `host:port` uses UDP (port 514 when left out); a path like `/dev/log` uses the local socket. If the address can't be reached at start-up, Orbit stops. |
 | `LOG_LEVEL` | – | `info`; `debug` with `GIN_MODE=debug` | `debug`, `info`, `warn` or `error`: the least a line must be to be written. `debug` also writes every SQL statement. Anything else stops the start. |
 | `LOG_FORMAT` | – | `json` in release, else `text` | `json`: one JSON object per line (`ts`, `level`, `msg` and the fields; requests carry `method`, `path`, `status`, `latency`, `ip`, `request_id`), for Loki or ELK. `text`: readable lines. Shipping them: [LOGGING.md](LOGGING.md). |
@@ -245,7 +246,9 @@ sync every 3 minutes; the `git_integration` feature flag turns all of it off.
 Both ways stay supported: an env file is the default and needs nothing else;
 a file or Vault keeps the secrets out of it.
 What goes through the backend: `JWT_SECRET`, `ORBIT_MASTER_KEY`, `DB_URL`,
-`ADMIN_PASSWORD`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`.
+`ADMIN_PASSWORD`, `UPLOAD_S3_ACCESS_KEY`, `UPLOAD_S3_SECRET_KEY`,
+`BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `METRICS_TOKEN` and
+`THEME_SHELF_TOKEN`.
 
 **`SECRETS_BACKEND=env`** (default): the secrets are plain environment
 variables.
@@ -262,15 +265,15 @@ read stops start-up.
 | `DB_URL_FILE` | File holding `DB_URL`. |
 | `ADMIN_PASSWORD_FILE` | File holding `ADMIN_PASSWORD`. |
 | `BACKUP_S3_ACCESS_KEY_FILE`, `BACKUP_S3_SECRET_KEY_FILE` | Files holding the S3 keys for backups. |
+| `UPLOAD_S3_ACCESS_KEY_FILE`, `UPLOAD_S3_SECRET_KEY_FILE` | Files holding the S3 keys for uploads. |
+| `METRICS_TOKEN_FILE`, `THEME_SHELF_TOKEN_FILE` | Files holding those tokens. |
 
 `<KEY>_FILE` is ignored unless `SECRETS_BACKEND=file`.
 
 **`SECRETS_BACKEND=vault`**: HashiCorp Vault, KV version 2. Orbit logs in,
 reads one secret once at start-up, and stops if Vault fails. Inside that
-secret, use the same key names (`JWT_SECRET`, `ORBIT_MASTER_KEY`, `DB_URL`,
-`ADMIN_PASSWORD`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`) with
-string values. Rotating one in Vault takes effect
-at the next restart. A key missing from Vault falls back to
+secret, use the same key names (the list above) with string values. Rotating
+one in Vault takes effect at the next restart. A key missing from Vault falls back to
 the environment variable of the same name.
 
 | Variable | Req | Default | Notes |

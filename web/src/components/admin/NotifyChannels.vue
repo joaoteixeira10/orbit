@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Loader2, Plus, Search, Send, X } from '@lucide/vue'
 import { notifyApi } from '@/api'
 import type { NotifConfig, NotifStatus } from '@/api/types'
 import { useToastStore } from '@/stores/toast'
 import { relTime } from '@/lib/format'
+import { sameServer } from '@/lib/secretServer'
 import Overlay from '@/components/ui/Overlay.vue'
 import Confirm from '@/components/ui/Confirm.vue'
 import Checkbox from '@/components/ui/Checkbox.vue'
@@ -131,6 +132,22 @@ function open(k: Kind) {
   draft.value = { ...blank(k.key), ...(cfg.value?.[k.key] ?? {}) }
   result.value = null
 }
+// A saved password or token is for the server it was given for: once the
+// channel names another, its field empties (and fills back if that's undone).
+const HIDDEN = '********' // how the server sends a saved secret
+const secretKey = computed(() => ({ email: 'password', ntfy: 'token', gotify: 'token' })[editing.value?.key as string] ?? '')
+const moved = computed(() => {
+  const was: any = editing.value && cfg.value?.[editing.value.key]
+  if (!secretKey.value || was?.[secretKey.value] !== HIDDEN) return false
+  if (editing.value!.key === 'email') return (draft.value.host ?? '').trim().toLowerCase() !== was.host.trim().toLowerCase() || Number(draft.value.port) !== was.port
+  return !sameServer(draft.value.server_url, was.server_url)
+})
+watch(moved, (m) => {
+  const k = secretKey.value
+  if (!k) return
+  if (m && draft.value[k] === HIDDEN) draft.value[k] = ''
+  else if (!m && draft.value[k] === '' && (cfg.value as any)?.[editing.value!.key]?.[k] === HIDDEN) draft.value[k] = HIDDEN
+}, { flush: 'sync' })
 async function persist() {
   const k = editing.value!.key
   cfg.value = await notifyApi.updateConfig({ ...cfg.value!, [k]: { ...draft.value, enabled: true } })
@@ -248,8 +265,10 @@ async function remove(k: Kind) {
               :placeholder="f.placeholder"
               autocomplete="off"
               :data-testid="`notify-field-${f.key}`"
+              :aria-describedby="moved && f.key === secretKey ? 'nf-again' : undefined"
               @update:model-value="f.type === 'number' && (draft[f.key] = Number($event) || 0)"
             />
+            <p v-if="moved && f.key === secretKey" id="nf-again" class="mt-1 text-[12px] text-warn-text" role="status" data-testid="notify-secret-again">{{ t('adm.notify.secretAgain') }}</p>
           </div>
         </template>
         <p v-if="result" class="text-[12.5px] [overflow-wrap:anywhere]" :class="result.ok ? 'text-ok-text' : 'text-crit-text'" role="status" data-testid="notify-result">{{ result.text }}</p>

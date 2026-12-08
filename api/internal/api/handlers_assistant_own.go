@@ -132,7 +132,7 @@ type assistantOwnRequest struct {
 	Provider string `json:"provider" binding:"omitempty,oneof=anthropic gemini openai ollama"`
 	Model    string `json:"model" binding:"max=120"`
 	URL      string `json:"url" binding:"max=300"`
-	Key      string `json:"key" binding:"max=500"` // "" keeps the one there is
+	Key      string `json:"key" binding:"max=500"` // "" keeps the one there is (same provider and server)
 	ClearKey bool   `json:"clear_key"`
 	Context  int    `json:"context" binding:"omitempty,min=2048,max=1048576"`
 }
@@ -186,9 +186,7 @@ func (h *Handlers) setAssistantOwn(c *gin.Context) {
 	if req.Provider == "" {
 		req.Provider = assistant.Anthropic
 	}
-	if req.Provider != o.Provider && !req.ClearKey && strings.TrimSpace(req.Key) == "" {
-		o.KeySealed = nil // a key is for the provider it was given for
-	}
+	oldProvider, oldURL := o.Provider, o.URL
 	o.InUse, o.Provider, o.Model, o.Context = req.Use, req.Provider, strings.TrimSpace(req.Model), req.Context
 	o.URL = strings.TrimRight(strings.TrimSpace(req.URL), "/")
 	if o.URL == "" && o.Provider == assistant.OpenAI {
@@ -214,6 +212,13 @@ func (h *Handlers) setAssistantOwn(c *gin.Context) {
 	}
 	if o.Model == "" {
 		o.Model = assistant.DefaultModel(o.Provider)
+	}
+	if len(o.KeySealed) > 0 && strings.TrimSpace(req.Key) == "" && !req.ClearKey && !assistant.KeyStays(oldProvider, oldURL, o.Provider, o.URL) {
+		if o.Provider == assistant.OpenAI && oldProvider == o.Provider {
+			c.JSON(http.StatusBadRequest, gin.H{"error": keyServerChanged})
+			return
+		}
+		o.KeySealed = nil // a key is for the provider it was given for
 	}
 	switch {
 	case req.ClearKey:

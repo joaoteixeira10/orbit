@@ -23,7 +23,8 @@ func (h *Handlers) getNotifConfig(c *gin.Context) {
 	c.JSON(http.StatusOK, notify.Redact(h.notify.Load()))
 }
 
-// updateNotifConfig saves the channel configuration (admin).
+// updateNotifConfig saves the channel configuration (admin); a secret left
+// masked is kept, unless its channel now names another server.
 //
 //	@Summary	Update notification config
 //	@Tags		notifications
@@ -38,9 +39,12 @@ func (h *Handlers) updateNotifConfig(c *gin.Context) {
 	if !bindJSON(c, &incoming) {
 		return
 	}
-	// Preserve any secret the UI left redacted (unchanged).
 	before := h.notify.Load()
-	cfg := notify.Merge(before, incoming)
+	cfg, err := notify.Merge(before, incoming)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 	if err := h.notify.Save(cfg); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save config"})
 		return

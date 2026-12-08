@@ -1,6 +1,9 @@
 package api
 
 import (
+	"crypto/sha256"
+	"crypto/subtle"
+	"net/http"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -45,8 +48,24 @@ func metricsMiddleware() gin.HandlerFunc {
 	}
 }
 
-// metricsHandler serves the Prometheus exposition endpoint.
-func metricsHandler() gin.HandlerFunc { return gin.WrapH(promhttp.Handler()) }
+// metricsHandler serves the Prometheus exposition endpoint: to whoever sends
+// the token (METRICS_TOKEN), or to anyone when there's none.
+func metricsHandler(token string) gin.HandlerFunc {
+	serve := gin.WrapH(promhttp.Handler())
+	if token == "" {
+		return serve
+	}
+	want := sha256.Sum256([]byte("Bearer " + token))
+	return func(c *gin.Context) {
+		got := sha256.Sum256([]byte(c.GetHeader("Authorization")))
+		if subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
+			c.Header("WWW-Authenticate", `Bearer realm="metrics"`)
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "/metrics needs the METRICS_TOKEN as a Bearer token"})
+			return
+		}
+		serve(c)
+	}
+}
 
 // Domain metrics: counted from the database when Prometheus scrapes (cheap
 // COUNTs, and scrapes are rare). One collector for the process (tests build

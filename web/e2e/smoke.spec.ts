@@ -3471,6 +3471,27 @@ test('sign-in providers: the owner adds Google kept to a domain; the login page 
   await expect(page.getByTestId('sso-preset-hint')).toContainText('Group Membership')
   await expect(page.getByTestId('sso-redirect-give')).toContainText('/api/v1/auth/oidc/callback')
   await page.keyboard.press('Escape')
+  // A saved client secret is for its issuer: another one asks for it again.
+  await page.getByTestId('sso-add-keycloak').click()
+  await page.getByTestId('sso-issuer').fill('https://keycloak.invalid/realms/main')
+  await page.getByTestId('sso-client-id').fill('orbit')
+  await page.getByTestId('sso-client-secret').fill('kc-e2e-secret')
+  await page.getByTestId('sso-save').click()
+  const kc = page.getByTestId('sso-provider').filter({ hasText: 'Keycloak' })
+  await kc.getByTestId('sso-edit').click()
+  await expect(page.getByTestId('sso-client-secret')).toHaveValue('********')
+  await page.getByTestId('sso-issuer').fill('https://elsewhere.invalid/realms/main')
+  await expect(page.getByTestId('sso-client-secret')).toHaveValue('')
+  await expect(page.getByTestId('sso-secret-again')).toBeVisible()
+  await page.waitForTimeout(500) // the window has finished opening
+  await page.screenshot({ path: 'test-results/sso-secret-again.png' })
+  await page.getByTestId('sso-issuer').fill('https://keycloak.invalid/realms/main/')
+  await expect(page.getByTestId('sso-client-secret')).toHaveValue('********')
+  await expect(page.getByTestId('sso-secret-again')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await kc.getByRole('button', { name: /Keycloak/ }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(kc).toHaveCount(0)
   // A SAML provider: its metadata pasted; Orbit's side shown to give it.
   await page.getByTestId('sso-add-saml').click()
   await page.getByTestId('sso-name').fill('Okta')
@@ -4541,6 +4562,12 @@ test('the assistant: people may use their own model; a workspace’s owners can 
   await page.getByTestId('assistant-open').click()
   await expect(page.getByTestId('assistant-model-name')).toHaveText('claude-opus-5-5 · yours')
   await page.keyboard.press('Escape')
+  // That key is Claude's: another provider doesn't get it.
+  await own.getByTestId('assistant-own-provider').selectOption('openai')
+  await expect(own.getByTestId('assistant-own-key-again')).toBeVisible()
+  await page.screenshot({ path: 'test-results/assistant-key-again.png' })
+  await own.getByTestId('assistant-own-provider').selectOption('anthropic')
+  await expect(own.getByTestId('assistant-own-key-again')).toHaveCount(0)
 
   // Workspace settings → Assistant.
   const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Private diary', kind: 'personal' } })).json()
@@ -5003,6 +5030,7 @@ test('owner notifications: a channel added in its window, tested (its state kept
   await page.getByTestId('notify-add-ntfy').click()
   await page.getByTestId('notify-field-server_url').fill('https://ntfy.orbit-e2e.invalid')
   await page.getByTestId('notify-field-topic').fill('reminders')
+  await page.getByTestId('notify-field-token').fill('tk_e2e')
   await page.getByTestId('notify-save').click()
   const row = page.getByTestId('notify-channel-ntfy')
   await expect(row).toContainText('ntfy.orbit-e2e.invalid · reminders')
@@ -5016,6 +5044,27 @@ test('owner notifications: a channel added in its window, tested (its state kept
   await expect(page.getByTestId('notify-state-ntfy')).toHaveText('Failed')
   await page.reload()
   await expect(page.getByTestId('notify-state-ntfy')).toHaveText('Failed') // kept on the server
+
+  // Its token is for that server: another one empties the field and says so;
+  // back, the saved one is kept; another path on it is the same server.
+  await page.getByTestId('notify-edit-ntfy').click()
+  const token = page.getByTestId('notify-field-token')
+  const again = page.getByTestId('notify-secret-again')
+  await expect(token).toHaveValue('********')
+  await page.getByTestId('notify-field-server_url').fill('https://elsewhere.invalid')
+  await expect(token).toHaveValue('')
+  await expect(again).toBeVisible()
+  await page.waitForTimeout(500) // the window has finished opening
+  await page.screenshot({ path: 'test-results/notify-secret-again.png' })
+  await page.getByTestId('notify-field-server_url').fill('https://ntfy.orbit-e2e.invalid/push')
+  await expect(token).toHaveValue('********')
+  await expect(again).toHaveCount(0)
+  await page.getByTestId('notify-field-server_url').fill('https://elsewhere.invalid')
+  await page.getByTestId('notify-save').click()
+  await expect(row).toContainText('elsewhere.invalid · reminders')
+  await page.getByTestId('notify-edit-ntfy').click()
+  await expect(token).toHaveValue('') // the other server's token didn't follow
+  await page.keyboard.press('Escape')
 
   // Removed: back among those to add.
   await page.getByTestId('notify-remove-ntfy').click()

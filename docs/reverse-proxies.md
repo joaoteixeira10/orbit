@@ -112,7 +112,7 @@ way — set `PUBLIC_URL`, and pass `/scim/v2` through like the rest. See
 | Read timeout of **60 s or more** on that stream | it's held open for as long as the page is; Orbit sends a heartbeat every 25 s |
 | Accept bodies up to **4 MiB** | `MAX_BODY_BYTES` default; branding images are sent as data URLs. nginx's default is 1 MiB. |
 | Add `Strict-Transport-Security` | Orbit sets CSP, `X-Frame-Options` and the other security headers itself, but not HSTS |
-| Block `/metrics` from the internet | only there with `METRICS_ENABLED=true`; scrape it from inside |
+| Block `/metrics` from the internet | only there with `METRICS_ENABLED=true`; scrape it from inside, and set `METRICS_TOKEN` |
 
 Health checks: `GET /api/v1/healthz` (the process is up) and
 `GET /api/v1/readyz` (`503` until the database is reachable).

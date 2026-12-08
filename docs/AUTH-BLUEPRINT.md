@@ -286,7 +286,7 @@ type Claims struct {
   jwt.RegisteredClaims                    // sub=user id, iat, exp
 }
 ```
-- Parse **pins the alg family** (`*jwt.SigningMethodHMAC`) to block alg confusion.
+- Parse **accepts HS256 only** (`jwt.WithValidMethods([]string{"HS256"})`), not any HMAC.
 - `JWT_SECRET` must be ≥ 32 chars in release mode, or startup fails.
 
 ### 3.2 Refresh token (opaque, rotating, the owner's session length)
@@ -325,9 +325,9 @@ c.SetCookie("pki_csrf",    random24B, maxAge, "/",            domain, secure, fa
 |---|---|
 | Logout | revoke the **whole session** the cookie belongs to + clear cookies |
 | Change own password | `token_version++` + revoke **other** sessions. Returns a fresh access token for the current session (`200 {access_token}`). |
-| Admin reset password | `token_version++` + revoke all sessions + `must_change_password` (request field, default `true`) |
+| Admin reset password | `token_version++` + revoke all sessions + **delete the user's API tokens** (they carry no token version) + `must_change_password` (request field, default `true`) |
 | Rotate token (self) | `token_version++` + revoke all refresh rows + new pair |
-| Force logout (admin) | `token_version++` + `RevokeAllSessions` → **instant** |
+| Force logout (admin) | `token_version++` + `RevokeAllSessions` + **delete the user's API tokens** → **instant** |
 | Disable user | middleware rejects on the next request (user loaded per request) |
 
 ---
@@ -428,6 +428,10 @@ errors                   → 302 /login?sso_error=disabled|unavailable|idp_error
 - SSO users can't change or reset their password or edit email/display name locally, and are exempt from local MFA.
 - All outbound calls (discovery, JWKS, token) go through `safedial.GuardedClient`:
   it refuses loopback/link-local/metadata IPs, follows no redirects, and checks the IP it actually dials, which defeats DNS rebinding.
+- The client secret belongs to its issuer: with another issuer it must be entered again, never kept ([SECURITY.md](SECURITY.md)).
+- **SSO comes back to where the person was going.** It's a full-page trip, so `?redirect=` is lost:
+  keep it in `sessionStorage` before leaving, take it back in the login page's `done()`, remove it, and
+  check it as always (one leading `/`, not `//`).
 - The provider is cached per issuer. `POST /auth/oidc/test` does a discovery dry-run.
 - IdP walkthrough: [SSO-authentik.md](SSO-authentik.md).
 
@@ -458,6 +462,8 @@ sweeps expired tokens. Admins can list and revoke anyone's tokens (`users.manage
 and / or scope rules (`privileges`, `rules`). The request's rights are the owner's
 narrowed by them (`rbac.Effective.Narrow`: rules are ANDed with the role rules),
 so a token never has more than its owner, and it never carries owner status.
+A **read-only** token is refused every method but GET / HEAD / OPTIONS in the token authentication
+itself, not handler by handler.
 
 ### 5.6 Bootstrap
 First boot with an empty `users` table creates `ADMIN_USER`/`ADMIN_PASSWORD` as admin **and
@@ -468,7 +474,9 @@ idempotently, and the Admin role's privileges are reconciled on every boot.
 
 ## 6. TOTP & recovery codes
 - `setup` generates a secret (issuer "PKI Management", account = username) and stores it **sealed**
-  with `otp_enabled=false`. It returns `secret` + `otpauth_url` for the QR code.
+  with `otp_enabled=false`. It returns `secret` + `otpauth_url` for the QR code. **While two-factor is
+  on it answers `409`**: turn it off first, with a code. Otherwise a stolen session replaces the second
+  factor without one.
 - `verify` checks the code, sets `otp_enabled=true` and returns **10 recovery codes** once
   (`xxxxx-xxxxx`, 5 random bytes hex; stored as sha256 of the lowercased value with dashes/spaces stripped).
 - A recovery code is accepted wherever a TOTP code is (login) and is consumed on use.
@@ -515,10 +523,18 @@ Flags live in `settings.features` (JSON), default **off**, and only the owner ca
   or `/auth/step-up/webauthn/begin|finish` (the asserted user must equal the caller) re-mints
   the access token with `sua=now`, keeping the same `sid` and `tv`. The SPA's `api()` catches
   `step_up_required`, opens the modal and retries once.
+  - **Typing the password again is throttled like signing in** (`recheckPassword`, for step-up and
+    `PUT /me/password`): behind the auth rate limiter, `429` while the account is locked, a wrong one
+    counts toward the lockout, a right one clears the count. Otherwise a stolen access token can guess it.
+  - **Only a signed-in session can step up** (`signedInSession`): refuse an API token or a request with
+    no `sid`, or a token is exchanged for an access token of its user.
 - **Impersonation**: returns a 15-min token with `imp` and no refresh. The SPA stashes the admin
   access token in memory, and the admin's refresh cookie stays. When the impersonation token
   gets a 401, the SPA returns to the admin instead of refreshing. Audit rows carry `impersonator_id`.
   The event triggers a security alert.
+  - **It can't create lasting access** (`notImpersonating()`, `403`): rotating the token, API tokens,
+    the password, two-factor, passkeys, push devices, calendar feeds, git accounts and anything else of
+    the project that outlives the 15 minutes.
 - **Sessions**: list (with `current` flag), revoke one, revoke others.
 
 ---
@@ -661,7 +677,7 @@ export async function api(path, init = {}) {
 - [ ] Generic `invalid credentials` for unknown user, bad password and locked account. Constant-time dummy bcrypt.
 - [ ] Per-IP token bucket on every credential and second-factor endpoint, plus per-account timed lockout.
 - [ ] `TRUSTED_PROXIES` allowlist so `ClientIP()` can't be forged via `X-Forwarded-For`.
-- [ ] JWT alg pinned. Secret ≥ 32 chars enforced at startup in release.
+- [ ] JWT accepted as HS256 only. Secret ≥ 32 chars enforced at startup in release.
 - [ ] No roles in the JWT. Load the user per request so disable/role changes apply immediately.
 - [ ] `token_version` for instant global logout. Bump it on password change (keeping the caller's session), admin reset and force logout.
 - [ ] Rotating refresh tokens **with reuse detection**. Mark tokens rotated (not just revoked), allow a short grace window for tab races, and revoke the whole session on a later replay. Serialize refreshes in the client.
@@ -672,9 +688,14 @@ export async function api(path, init = {}) {
 - [ ] Cert login re-verifies chain + EKU + revocation, whatever the proxy says. The proxy strips spoofed headers.
 - [ ] Whatever attribute maps a credential to a user (here the email SAN) is **unique** and not self-editable while that login method is on. Dry runs have no side effects.
 - [ ] Secrets needing read-back are sealed (AES-GCM, Argon2id-derived KEK). Everything else is hashed.
+- [ ] A stored secret is never kept when its address changes to another server.
+- [ ] Two-factor setup refused while it's on; password re-checks throttled and counted toward the lockout.
+- [ ] Impersonation can't create sessions, tokens or any other lasting access; an API token can't step up.
+- [ ] Admin reset and force logout delete the user's API tokens.
+- [ ] A lookup that tells whether an account exists is behind the auth rate limiter.
 - [ ] Security headers: CSP `default-src 'self'; script-src 'self'; manifest-src 'self' blob:; frame-ancestors 'none'; object-src 'none'`
       (`manifest-src blob:` because the SPA builds its branded web manifest as a blob — without it the app can't be installed; PROJECT-BLUEPRINT §10.1),
-      `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `COOP: same-origin`, a `Permissions-Policy` switching off unused features. HSTS is set at the proxy.
+      `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `COOP: same-origin`, a `Permissions-Policy` switching off unused features. HSTS is set at the proxy, and by the app when it serves TLS itself.
 - [ ] Body size cap.
 - [ ] Audit every auth event (`auth.login`, `auth.lockout`, `auth.oidc_login`, `auth.cert_login`,
       `auth.webauthn_*`, `auth.otp_*`, `auth.password_change`, `auth.token_rotate`, `auth.step_up`,

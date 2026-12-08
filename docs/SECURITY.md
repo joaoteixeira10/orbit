@@ -333,6 +333,15 @@ stopped, never an upload. Keep the archives and `ORBIT_MASTER_KEY` apart.
 | Workspace content | Plain, in the database | Protected by access control and your host; encrypt the disk / volume if the host is shared |
 | Uploads (files on pages, tasks, notes) | Plain, in the database (their own table) | Only those who can see what a file is on can fetch it (bearer token, so never by a bare link); the type is sniffed, not taken from the browser; only PNG / JPEG / GIF / WebP are served inline, everything else (SVG and HTML included) as a download, with `nosniff` and a `sandbox` CSP; names are cleaned; size and quota limits |
 
+**A saved secret stays with its server.** Orbit never sends a stored password,
+token, key or client secret to a server other than the one it was given for:
+when the address of a notification channel (SMTP, ntfy, Gotify), an SSO
+provider's issuer, the assistant's server (the owner's or a person's own) or a
+connected app's card changes to another server, the secret has to be entered
+again. So someone who can edit the address, but was never shown the secret,
+can't have it sent to a server of theirs. (The webhook's signing secret is
+never sent, only used to sign.)
+
 **Sealing.** `ORBIT_MASTER_KEY` goes through **Argon2id** (1 pass, 64 MiB, 4
 lanes) with a random 16-byte salt kept in the `settings` table (`kek_salt`,
 created on the first start). The result is the AES-256 key. Each sealed value
@@ -506,7 +515,7 @@ user. Release mode refuses either secret under 32 characters.
 - [ ] `TRUSTED_PROXIES` set to your proxy's address.
 - [ ] `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` set to the public host name
       if you want passkeys.
-- [ ] `/metrics` (if enabled) blocked at the proxy.
+- [ ] `/metrics` (if enabled) with a `METRICS_TOKEN`, and blocked at the proxy.
 - [ ] `SYSLOG_ADDR` pointing at a log store Orbit's host can't edit.
 - [ ] First sign-in done, password changed, two-factor set up for the owner.
 - [ ] Consider `otp_enforced`, and step-up (`step_up_auth`).
@@ -556,7 +565,7 @@ user. Release mode refuses either secret under 32 characters.
 - **Public endpoints** (no sign-in): `/api/v1/healthz`, `/readyz`, `/version`,
   `/branding`, the sign-in routes, `/ical/<token>.ics`, the API reference
   (`/api/docs`, `/api/v1/openapi.json` — it lists endpoints, not data), and
-  `/metrics` when enabled.
+  `/metrics` when enabled without a `METRICS_TOKEN`.
 
 ## Reporting a problem
 

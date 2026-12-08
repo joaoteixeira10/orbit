@@ -40,3 +40,5 @@ web/.vite/
 
 # Dev screenshots
 web/.shots/
+# Prometheus' copy of METRICS_TOKEN (deploy/README.md)
+deploy/metrics_token

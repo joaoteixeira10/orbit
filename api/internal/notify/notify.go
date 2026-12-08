@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -370,13 +371,26 @@ func Redact(cfg Config) Config {
 }
 
 // Merge applies an incoming (UI-edited) config over the current one, preserving
-// any secret the UI left as the redaction placeholder (i.e. unchanged).
-func Merge(current, incoming Config) Config {
+// any secret the UI left as the redaction placeholder (i.e. unchanged). A
+// secret belongs to the server it was given for: when a channel's address now
+// names another server, a secret left unchanged is refused (an error to show),
+// so whoever can edit the address can't have the secret sent to theirs. The
+// webhook's secret only signs, and is never sent: it stays.
+func Merge(current, incoming Config) (Config, error) {
 	keep := func(in, cur string) string {
 		if in == redactedSecret {
 			return cur
 		}
 		return in
+	}
+	for _, ch := range []struct{ name, what, secret, had, from, to string }{
+		{"Email", "password", incoming.Email.Password, current.Email.Password, smtpServer(current.Email), smtpServer(incoming.Email)},
+		{"ntfy", "token", incoming.Ntfy.Token, current.Ntfy.Token, origin(current.Ntfy.ServerURL), origin(incoming.Ntfy.ServerURL)},
+		{"Gotify", "token", incoming.Gotify.Token, current.Gotify.Token, origin(current.Gotify.ServerURL), origin(incoming.Gotify.ServerURL)},
+	} {
+		if ch.secret == redactedSecret && ch.had != "" && ch.from != ch.to {
+			return current, fmt.Errorf("%s: the server changed, so enter its %s again (the saved one was for the other server)", ch.name, ch.what)
+		}
 	}
 	incoming.Email.Password = keep(incoming.Email.Password, current.Email.Password)
 	incoming.Discord.WebhookURL = keep(incoming.Discord.WebhookURL, current.Discord.WebhookURL)
@@ -386,5 +400,19 @@ func Merge(current, incoming Config) Config {
 	incoming.Teams.WebhookURL = keep(incoming.Teams.WebhookURL, current.Teams.WebhookURL)
 	incoming.Slack.WebhookURL = keep(incoming.Slack.WebhookURL, current.Slack.WebhookURL)
 	incoming.Webhook.Secret = keep(incoming.Webhook.Secret, current.Webhook.Secret)
-	return incoming
+	return incoming, nil
+}
+
+// smtpServer is the mail server a password is for.
+func smtpServer(e EmailConfig) string {
+	return strings.ToLower(strings.TrimSpace(e.Host)) + ":" + strconv.Itoa(e.Port)
+}
+
+// origin is an address's scheme://host[:port], or "" when it isn't one.
+func origin(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	return strings.ToLower(u.Scheme + "://" + u.Host)
 }

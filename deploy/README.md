@@ -1,8 +1,8 @@
 # Monitoring Orbit
 
-Orbit exposes Prometheus metrics at `/metrics` when `METRICS_ENABLED=true`
-(no sign-in: keep it on an internal network or block it at the reverse
-proxy). This folder runs Prometheus and Grafana next to it, with a dashboard
+Orbit exposes Prometheus metrics at `/metrics` when `METRICS_ENABLED=true`.
+Anyone who can reach it can read it unless you set a [token](#the-token); keep
+it on an internal network or block it at the reverse proxy too. This folder runs Prometheus and Grafana next to it, with a dashboard
 and alert rules ready to load.
 
 ## Metrics
@@ -22,6 +22,23 @@ and alert rules ready to load.
 The `orbit_users` … `orbit_calendar_subscriptions_failing` gauges are counted
 from the database when Prometheus scrapes. Go runtime and process metrics come
 with the default registry.
+
+## The token
+
+Set `METRICS_TOKEN` on Orbit and only Prometheus, sending the same value, can
+read `/metrics`; anyone else gets `401`.
+
+```sh
+cd deploy
+openssl rand -hex 32 > metrics_token   # git ignores this file
+```
+
+1. Put that value in Orbit's `.env` as `METRICS_TOKEN=…` and restart Orbit.
+2. Uncomment `authorization` in `prometheus.yml` and the `metrics_token`
+   mount in `compose.monitoring.yml`, then run the stack (below).
+
+To change it, write a new value in both places and restart Orbit; Prometheus
+reads the file again by itself.
 
 ## Run it
 

@@ -342,7 +342,7 @@ definitions:
       enabled:
         type: boolean
       key:
-        description: '"" keeps the one there is'
+        description: '"" keeps the one there is (same provider and server)'
         maxLength: 500
         type: string
       model:
@@ -412,7 +412,7 @@ definitions:
         minimum: 2048
         type: integer
       key:
-        description: '"" keeps the one there is'
+        description: '"" keeps the one there is (same provider and server)'
         maxLength: 500
         type: string
       model:
@@ -927,7 +927,8 @@ definitions:
       show_on_home:
         type: boolean
       token:
-        description: '"" keeps the one there; send clear_token to remove it'
+        description: '"" keeps the one there (for the same server); send clear_token
+          to remove it'
         maxLength: 2000
         type: string
     type: object
@@ -3183,6 +3184,13 @@ definitions:
         type: array
       repo:
         $ref: '#/definitions/models.PagesRepo'
+    type: object
+  api.passkeyRemoveRequest:
+    properties:
+      code:
+        type: string
+      password:
+        type: string
     type: object
   api.personalKindsRequest:
     properties:
@@ -10317,9 +10325,33 @@ paths:
         name: id
         required: true
         type: integer
+      - description: The password, or an authenticator code
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/api.passkeyRemoveRequest'
       responses:
         "204":
           description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties:
+              type: string
+            type: object
       security:
       - BearerAuth: []
       summary: Delete a passkey

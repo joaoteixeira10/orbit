@@ -205,6 +205,27 @@ func TestMetricsToggle(t *testing.T) {
 	}
 }
 
+// TestMetricsToken: with METRICS_TOKEN, only whoever sends it reads /metrics.
+func TestMetricsToken(t *testing.T) {
+	const tok = "metrics-token-0123456789abcdef"
+	_, db := newTestRouterDB(t, false)
+	r := routerOn(t, db, &config.Config{GinMode: "test", AuthRateBurst: 100, AuthRatePerMinute: 6000, MetricsEnabled: true, MetricsToken: tok}, nil)
+	for auth, want := range map[string]int{
+		"": 401, "Bearer wrong": 401, "Bearer ": 401, tok: 401, "Basic " + tok: 401, "Bearer " + tok + "x": 401,
+		"Bearer " + tok: 200,
+	} {
+		req := httptest.NewRequest("GET", "/metrics", nil)
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != want || strings.Contains(w.Body.String(), "go_goroutines") != (want == 200) {
+			t.Errorf("%q: %d, want %d", auth, w.Code, want)
+		}
+	}
+}
+
 // openTestDB is an empty database for one test: SQLite in memory, or — with
 // ORBIT_TEST_POSTGRES set to a connection string — a schema of its own on
 // that PostgreSQL (dropped after), so the API's tests check both engines.

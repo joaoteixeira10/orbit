@@ -19,7 +19,7 @@ Orbit's own parts: the planner.
 
 ## Stack and layout
 
-Go 1.26 · Gin · GORM + SQLite (pure Go) · Vue 3 + Vite + Pinia + Tailwind 3 ·
+Go 1.27 · Gin · GORM + SQLite (pure Go) · Vue 3 + Vite + Pinia + Tailwind 3 ·
 TipTap 3 (ProseMirror) · SortableJS · `emersion/go-ical` + `teambition/rrule-go`.
 
 | Path | What |

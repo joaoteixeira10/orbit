@@ -105,7 +105,7 @@ func (h *Handlers) stepUpWebAuthnFinish(c *gin.Context) {
 	if !signedInSession(c) || !h.webauthnEnabled(c) {
 		return
 	}
-	asserted, err := h.webauthn.FinishLogin(c.Query("sid"), c.Request)
+	asserted, _, err := h.webauthn.FinishLogin(c.Query("sid"), c.Request)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "passkey authentication failed"})
 		return

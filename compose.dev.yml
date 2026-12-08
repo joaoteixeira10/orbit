@@ -10,8 +10,9 @@
 services:
   orbit-dev:
     container_name: orbit-dev
-    image: golang:1.26.11
+    image: golang:1.27.4
     working_dir: /src/api
+    # renovate: datasource=go depName=github.com/air-verse/air
     command: sh -c "go install github.com/air-verse/air@v1.67.1 && exec air"
     ports:
       - "8090:8080"
@@ -48,6 +49,11 @@ services:
       - orbit-go-modcache:/go/pkg/mod
       - orbit-go-bin:/go/bin # keeps the installed `air` across restarts
       - orbit-dev-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   orbit-web-dev:
     container_name: orbit-web-dev
@@ -65,6 +71,11 @@ services:
       - .:/src
       # The container's node_modules (Linux/musl binaries) stay apart from the host's.
       - orbit-web-node-modules:/src/web/node_modules
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   orbit-go-cache:

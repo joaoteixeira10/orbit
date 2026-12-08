@@ -1,0 +1,48 @@
+# Renovate (TODO 202): opens update pull requests for Go modules, npm
+# packages, images, actions and the pinned tools (the `# renovate:` comments),
+# each once it is 14 days old, one pull request per group (renovate.json).
+# The pull requests run Test, E2E and Security as any other.
+#
+# Needs the repository secret RENOVATE_TOKEN: a Gitea token (best of a bot
+# account with write access to this repository) with the scopes
+# write:repository, write:issue, read:user and read:organization. Without it
+# the job says so and stops. RENOVATE_GITHUB_COM_TOKEN: a github.com token
+# with no scopes (a fine-grained one with public read access is enough).
+# Without it Renovate skips what it looks up on GitHub: the workflow actions,
+# golangci-lint and setup-go's Go version (the rest still updates).
+# The same file in Orbit, NTE and the theme shelf.
+name: Renovate
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1" # Mondays 04:00 UTC, before the Security scan
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    container:
+      image: renovate/renovate:44.258.3
+    steps:
+      - name: Renovate
+        env:
+          RENOVATE_PLATFORM: gitea
+          RENOVATE_ENDPOINT: ${{ github.server_url }}/api/v1
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          GITHUB_COM: ${{ secrets.RENOVATE_GITHUB_COM_TOKEN }}
+          LOG_LEVEL: info
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "RENOVATE_TOKEN isn't set for this repository: nothing to do (see the top of .gitea/workflows/renovate.yml)."
+            exit 0
+          fi
+          export RENOVATE_TOKEN="$TOKEN"
+          if [ -n "$GITHUB_COM" ]; then export RENOVATE_GITHUB_COM_TOKEN="$GITHUB_COM"; fi
+          renovate

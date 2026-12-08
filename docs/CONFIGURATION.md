@@ -18,17 +18,18 @@ passes the whole `.env` to the container. The first sign-in is in the
   `GIN_MODE=release`. A dash means it is optional and falls back to the default.
 - **Default**: what Orbit uses when the variable is unset or empty. An empty
   cell means "unset, feature off".
-- **Release mode** (`GIN_MODE=release`, what `compose.yml` sets):
-  `JWT_SECRET` and `ORBIT_MASTER_KEY` must be set and at least **32 characters**,
-  and auth cookies are `Secure` by default.
-- **Dev mode** (`GIN_MODE=debug`, the default): missing secrets fall back to
-  fixed, insecure dev values, and passkeys work on `localhost` out of the box.
-  Never run production in dev mode.
+- **Release mode** (`GIN_MODE=release`, the default): `JWT_SECRET` and
+  `ORBIT_MASTER_KEY` must be set and at least **32 characters**, and sign-in
+  cookies are `Secure` by default.
+- **Dev mode** (`GIN_MODE=debug`, what `compose.dev.yml` sets): missing
+  secrets fall back to fixed, insecure dev values (the start warns), and
+  passkeys work on `localhost` out of the box. Never run production in dev
+  mode.
 
-> **The compose file wins over `.env`.** `compose.yml` sets `GIN_MODE`,
-> `DB_DRIVER`, `DB_URL`, `JWT_SECRET` and `ORBIT_MASTER_KEY` in its `environment:`
-> block, which overrides the same keys in `.env`. So the production stack is
-> always in release mode, with the database at `/data/orbit.db`.
+> **The compose file wins over `.env`.** `compose.yml` sets `DB_DRIVER`,
+> `DB_URL`, `JWT_SECRET`, `ORBIT_MASTER_KEY` and `TMPDIR` in its
+> `environment:` block, which overrides the same keys in `.env`. So the
+> production stack has its database at `/data/orbit.db`.
 
 ## Deployment image (compose only)
 
@@ -78,16 +79,16 @@ Used once, when the database has no users. Later changes have no effect.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `GIN_MODE` | – | `debug` | `debug`, `release` or `test`. Use `release` in production: it enforces the secret rules and `Secure` cookies, and logs JSON. |
+| `GIN_MODE` | – | `release` | `release`, `debug` or `test`. `release` enforces the secret rules and `Secure` cookies; `debug` logs every SQL statement and falls back to dev secrets. Any other value stops the start. The dev stack (`compose.dev.yml`) and `make e2e` set `debug`. |
 | `HTTP_ADDR` | – | `:8080` | Listen address of the API and the page. |
 | `TLS_CERT_FILE` | – | | Certificate file. Set it **together with** `TLS_KEY_FILE` and Orbit serves HTTPS itself (TLS 1.2 or newer). Setting only one stops start-up. Unset: plain HTTP, TLS ends at your reverse proxy. |
 | `TLS_KEY_FILE` | – | | Private key for `TLS_CERT_FILE`. |
-| `COOKIE_SECURE` | – | `true` in release or with TLS, else `false` | Marks the sign-in cookies `Secure` (sent over HTTPS only). Set `true` behind a TLS proxy in dev mode; set `false` only on a plain-HTTP test box. |
+| `COOKIE_SECURE` | – | `true` in release or with TLS, else `auto` | Marks the sign-in cookies `Secure` (sent over HTTPS only). `true`, `false`, or `auto`: when the request came over HTTPS, directly or with `X-Forwarded-Proto: https` from a proxy. Set `false` (or `auto`) only on a plain-HTTP box: a browser drops `Secure` cookies over `http://` (except on `localhost`), and every reload signs out. |
 | `COOKIE_DOMAIN` | – | host only | Parent domain for the sign-in cookies (e.g. `example.org`) to share them across subdomains. Leave empty for a single host. |
 | `TRUSTED_PROXIES` | – | trust none | Comma list of IPs or CIDRs of your reverse proxies. Only these may set `X-Forwarded-For`. **Set it behind a proxy**, or every request seems to come from the proxy (one shared rate limit, one IP in the audit log). An invalid list is logged and ignored (trust none). See [reverse-proxies.md](reverse-proxies.md). |
 | `MAX_BODY_BYTES` | – | `4194304` (4 MiB) | Largest request body. Branding logos are sent inline, so they count too. |
-| `CORS_ORIGINS` | – | | Comma list of origins allowed to call the API from a browser. **Dev only** (the Vite server, `:5180` on the host). In production the page is served from the same origin and needs no CORS. |
-| `PUBLIC_URL` | – | from the request | The address people use to reach Orbit (scheme and host, no trailing slash), e.g. `https://orbit.example.org`. Calendar-feed addresses (Settings → Calendar feeds) are built from it; unset, they use the request's host and `X-Forwarded-Proto`. An `https://` address also identifies the instance to the Web Push services (Google, Apple, Mozilla), and is the address assistants are sent to sign in with (MCP's OAuth) — set it behind a proxy. With an `https://` address Google can reach, calendars synced with Google get changes from Google at once (Google calls `<PUBLIC_URL>/api/v1/google/push`); without one, every 5 minutes. |
+| `CORS_ORIGINS` | – | | Comma list of origins (`scheme://host[:port]`, no wildcard) allowed to call the API from a browser, with credentials. **Dev only** (the Vite server, `:5180` on the host). In production the page comes from the server's own origin and needs no CORS. Anything that isn't an origin stops the start; set in release mode, the start says it is meant for development. |
+| `PUBLIC_URL` | – | from the request | The address people open: scheme and host (and a port, if not the usual one), no path, e.g. `https://orbit.example.org`. **Passkeys follow it** when it's `https` (plain `http` only on `localhost`; see [Passkeys](#passkeys-webauthn)). Calendar-feed addresses (Settings → Calendar feeds) are built from it; unset, they use the request's host and `X-Forwarded-Proto`. An `https://` address also identifies the instance to the Web Push services (Google, Apple, Mozilla), and is the address assistants are sent to sign in with (MCP's OAuth) — set it behind a proxy. With an `https://` address Google can reach, calendars synced with Google get changes from Google at once (Google calls `<PUBLIC_URL>/api/v1/google/push`); without one, every 5 minutes. |
 
 ## Database
 
@@ -139,8 +140,8 @@ the audit log and the runtime settings below. Back up the file and
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `WEBAUTHN_RP_ID` | – | empty; dev: `localhost` | The public host name users see, e.g. `orbit.example.org`. **Empty turns passkeys off.** It is effectively permanent: changing it orphans every registered passkey. |
-| `WEBAUTHN_RP_ORIGINS` | – | empty; dev: `http://localhost:5173`, `http://localhost:8080` (the dev compose file sets `:5180` and `:8090`) | Comma list of full origins, e.g. `https://orbit.example.org`. |
+| `WEBAUTHN_RP_ID` | – | the host of `PUBLIC_URL`; dev: `localhost` | The domain passkeys belong to: the host itself or a parent domain of it (`example.org` for `orbit.example.org`). No scheme, port or IP address. Without it and without an `https` `PUBLIC_URL`, passkeys are off in release mode (the start says so). **Effectively permanent**: changing it (or moving the site to another domain) makes every passkey stop working. |
+| `WEBAUTHN_RP_ORIGINS` | – | `PUBLIC_URL`; dev: `http://localhost:5173,http://localhost:8080` (the dev compose file sets `:5180` and `:8090`) | Comma list of every `scheme://host[:port]` the page is opened on (`https`; plain `http` only on `localhost`). Each must be on `WEBAUTHN_RP_ID` (equal to it or under it) and include `PUBLIC_URL` when that is on it. Settings that don't fit together stop the start. |
 | `WEBAUTHN_RP_DISPLAY_NAME` | – | `Orbit` | Name shown in the browser's passkey prompt. |
 
 ## Uploads
@@ -232,8 +233,10 @@ sync every 3 minutes; the `git_integration` feature flag turns all of it off.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `METRICS_ENABLED` | – | `false` | Serves Prometheus metrics at `/metrics`: HTTP requests and latency, sign-ins, and counts of users, workspaces, pages, open tasks and failing calendar subscriptions (see [deploy/](../deploy/README.md)). The endpoint has **no sign-in**: block it at your reverse proxy or keep it on an internal network. |
+| `METRICS_ENABLED` | – | `false` | Serves Prometheus metrics at `/metrics`: HTTP requests and latency, sign-ins, and counts of users, workspaces, pages, open tasks and failing calendar subscriptions (see [deploy/](../deploy/README.md)). **`/metrics` has no sign-in: block it at your reverse proxy and let only Prometheus reach it (an internal network).** The start logs that as a warning while it's on; [reverse-proxies.md](reverse-proxies.md#3-what-the-proxy-must-do) has the snippets. |
 | `SYSLOG_ADDR` | – | | Also sends every audit entry as one JSON line to syslog (facility AUTH), with its chain hash. `host:port` uses UDP (port 514 when left out); a path like `/dev/log` uses the local socket. If the address can't be reached at start-up, Orbit stops. |
+| `LOG_LEVEL` | – | `info`; `debug` with `GIN_MODE=debug` | `debug`, `info`, `warn` or `error`: the least a line must be to be written. `debug` also writes every SQL statement. Anything else stops the start. |
+| `LOG_FORMAT` | – | `json` in release, else `text` | `json`: one JSON object per line (`ts`, `level`, `msg` and the fields; requests carry `method`, `path`, `status`, `latency`, `ip`, `request_id`), for Loki or ELK. `text`: readable lines. Shipping them: [LOGGING.md](LOGGING.md). |
 | `UPDATE_CHECK` | – | `true` | Checks for a newer release and shows it in About — every 6 hours unless changed there (an hour, 6 or 12 hours, a day, a week), and on **Check now**. The owner chooses how often; the owner and whoever holds **Check for updates** (`system.updates`; the `admin` role does) see the status and use **Check now**. `false` turns it off. |
 | `REPO_URL` | – | the repo the image was built from (GitHub's images: `https://github.com/joaoteixeira10/orbit`, also for a build from source; Gitea's: that Gitea repo) | Repository for the About link and the update check. A `github.com` URL reads its latest GitHub release; any other host is treated as Gitea or Forgejo (`/api/v1/repos/…`). |
 
@@ -327,6 +330,7 @@ purpose. Never reuse them.
 |---|---|---|---|
 | `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | for S3 | – | The keys for automatic backups to S3 (Owner → Owner → Backups). Read through `SECRETS_BACKEND` (env, file or vault), never stored on the page. |
 | `BACKUP_PASSPHRASE` / `BACKUP_PASSPHRASE_FILE` | for restore | – | Only for `orbit restore-backup` of a passphrase archive (Owner → Backups asks for it instead). |
+| `TMPDIR` | – | `/tmp`; the compose files: `/data/tmp` | Where temporary files go (a backup being made or restored). The compose files run Orbit with a read-only root filesystem, so they point it into the data volume; Orbit makes the folder. |
 
 For backups to a directory, mount a volume where the page says (e.g.
 `./backups:/backups`), writable by the image's user (65532).

@@ -2,12 +2,22 @@
 # runs in a pinned container (PKI Management's web-* targets used host npm;
 # this one doesn't). Tool versions are pinned here on purpose.
 
-GO_IMAGE      ?= golang:1.26.11
+# renovate: datasource=docker depName=golang
+GO_IMAGE      ?= golang:1.27.4
+# renovate: datasource=docker depName=node
 NODE_IMAGE    ?= node:24.22.2-alpine3.24
+# renovate: datasource=go depName=github.com/air-verse/air
 AIR_VERSION   ?= v1.67.1
+# renovate: datasource=go depName=github.com/swaggo/swag
 SWAG_VERSION  ?= v1.16.6
-LINT_VERSION  ?= v2.12.2
+# renovate: datasource=github-releases depName=golangci/golangci-lint
+LINT_VERSION  ?= v2.15.0
+# renovate: datasource=go depName=golang.org/x/vuln
 VULN_VERSION  ?= v1.9.0
+# renovate: datasource=docker depName=mcr.microsoft.com/playwright
+PW_IMAGE      ?= mcr.microsoft.com/playwright:v1.65.0-noble
+# renovate: datasource=docker depName=tomsquest/docker-radicale
+RADICALE_IMAGE ?= tomsquest/docker-radicale:3.9.0.0
 
 DOCKER_GO = docker run --rm \
 	-v "$(CURDIR)":/src \
@@ -26,7 +36,9 @@ DOCKER_NODE = docker run --rm \
 	-w /src/web \
 	$(NODE_IMAGE)
 
-.PHONY: help go tidy build test vet lint fmt vuln swag crests web-install web-lint web-typecheck web-test web-build check dev image release-image pull up up-build down set-version
+DEV = docker compose -f compose.dev.yml
+
+.PHONY: help go tidy build test vet lint fmt vuln swag crests web-check web-install web-lint web-typecheck web-test web-build check e2e dev dev-down dev-logs image release-image pull up up-build down logs set-version
 
 help:            ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -53,17 +65,19 @@ vet:             ## go vet ./...
 fmt:             ## gofmt -w
 	$(DOCKER_GO) gofmt -l -w .
 lint:            ## golangci-lint (pinned, same as CI)
-	$(DOCKER_GO) sh -c 'command -v golangci-lint >/dev/null 2>&1 || go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION); golangci-lint run ./...'
+	$(DOCKER_GO) sh -c 'golangci-lint version 2>/dev/null | grep -q " $(patsubst v%,%,$(LINT_VERSION)) " || go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION); golangci-lint run ./...'
 vuln:            ## govulncheck (pinned)
 	$(DOCKER_GO) sh -c 'go install golang.org/x/vuln/cmd/govulncheck@$(VULN_VERSION) && govulncheck ./...'
-swag:            ## regenerate the OpenAPI spec (api/docs, committed)
-	$(DOCKER_GO) sh -c 'go install github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) && swag init -g cmd/server/main.go -o docs'
+swag:            ## regenerate the OpenAPI description (api/docs: openapi.json / .yaml and docs.go, committed)
+	$(DOCKER_GO) sh -c 'go install github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) && swag init -g cmd/server/main.go -o docs && mv -f docs/swagger.json docs/openapi.json && mv -f docs/swagger.yaml docs/openapi.yaml'
 
 CRESTS ?= ../assets/orbit/ubonito-orbit
 crests:          ## bake the developer-theme crests from the owner's pack (../assets)
 	docker run --rm -v "$(CURDIR)/..":/w -w /w/$(notdir $(CURDIR)) python:3.12-slim sh -c 'pip -q install fonttools brotli && python scripts/bake-crests.py $(CRESTS)'
 
 ## --- Frontend ---
+web-check:       ## lint, type-check, test and build the page (all of the below)
+	$(DOCKER_NODE) sh -c 'npm ci --no-audit --no-fund >/dev/null && npm run lint && npm run typecheck && npm test && npm run build'
 web-install:     ## npm ci
 	$(DOCKER_NODE) npm ci --no-audit --no-fund
 web-lint:        ## eslint
@@ -77,9 +91,40 @@ web-build:       ## vite build
 
 check: vet test web-lint web-typecheck web-test  ## what CI's Test workflow runs (minus lint)
 
+## --- End to end ---
+# A fresh image on a throwaway volume with throwaway secrets (never the dev
+# stack's), a Radicale for the CalDAV test, then Playwright in its own image
+# sharing the server's network (the page is http://localhost:8080, and the
+# connected-apps test's own app on 127.0.0.1:18089 is the server's localhost
+# too), as the E2E workflow does. Everything it starts is removed afterwards,
+# pass or fail. One file: E2E_SPEC=e2e/smoke.spec.ts.
+E2E_ENV = -e GIN_MODE=debug -e DB_URL=/data/e2e-orbit.db \
+	-e JWT_SECRET=e2e-jwt-secret-please-32-bytes-minimum!! \
+	-e ORBIT_MASTER_KEY=e2e-master-key-please-32-bytes-minimum \
+	-e ADMIN_USER=admin -e ADMIN_PASSWORD=admin123 \
+	-e AUTH_RATE_BURST=50 -e AUTH_RATE_PER_MINUTE=600 -e APP_SERVERS=http://127.0.0.1:18089
+E2E_WAIT = for i in $$(seq 1 30); do node -e "fetch(process.env.E2E_BASE_URL+\"/api/v1/readyz\").then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done
+E2E_CLEAN = docker rm -f orbit-e2e orbit-e2e-radicale >/dev/null 2>&1; docker volume rm orbit-e2e-data >/dev/null 2>&1; docker network rm orbit-e2e >/dev/null 2>&1; true
+e2e:             ## Playwright against a freshly built image (as the E2E workflow)
+	docker build --build-arg VERSION=$(VNUM) --build-arg COMMIT=$(COMMIT) --build-arg BUILD_TIME=$(BUILD_TIME) -t orbit:e2e .
+	@$(E2E_CLEAN)
+	docker network create orbit-e2e >/dev/null
+	docker run -d --name orbit-e2e-radicale --network orbit-e2e --network-alias radicale $(RADICALE_IMAGE) >/dev/null
+	docker run -d --name orbit-e2e --network orbit-e2e -v orbit-e2e-data:/data $(E2E_ENV) orbit:e2e >/dev/null
+	docker run --rm --network container:orbit-e2e \
+		-v "$(CURDIR)/web":/web -v orbit-e2e-node-modules:/web/node_modules -w /web \
+		-e CI=1 -e E2E_BASE_URL=http://localhost:8080 -e E2E_CALDAV_URL=http://radicale:5232 $(PW_IMAGE) \
+		sh -c 'npm ci --no-audit --no-fund >/dev/null && $(E2E_WAIT) && npx playwright test $(E2E_SPEC)'; \
+	s=$$?; [ $$s -eq 0 ] || docker logs --tail 50 orbit-e2e; \
+	$(E2E_CLEAN); exit $$s
+
 ## --- Dev loop ---
-dev:             ## API (air) + SPA (Vite) with live reload → http://localhost:5180
-	docker compose -f compose.dev.yml up
+dev:             ## API (air) + SPA (Vite), both live → http://localhost:5180
+	$(DEV) up -d
+dev-down:        ## stop the dev stack (the data volume stays)
+	$(DEV) down
+dev-logs:        ## follow the dev stack's logs
+	$(DEV) logs -f
 
 ## --- Image / compose ---
 VERSION    ?= $(shell git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always --dirty 2>/dev/null || echo dev)
@@ -105,8 +150,10 @@ up:              ## start the production stack (compose.yml)
 	docker compose up -d
 up-build:        ## build from source and start (stamped from git)
 	VERSION=$(VERSION) COMMIT=$(COMMIT) BUILD_TIME=$(BUILD_TIME) docker compose -f compose-build.yml up -d --build
-down:            ## stop the stack
+down:            ## stop the production stack (the data volume stays)
 	docker compose down
+logs:            ## follow the server's log
+	docker compose logs -f orbit
 
 set-version:     ## bump every version marker: make set-version VERSION=0.2.0
 	./scripts/set-version.sh $(VNUM)

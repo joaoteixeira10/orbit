@@ -69,6 +69,18 @@ func TestSecurityHeadersSet(t *testing.T) {
 	if got := w.Header().Get("X-Content-Type-Options"); got != "nosniff" {
 		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
 	}
+	// What the app never uses is off; passkeys, clipboard and fullscreen aren't named.
+	pp := w.Header().Get("Permissions-Policy")
+	for _, want := range []string{"camera=()", "microphone=()", "geolocation=()", "payment=()"} {
+		if !strings.Contains(pp, want) {
+			t.Errorf("Permissions-Policy lacks %q: %q", want, pp)
+		}
+	}
+	for _, kept := range []string{"publickey-credentials", "clipboard", "fullscreen"} {
+		if strings.Contains(pp, kept) {
+			t.Errorf("Permissions-Policy restricts %q, which the app uses: %q", kept, pp)
+		}
+	}
 }
 
 func TestRateLimitMiddlewareReturns429(t *testing.T) {

@@ -68,8 +68,16 @@ func requestLogger(log *zap.Logger) gin.HandlerFunc {
 	}
 }
 
-// securityHeaders sets baseline hardening headers on every response. TLS is
-// terminated upstream, so HSTS is left to the proxy. The CSP is tuned for the
+// permissionsPolicy switches off the browser features the app never uses,
+// for the page and anything it frames (TODO 202). Passkeys, the clipboard
+// (copy buttons) and fullscreen keep the browser's defaults. The same in
+// Orbit and NTE.
+const permissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), " +
+	"serial=(), hid=(), midi=(), display-capture=(), browsing-topics=()"
+
+// securityHeaders sets baseline hardening headers on every response (HSTS
+// only when the app serves TLS itself; behind a proxy, set it there). The
+// page's CSP is tuned for the
 // embedded Vite SPA (external module scripts, data: images for QR codes and
 // branding logos, same-origin /api XHR).
 // extraConnectSrc, when non-nil, returns an extra origin to allow in the CSP
@@ -97,13 +105,24 @@ func securityHeaders(extraConnectSrc, extraFrameSrc func() string) gin.HandlerFu
 			"manifest-src 'self' blob:; " +
 			"frame-src " + frame + "; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 	}
+	// API answers get a strict policy and are never stored (a handler that
+	// serves a file sets its own Cache-Control and CSP after this). As NTE's.
+	const strict = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; " +
+		"form-action 'self'; frame-ancestors 'none'"
 	return func(c *gin.Context) {
 		h := c.Writer.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
-		h.Set("Content-Security-Policy", build())
+		h.Set("Permissions-Policy", permissionsPolicy)
+		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			h.Set("Content-Security-Policy", strict)
+			h.Set("Cache-Control", "no-store")
+		} else {
+			h.Set("Content-Security-Policy", build())
+		}
 		// Serving TLS itself (TLS_CERT_FILE): browsers keep to https. Behind a
 		// proxy that terminates TLS, set it there.
 		if c.Request.TLS != nil {

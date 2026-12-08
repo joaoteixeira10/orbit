@@ -38,8 +38,13 @@ func TestAppsModule(t *testing.T) {
 	if strings.Join(sites.Sites, " ") != "https://gitea.example.org http://grafana.lan:3000 https://*.example.net" {
 		t.Fatalf("sites: %v", sites.Sites)
 	}
-	if csp := do(r, "GET", "/api/v1/branding", "").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'self' https://embed.diagrams.net https://gitea.example.org http://grafana.lan:3000 https://*.example.net;") {
+	// the page's policy (the app's pages, not its API) names the sites
+	if csp := do(r, "GET", "/w/some-page", "").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-src 'self' https://embed.diagrams.net https://gitea.example.org http://grafana.lan:3000 https://*.example.net;") {
 		t.Fatalf("csp: %s", csp)
+	}
+	// API answers: the strict policy, never stored
+	if res := do(r, "GET", "/api/v1/branding", ""); !strings.Contains(res.Header().Get("Content-Security-Policy"), "img-src 'self' data:;") || res.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("api headers: %v", res.Header())
 	}
 
 	var gitea, wiki appResp

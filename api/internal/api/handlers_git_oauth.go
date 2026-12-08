@@ -153,7 +153,7 @@ func (h *Handlers) startGitOAuth(c *gin.Context) {
 	}
 	// Lax: the server's redirect back is a top-level navigation.
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(gitOAuthCookie, st.Nonce, 600, "/api/v1/git/oauth", h.cfg.CookieDomain, h.cfg.CookieSecure, true)
+	c.SetCookie(gitOAuthCookie, st.Nonce, 600, "/api/v1/git/oauth", h.cfg.CookieDomain, h.secure(c), true)
 	c.JSON(http.StatusOK, gin.H{"url": gitsync.AuthorizeURL(app, h.gitOAuthRedirect(c), state, st.Verifier)})
 }
 
@@ -166,7 +166,7 @@ func (h *Handlers) startGitOAuth(c *gin.Context) {
 func (h *Handlers) gitOAuthCallback(c *gin.Context) {
 	done := func(q string) {
 		c.SetSameSite(http.SameSiteLaxMode)
-		c.SetCookie(gitOAuthCookie, "", -1, "/api/v1/git/oauth", h.cfg.CookieDomain, h.cfg.CookieSecure, true)
+		c.SetCookie(gitOAuthCookie, "", -1, "/api/v1/git/oauth", h.cfg.CookieDomain, h.secure(c), true)
 		c.Redirect(http.StatusFound, "/settings?"+q+"#git")
 	}
 	if !h.gitOn() {

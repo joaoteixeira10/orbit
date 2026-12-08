@@ -6,9 +6,13 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,7 +28,19 @@ const minSecretLen = 32
 type Config struct {
 	// HTTP
 	HTTPAddr string // listen address, e.g. ":8080"
-	GinMode  string // "debug" | "release" | "test"
+	GinMode  string // GIN_MODE: release (the default) | debug | test
+
+	// Logs (internal/logging): LogLevel is debug | info | warn | error
+	// (empty: info in release, debug otherwise); LogFormat json | text
+	// (empty: json in release, text otherwise).
+	LogLevel  string // LOG_LEVEL
+	LogFormat string // LOG_FORMAT
+
+	// Notes and Warnings are what the configuration has to say at start
+	// (a dev secret in use, CORS in release, passkeys off…); main logs them
+	// once the logger exists.
+	Notes    []string
+	Warnings []string
 
 	// Database
 	DBDriver string // "sqlite" (default) | "postgres"
@@ -140,10 +156,10 @@ type Config struct {
 	TLSCertFile string // TLS_CERT_FILE
 	TLSKeyFile  string // TLS_KEY_FILE
 
-	// CookieSecure marks auth cookies Secure (TLS-only). Defaults to true in
-	// release or when the app terminates TLS; override with COOKIE_SECURE (e.g.
-	// set false for a plain-HTTP dev/test box, or true behind a TLS proxy in debug).
-	CookieSecure bool // COOKIE_SECURE
+	// CookieSecure marks the sign-in cookies Secure: "true", "false", or
+	// "auto" (when the request came over HTTPS, directly or with
+	// X-Forwarded-Proto). Default: true in release or with TLS, else auto.
+	CookieSecure string // COOKIE_SECURE
 
 	// CookieDomain, when set, scopes the auth cookies to a parent domain (e.g.
 	// "example.org") so they are shared across subdomains. Empty = host-only
@@ -199,7 +215,9 @@ func Load() (*Config, error) {
 	}
 	c := &Config{
 		HTTPAddr:            env("HTTP_ADDR", ":8080"),
-		GinMode:             env("GIN_MODE", "debug"),
+		GinMode:             strings.ToLower(env("GIN_MODE", "release")),
+		LogLevel:            strings.ToLower(env("LOG_LEVEL", "")),
+		LogFormat:           strings.ToLower(env("LOG_FORMAT", "")),
 		DBDriver:            env("DB_DRIVER", "sqlite"),
 		DBURL:               dbURL,
 		BackupBeforeMigrate: envBool("BACKUP_BEFORE_MIGRATE", false),
@@ -207,7 +225,6 @@ func Load() (*Config, error) {
 		MasterKey:           masterKey,
 		AdminUser:           env("ADMIN_USER", "admin"),
 		AdminPassword:       adminPassword,
-		CORSOrigins:         splitNonEmpty(env("CORS_ORIGINS", "")),
 		TrustedProxies:      splitNonEmpty(env("TRUSTED_PROXIES", "")),
 		GitServers:          splitNonEmpty(env("GIT_SERVERS", "")),
 		AIServers:           splitNonEmpty(env("AI_SERVERS", "")),
@@ -231,7 +248,7 @@ func Load() (*Config, error) {
 		UploadS3Access:      s3Access,
 		UploadS3Secret:      s3Secret,
 
-		WebAuthnRPID:          env("WEBAUTHN_RP_ID", ""),
+		WebAuthnRPID:          strings.ToLower(env("WEBAUTHN_RP_ID", "")),
 		WebAuthnRPOrigins:     splitNonEmpty(env("WEBAUTHN_RP_ORIGINS", "")),
 		WebAuthnRPDisplayName: env("WEBAUTHN_RP_DISPLAY_NAME", "Orbit"),
 
@@ -252,8 +269,41 @@ func Load() (*Config, error) {
 		RepoURL:      env("REPO_URL", ""),
 		UpdateCheck:  envBool("UPDATE_CHECK", true),
 	}
-	// Auth cookies default to Secure in release or when the app serves TLS.
-	c.CookieSecure = envBool("COOKIE_SECURE", c.GinMode == "release" || c.TLSCertFile != "")
+	switch c.GinMode {
+	case "release", "debug", "test":
+	default:
+		return nil, fmt.Errorf("unsupported GIN_MODE %q (release, debug or test)", c.GinMode)
+	}
+	release := c.GinMode == "release"
+	if err := c.logSettings(); err != nil {
+		return nil, err
+	}
+	if (c.TLSCertFile == "") != (c.TLSKeyFile == "") {
+		return nil, errors.New("TLS_CERT_FILE and TLS_KEY_FILE go together: set both (HTTPS in the app) or neither")
+	}
+
+	// Cookies are Secure in release or with TLS; otherwise auto (Secure when
+	// the request came over HTTPS).
+	def := "auto"
+	if release || c.TLSCertFile != "" {
+		def = "true"
+	}
+	switch v := strings.ToLower(env("COOKIE_SECURE", def)); v {
+	case "auto":
+		c.CookieSecure = v
+	default:
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return nil, fmt.Errorf("COOKIE_SECURE %q: true, false or auto", v)
+		}
+		c.CookieSecure = strconv.FormatBool(b)
+	}
+	if c.CORSOrigins, err = corsOrigins(env("CORS_ORIGINS", "")); err != nil {
+		return nil, err
+	}
+	if release && len(c.CORSOrigins) > 0 {
+		c.Warnings = append(c.Warnings, "CORS_ORIGINS is set in release mode: it is meant for development (the page is served from the server's own origin)")
+	}
 
 	// SQLite (one file) or PostgreSQL (DB_URL a connection string); both are
 	// tested (the API's tests also run on Postgres, ORBIT_TEST_POSTGRES).
@@ -282,56 +332,182 @@ func Load() (*Config, error) {
 	}
 
 	// In release mode secrets must be supplied explicitly. In dev we fall back
-	// to insecure constants so `make run` works out of the box.
-	if c.GinMode == "release" {
+	// to insecure constants so `make dev` works out of the box.
+	if release {
 		// Require strong secrets: a short JWT_SECRET makes HS256 tokens
 		// forgeable, and a weak ORBIT_MASTER_KEY weakens every sealed secret.
 		if len(c.JWTSecret) < minSecretLen {
-			return nil, fmt.Errorf("JWT_SECRET must be at least %d characters in release mode", minSecretLen)
+			return nil, fmt.Errorf("JWT_SECRET must be at least %d characters in release mode (openssl rand -base64 48)", minSecretLen)
 		}
 		if len(c.MasterKey) < minSecretLen {
-			return nil, fmt.Errorf("ORBIT_MASTER_KEY must be at least %d characters in release mode", minSecretLen)
+			return nil, fmt.Errorf("ORBIT_MASTER_KEY must be at least %d characters in release mode (openssl rand -base64 48)", minSecretLen)
 		}
 	} else {
 		if c.JWTSecret == "" {
 			c.JWTSecret = "dev-insecure-jwt-secret-change-me"
+			c.Warnings = append(c.Warnings, "JWT_SECRET is not set: using an insecure dev value (GIN_MODE="+c.GinMode+" only)")
 		}
 		if c.MasterKey == "" {
 			c.MasterKey = "dev-insecure-master-key-change-me-32b"
-		}
-		// Enable passkeys out of the box in dev (SPA on :5173, API on :8080).
-		if c.WebAuthnRPID == "" {
-			c.WebAuthnRPID = "localhost"
-		}
-		if len(c.WebAuthnRPOrigins) == 0 {
-			c.WebAuthnRPOrigins = []string{"http://localhost:5173", "http://localhost:8080"}
+			c.Warnings = append(c.Warnings, "ORBIT_MASTER_KEY is not set: using an insecure dev value (GIN_MODE="+c.GinMode+" only)")
 		}
 	}
-
+	if err := c.passkeys(); err != nil {
+		return nil, err
+	}
+	if c.MetricsEnabled {
+		c.Warnings = append(c.Warnings, MetricsWarning)
+	}
 	return c, nil
 }
 
+// MetricsWarning is said at start when METRICS_ENABLED is on (TODO 196); the
+// same words are in .env.example and docs/CONFIGURATION.md.
+const MetricsWarning = "/metrics has no sign-in: block it at your reverse proxy and let only Prometheus reach it (an internal network); docs/reverse-proxies.md"
+
+// logSettings checks LOG_LEVEL and LOG_FORMAT.
+func (c *Config) logSettings() error {
+	switch c.LogLevel {
+	case "", "debug", "info", "warn", "error":
+	default:
+		return fmt.Errorf("LOG_LEVEL %q: debug, info, warn or error", c.LogLevel)
+	}
+	switch c.LogFormat {
+	case "", "json", "text":
+	default:
+		return fmt.Errorf("LOG_FORMAT %q: json or text", c.LogFormat)
+	}
+	return nil
+}
+
+// devOrigins are where the dev stack is opened when nothing says otherwise.
+var devOrigins = []string{"http://localhost:5173", "http://localhost:8080"}
+
+// passkeys fills in the WebAuthn settings and checks them against each other.
+// The RP ID and origins follow PUBLIC_URL unless set (when PUBLIC_URL is
+// https, or http on localhost: browsers allow passkeys nowhere else); outside
+// release mode they default to the dev stack (localhost). In release mode with
+// none of them usable, passkeys are off (their routes answer 501) and the
+// start says so. Settings given but inconsistent stop the start rather than
+// leave passkeys no browser accepts. As NTE's.
+func (c *Config) passkeys() error {
+	pub := ""
+	if c.PublicURL != "" {
+		if err := plainOrigin(c.PublicURL); err != nil {
+			return fmt.Errorf("PUBLIC_URL: %w", err)
+		}
+		if o, err := origin(c.PublicURL); err == nil {
+			pub = o
+		} else if c.WebAuthnRPID == "" && len(c.WebAuthnRPOrigins) == 0 {
+			c.Notes = append(c.Notes, "passkeys don't follow PUBLIC_URL: "+err.Error())
+		}
+	}
+	if pub != "" {
+		if c.WebAuthnRPID == "" {
+			c.WebAuthnRPID = hostOf(pub)
+		}
+		if len(c.WebAuthnRPOrigins) == 0 {
+			c.WebAuthnRPOrigins = []string{pub}
+		}
+	}
+	if c.WebAuthnRPID == "" && len(c.WebAuthnRPOrigins) == 0 {
+		if c.GinMode == "release" {
+			c.Notes = append(c.Notes, "passkeys are off: set PUBLIC_URL (the https address people open, like https://orbit.example.org) to turn them on")
+			return nil
+		}
+		c.WebAuthnRPID = "localhost"
+		c.WebAuthnRPOrigins = append([]string(nil), devOrigins...)
+	}
+	if c.WebAuthnRPID == "" || len(c.WebAuthnRPOrigins) == 0 {
+		return errors.New("WEBAUTHN_RP_ID and WEBAUTHN_RP_ORIGINS go together; or set PUBLIC_URL, " +
+			"the https address people open (like https://orbit.example.org), and both follow from it")
+	}
+	id := c.WebAuthnRPID
+	if strings.ContainsAny(id, ":/") || net.ParseIP(id) != nil || strings.HasPrefix(id, ".") || strings.HasSuffix(id, ".") {
+		return fmt.Errorf("WEBAUTHN_RP_ID %q: a domain name only (no scheme, port or IP address), like orbit.example.org", id)
+	}
+	for i, o := range c.WebAuthnRPOrigins {
+		n, err := origin(o)
+		if err != nil {
+			return fmt.Errorf("WEBAUTHN_RP_ORIGINS: %w", err)
+		}
+		c.WebAuthnRPOrigins[i] = n
+		if h := hostOf(n); h != id && !strings.HasSuffix(h, "."+id) {
+			return fmt.Errorf("WEBAUTHN_RP_ORIGINS: %s is not on %s (WEBAUTHN_RP_ID); each origin's host must be it or under it", n, id)
+		}
+	}
+	if pub != "" && hostOf(pub) == id && !slices.Contains(c.WebAuthnRPOrigins, pub) {
+		return fmt.Errorf("WEBAUTHN_RP_ORIGINS must include PUBLIC_URL (%s)", pub)
+	}
+	return nil
+}
+
+// corsOrigins checks CORS_ORIGINS: full origins (scheme://host[:port]), no
+// wildcard (the API takes credentials).
+func corsOrigins(s string) ([]string, error) {
+	var out []string
+	for _, o := range splitNonEmpty(s) {
+		u, err := url.Parse(strings.TrimRight(o, "/"))
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" ||
+			u.RawQuery != "" || u.User != nil || strings.Contains(u.Host, "*") {
+			return nil, fmt.Errorf("CORS_ORIGINS: %q is not an origin (scheme://host[:port], like http://localhost:5173)", o)
+		}
+		out = append(out, strings.ToLower(u.Scheme+"://"+u.Host))
+	}
+	return out, nil
+}
+
+// plainOrigin checks that s is scheme://host[:port] (http or https) and
+// nothing more: PUBLIC_URL is the site's root.
+func plainOrigin(s string) error {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(s), "/"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" ||
+		u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return fmt.Errorf("%q is not scheme://host[:port], like https://orbit.example.org", s)
+	}
+	return nil
+}
+
+// origin checks and normalises scheme://host[:port]: https, or http on
+// localhost only (browsers allow passkeys nowhere else without TLS).
+func origin(s string) (string, error) {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(s), "/"))
+	if err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return "", fmt.Errorf("%q is not scheme://host[:port], like https://orbit.example.org", s)
+	}
+	scheme, host := strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	local := u.Hostname() == "localhost" || strings.HasSuffix(strings.ToLower(u.Hostname()), ".localhost")
+	if scheme != "https" && (scheme != "http" || !local) {
+		return "", fmt.Errorf("%q must use https (plain http works on localhost only)", s)
+	}
+	return scheme + "://" + host, nil
+}
+
+func hostOf(origin string) string {
+	u, _ := url.Parse(origin)
+	return strings.ToLower(u.Hostname())
+}
+
+// env is the variable's value, trimmed; blank means def.
 func env(key, def string) string {
-	if v, ok := os.LookupEnv(key); ok && v != "" {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 		return v
 	}
 	return def
 }
 
+// envInt is the variable as a whole number of 0 or more; anything else means def.
 func envInt(key string, def int) int {
-	if v, ok := os.LookupEnv(key); ok && v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			return n
-		}
+	if n, err := strconv.Atoi(env(key, "")); err == nil && n >= 0 {
+		return n
 	}
 	return def
 }
 
+// envBool is the variable as true / false (1 / 0…); anything else means def.
 func envBool(key string, def bool) bool {
-	if v, ok := os.LookupEnv(key); ok && v != "" {
-		if b, err := strconv.ParseBool(v); err == nil {
-			return b
-		}
+	if b, err := strconv.ParseBool(env(key, "")); err == nil {
+		return b
 	}
 	return def
 }

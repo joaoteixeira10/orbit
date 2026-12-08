@@ -1,8 +1,6 @@
 module github.com/joaoteixeira10/orbit/api
 
-go 1.26.10
-
-toolchain go1.26.11
+go 1.27.4
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0

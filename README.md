@@ -137,18 +137,22 @@ Nothing but Docker on the host.
 
 ```sh
 make dev                    # API with live reload + the app with Vite → http://localhost:5180 (admin / admin)
+make dev-logs               # follow it; make dev-down stops it
 make test vet lint          # Go tests, vet, golangci-lint
-make web-test web-typecheck web-lint
-make swag                   # regenerate the OpenAPI spec after changing handlers
+make web-check              # the page: lint, types, tests, build
+make e2e                    # Playwright on a fresh image, as CI
+make swag                   # regenerate the OpenAPI description after changing handlers
 ```
 
 | Target | Does |
 |---|---|
-| `make dev` | the dev stack (`compose.dev.yml`): API on :8090, app on :5180 |
+| `make dev` / `dev-logs` / `dev-down` | the dev stack (`compose.dev.yml`, in the background): API on :8090, app on :5180 |
 | `make test` / `vet` / `lint` / `vuln` | Go checks, in a pinned container |
-| `make web-test` / `web-typecheck` / `web-lint` / `web-build` | the web checks |
+| `make web-check` | the page's lint, types, tests and build in one go (or `web-test` / `web-typecheck` / `web-lint` / `web-build`) |
 | `make check` | what CI's Test workflow runs (minus lint) |
+| `make e2e` | the browser tests on a fresh image, as the E2E workflow (`E2E_SPEC=e2e/smoke.spec.ts` for one file) |
 | `make image` / `up-build` | build the image locally / build and run it |
+| `make up` / `down` / `logs` | the production stack (`compose.yml`) |
 | `make set-version VERSION=x.y.z` | bump every version marker |
 
 ## Security
@@ -167,6 +171,7 @@ SSRF-guarded client. Details: [docs/SECURITY.md](docs/SECURITY.md).
 | [SECURITY.md](docs/SECURITY.md) | Threat model, what's protected and how |
 | [API.md](docs/API.md) | Scripting Orbit with API tokens |
 | [SSO-entra.md](docs/SSO-entra.md), [SSO-authentik.md](docs/SSO-authentik.md) | Single sign-on |
+| [LOGGING.md](docs/LOGGING.md) | What the log holds, and sending it to Loki or Elasticsearch |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptoms and fixes |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it's built and why |
 | [RELEASING.md](docs/RELEASING.md) | Cutting a release |

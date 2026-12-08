@@ -18,7 +18,7 @@ Replace `orbit.example.org` with Orbit's public host name throughout.
 - Proxy **everything** on that host to Orbit's port `8080`: the pages, the
   API, and the API reference at `/api/docs`.
 - Keep port `8080` off the public network. With the stock `compose.yml`,
-  set `LB_PORT=127.0.0.1:8080` in `.env` so the port is published on loopback
+  set `ORBIT_PORT=127.0.0.1:8080` in `.env` so the port is published on loopback
   only, or don't publish it at all when the proxy is on the same Docker
   network.
 
@@ -28,20 +28,16 @@ In Orbit's `.env`:
 
 | Setting | Value | Why |
 |---|---|---|
-| `GIN_MODE` | `release` (the compose files set it) | enforces strong secrets and makes auth cookies `Secure` |
+| `GIN_MODE` | `release` (the default) | enforces strong secrets and makes auth cookies `Secure` |
+| `PUBLIC_URL` | `https://orbit.example.org` | passkeys follow it (RP ID and origin); calendar-feed addresses are built from it (else from each request's host and `X-Forwarded-Proto`) |
 | `TRUSTED_PROXIES` | the proxy's address or CIDR as Orbit sees it | client IPs for rate limits and the audit log come from `X-Forwarded-For` only from these |
-| `WEBAUTHN_RP_ID` | `orbit.example.org` | passkeys are bound to this host name; empty disables passkeys |
-| `WEBAUTHN_RP_ORIGINS` | `https://orbit.example.org` | the full origin the browser uses (add `:port` if it isn't 443) |
-| `PUBLIC_URL` | `https://orbit.example.org` | calendar-feed addresses are built from it (else from each request's host and `X-Forwarded-Proto`) |
+| `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_ORIGINS` | only to differ from `PUBLIC_URL` | e.g. a parent domain as the RP ID, or a second origin |
 | `COOKIE_DOMAIN` | empty | host-only cookies, right for one host |
 | `CORS_ORIGINS` | empty | the pages and the API share one origin |
 
 ```sh
-GIN_MODE=release
-TRUSTED_PROXIES=127.0.0.1
-WEBAUTHN_RP_ID=orbit.example.org
-WEBAUTHN_RP_ORIGINS=https://orbit.example.org
 PUBLIC_URL=https://orbit.example.org
+TRUSTED_PROXIES=127.0.0.1
 ```
 
 **Which address goes in `TRUSTED_PROXIES`?** The one Orbit sees as the
@@ -94,8 +90,9 @@ front; DNS only is one hop less. If proxied:
 > limit, and the audit log shows the proxy's IP. Don't set it wider than your
 > proxies, or a client could fake its IP with its own `X-Forwarded-For`.
 
-> **The passkey RP ID is effectively permanent.** Changing `WEBAUTHN_RP_ID`
-> later makes every registered passkey unusable. Pick the final host name first.
+> **The passkey RP ID is effectively permanent.** Moving Orbit to another host
+> name (or changing `WEBAUTHN_RP_ID`) later makes every registered passkey
+> unusable. Pick the final host name first.
 
 **SSO.** The **Redirect URL** in **Owner → SSO**, and the one registered at your
 identity provider, use the public host:
@@ -230,12 +227,11 @@ Add this to Orbit's service, for example in a `compose.override.yml`:
 
 ```yaml
 services:
-  api:
+  orbit:
     networks: [proxy]
     environment:
       TRUSTED_PROXIES: 172.16.0.0/12     # the Docker network's CIDR
-      WEBAUTHN_RP_ID: orbit.example.org
-      WEBAUTHN_RP_ORIGINS: https://orbit.example.org
+      PUBLIC_URL: https://orbit.example.org   # passkeys follow it
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
@@ -246,6 +242,13 @@ services:
       - traefik.http.middlewares.orbit-hsts.headers.stsSeconds=31536000
       - traefik.http.services.orbit.loadbalancer.server.port=8080
       - traefik.http.services.orbit.loadbalancer.healthcheck.path=/api/v1/healthz
+      # /metrics (with METRICS_ENABLED=true): refused from outside; Prometheus
+      # scrapes it inside the Docker network (orbit:8080/metrics)
+      - traefik.http.routers.orbit-metrics.rule=Host(`orbit.example.org`) && Path(`/metrics`)
+      - traefik.http.routers.orbit-metrics.entrypoints=websecure
+      - traefik.http.routers.orbit-metrics.tls.certresolver=le
+      - traefik.http.routers.orbit-metrics.middlewares=orbit-metrics-deny
+      - traefik.http.middlewares.orbit-metrics-deny.ipallowlist.sourcerange=127.0.0.1/32
 
 networks:
   proxy:
@@ -253,11 +256,12 @@ networks:
 ```
 
 Traefik streams `text/event-stream` responses without buffering, and by
-default replaces `X-Forwarded-For` from clients it doesn't trust. It has no
-simple per-path block, so leave `METRICS_ENABLED` off, or scrape `/metrics`
-from inside the Docker network.
+default replaces `X-Forwarded-For` from clients it doesn't trust. The
+`orbit-metrics` router (its longer rule wins over `orbit`'s) answers `/metrics`
+with `403` to everyone outside; Prometheus scrapes Orbit inside the Docker
+network.
 
-Set `LB_PORT=127.0.0.1:8080` in `.env` so the stock `ports:` line doesn't
+Set `ORBIT_PORT=127.0.0.1:8080` in `.env` so the stock `ports:` line doesn't
 publish `8080` to the world.
 
 ## 8. Or let Orbit terminate TLS itself
@@ -272,10 +276,9 @@ TLS_KEY_FILE=/certs/orbit.example.org.key    # private key, PEM
 - Set **both** or neither; one alone stops Orbit at start.
 - It then serves HTTPS (TLS 1.2 or later) on `HTTP_ADDR` (default `:8080`), and
   auth cookies are `Secure` even outside release mode.
-- The files are read at start. **Restart Orbit after renewing the
-  certificate.**
+- A renewed certificate is picked up by itself: no restart.
 - Mount the files into the container (for example `./certs:/certs:ro`) and
-  publish the port you want, e.g. `LB_PORT=443`.
+  publish the port you want, e.g. `ORBIT_PORT=443`.
 - `TRUSTED_PROXIES` stays empty: there's no proxy.
 - Health checks now use `https://`.
 
@@ -318,11 +321,12 @@ certificate); with Caddy, a second site address with the same
   `104.16.…`) → The DNS record is proxied (orange cloud) and Cloudflare's
   ranges aren't in `TRUSTED_PROXIES`. See "Behind Cloudflare as well?" in
   step 2.
-- **Passkeys: the browser refuses to create or use one** →
-  `WEBAUTHN_RP_ID` must be the public host name (no scheme, no port), and
-  `WEBAUTHN_RP_ORIGINS` the exact `https://` origin in the address bar.
-- **Passkey options missing** → `WEBAUTHN_RP_ID` is empty in release mode,
-  which disables passkeys.
+- **Passkeys: the browser refuses to create or use one** → `PUBLIC_URL`
+  (or `WEBAUTHN_RP_ORIGINS`) must be the exact `https://` origin in the
+  address bar, and `WEBAUTHN_RP_ID`, if set, that host or a parent domain.
+- **Passkey options missing** → Neither an `https` `PUBLIC_URL` nor
+  `WEBAUTHN_RP_ID` is set, so passkeys are off in release mode (the start log
+  says so).
 - **SSO: redirect URI mismatch at the identity provider** → The **Redirect
   URL** in **Owner → SSO** must use the public host:
   `https://orbit.example.org/api/v1/auth/oidc/callback`, registered identically at
@@ -331,7 +335,7 @@ certificate); with Caddy, a second site address with the same
   4 MiB (nginx defaults to 1 MiB). Set `client_max_body_size 4m;`.
 - **Blank page or 404s under a sub-path** → Orbit needs its own host name at
   `/` (step 1).
-- **Orbit stops at start: "TLS_CERT_FILE and TLS_KEY_FILE must be set
-  together"** → Set both, or neither.
+- **Orbit stops at start: "TLS_CERT_FILE and TLS_KEY_FILE go together"** →
+  Set both, or neither.
 
 More in [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and [SECURITY.md](SECURITY.md).

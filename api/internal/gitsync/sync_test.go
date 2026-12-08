@@ -1296,10 +1296,10 @@ func TestCommentFiles(t *testing.T) {
 // TestStale: comments brought before pictures were are fixed on the next sync.
 func TestStale(t *testing.T) {
 	for body, want := range map[string]bool{
-		"![a](/attachments/x)":                                                          true,
-		"![a](/api/v1/uploads/1/a.png)":                                                 false,
-		"![a](https://github.com/user-attachments/assets/1)":                            true,
-		"[a link](https://example.com)":                                                 false,
+		"![a](/attachments/x)":                               true,
+		"![a](/api/v1/uploads/1/a.png)":                      false,
+		"![a](https://github.com/user-attachments/assets/1)": true,
+		"[a link](https://example.com)":                      false,
 		"<img src=\"https://private-user-images.githubusercontent.com/1/a.png?jwt=x\">": true,
 	} {
 		if stale(body) != want {

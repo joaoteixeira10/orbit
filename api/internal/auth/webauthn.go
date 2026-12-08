@@ -161,13 +161,15 @@ func (w *WebAuthn) BeginDiscoverableLogin() (*protocol.PublicKeyCredentialReques
 // FinishLogin completes either ceremony (discoverable or 2FA) keyed by the
 // session id, returns the authenticated user, and updates the credential's
 // sign count / backup state / last-used. The raw assertion JSON is the body.
-func (w *WebAuthn) FinishLogin(sid string, r *http.Request) (*models.User, error) {
+// secondStep says it was the second step after a password; on a failed
+// second step the user is returned with the error (the lockout counts it).
+func (w *WebAuthn) FinishLogin(sid string, r *http.Request) (*models.User, bool, error) {
 	if !w.Enabled() {
-		return nil, ErrWebAuthnDisabled
+		return nil, false, ErrWebAuthnDisabled
 	}
 	entry, ok := w.takeChallenge(sid)
 	if !ok {
-		return nil, ErrChallengeExpired
+		return nil, false, ErrChallengeExpired
 	}
 
 	var user models.User
@@ -188,19 +190,21 @@ func (w *WebAuthn) FinishLogin(sid string, r *http.Request) (*models.User, error
 		}, entry.Data, r)
 	} else {
 		if e := w.db.First(&user, "id = ?", entry.UserID).Error; e != nil {
-			return nil, e
+			return nil, true, e
 		}
 		if user.Disabled {
-			return nil, ErrUserDisabled
+			return &user, true, ErrUserDisabled
 		}
-		cred, err = w.wa.FinishLogin(w.adapt(&user), entry.Data, r)
+		if cred, err = w.wa.FinishLogin(w.adapt(&user), entry.Data, r); err != nil {
+			return &user, true, err
+		}
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	w.touchCredential(cred)
-	return &user, nil
+	return &user, !entry.Discoverable, nil
 }
 
 // touchCredential persists the post-assertion state of the matched credential.

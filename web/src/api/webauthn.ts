@@ -40,7 +40,9 @@ export const passkeysApi = {
   list: () => api<WebAuthnCredential[]>('/me/webauthn'),
   rename: (id: string, name: string) =>
     api<void>(`/me/webauthn/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) }),
-  remove: (id: string) => api<void>(`/me/webauthn/${id}`, { method: 'DELETE' }),
+  /** Needs the password, or a current authenticator code. */
+  remove: (id: string, proof: { password?: string; code?: string }) =>
+    api<void>(`/me/webauthn/${id}`, { method: 'DELETE', body: JSON.stringify(proof) }),
 
   // Enroll a new passkey for the signed-in user.
   async register(name: string): Promise<WebAuthnCredential> {

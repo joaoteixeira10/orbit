@@ -1,0 +1,99 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Update pull requests (TODO 202), the same in Orbit, NTE and the theme shelf. Nothing younger than 14 days; one pull request per group; run weekly by .gitea/workflows/renovate.yml.",
+  "extends": [
+    "config:recommended"
+  ],
+  "minimumReleaseAge": "14 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 6,
+  "labels": [
+    "dependencies"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Pins Renovate can't read by itself (the Makefiles' images and tools, `go install …@v` in workflows and compose files): each has a `# renovate:` comment on the line above.",
+      "managerFilePatterns": [
+        "/(^|/)Makefile$/",
+        "/(^|/)\\.gitea/workflows/.+\\.ya?ml$/",
+        "/(^|/)compose[^/]*\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\s*\\n[^\\n]*?[:@=]\\s*(?<currentValue>v?\\d+(\\.\\d+)+[\\w.-]*)"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The rest of npm in one pull request (majors on their own).",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "npm packages"
+    },
+    {
+      "description": "Go modules in one pull request (majors on their own).",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Go modules"
+    },
+    {
+      "description": "Workflow actions in one pull request.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "action"
+      ],
+      "groupName": "actions"
+    },
+    {
+      "description": "Go: the images, setup-go and go.mod's go line move together (after the Go modules rule, so it wins for go.mod's go line).",
+      "matchPackageNames": [
+        "golang",
+        "go"
+      ],
+      "groupName": "Go"
+    },
+    {
+      "description": "Node: the images and setup-node move together.",
+      "matchPackageNames": [
+        "node"
+      ],
+      "matchDatasources": [
+        "docker",
+        "github-releases"
+      ],
+      "groupName": "Node"
+    },
+    {
+      "description": "Playwright: the image and the npm package must be the same version (after the npm rule, so it wins).",
+      "matchPackageNames": [
+        "mcr.microsoft.com/playwright",
+        "@playwright/test",
+        "playwright"
+      ],
+      "groupName": "Playwright"
+    },
+    {
+      "description": "TypeScript 7 waits for typescript-eslint (it accepts < 6.1 until its TypeScript 7 support leaves beta).",
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
+    }
+  ],
+  "postUpdateOptions": [
+    "gomodTidy"
+  ]
+}

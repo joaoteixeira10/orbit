@@ -13,15 +13,16 @@ services:
     ports:
       - "${ORBIT_PORT:-8080}:8080"
     # Pass the whole .env so every documented setting takes effect; the
-    # environment: block still wins per key (release mode + required secrets).
+    # environment: block still wins per key (the required secrets). GIN_MODE
+    # is release unless .env says otherwise.
     env_file:
       - .env
     environment:
-      GIN_MODE: release
       DB_DRIVER: sqlite
       DB_URL: /data/orbit.db
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       ORBIT_MASTER_KEY: ${ORBIT_MASTER_KEY:?set ORBIT_MASTER_KEY in .env}
+      TMPDIR: /data/tmp
     volumes:
       - orbit-data:/data
       # Automatic backups to a directory (Owner → Owner → Backups → /backups):
@@ -29,6 +30,22 @@ services:
     # Upgrading? BACKUP_BEFORE_MIGRATE=true in .env copies the SQLite database
     # (orbit.db.before-<version>, in the volume) before a new version changes it.
     restart: unless-stopped
+    # Hardening (as the theme shelf): the root filesystem is read-only, only
+    # /data (the volume) and /tmp are written; no new privileges, no Linux
+    # capabilities. Temporary files (a backup being made) go in /data/tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Docker keeps a container's output for ever unless told: 5 files of 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   # Optional: PostgreSQL instead of the SQLite file. Set in .env:
   #   DB_DRIVER=postgres

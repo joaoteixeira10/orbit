@@ -13,6 +13,7 @@
 /* Liquid glass (each person's): unlayered, so it wins over the grounds. */
 @import "./glass.css";
 @import "./backdrop.css";
+@import "./event-theme.css";
 @import "./motion.css";
 
 /* Dark mode follows the .dark class on <html>. */

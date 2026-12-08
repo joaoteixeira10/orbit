@@ -33,7 +33,7 @@ onUnmounted(() => {
   document.documentElement.classList.remove('holiday-paused')
 })
 
-const p = computed(() => holiday.look?.particles ?? null)
+const p = computed(() => holiday.particles)
 const items = computed(() => (p.value ? particleLayout(p.value, 0, area.value) : []))
 </script>
 
@@ -64,7 +64,24 @@ const items = computed(() => (p.value ? particleLayout(p.value, 0, area.value) :
         :class="{ rise: p.kind === 'rise' }"
         :style="{ left: `${'leftPct' in f ? f.leftPct : 0}%`, opacity: f.opacity, animation: `h-${f.anim} ${f.dur}s ${f.delay}s linear infinite` }"
       >
+        <img
+          v-if="p.images"
+          :src="'shape' in f ? f.shape : ''"
+          alt=""
+          :width="f.size"
+          :height="f.size"
+          draggable="false"
+          :style="{
+            animation:
+              'spinDur' in f && f.spinDur
+                ? `h-spin3d ${f.spinDur}s linear infinite`
+                : 'swayDur' in f && f.swayDur
+                  ? `h-sway ${f.swayDur}s ease-in-out infinite alternate`
+                  : undefined,
+          }"
+        />
         <svg
+          v-else
           :viewBox="p.viewBox"
           :width="f.size"
           :height="f.size"
@@ -112,7 +129,12 @@ const items = computed(() => (p.value ? particleLayout(p.value, 0, area.value) :
   transform-origin: center 35%;
 }
 .h-flake svg,
+.h-flake img,
 .h-bat svg {
   display: block;
+}
+.h-flake img {
+  object-fit: contain;
+  user-select: none;
 }
 </style>

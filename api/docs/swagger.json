@@ -2817,6 +2817,89 @@
                 }
             }
         },
+        "/event-themes": {
+            "get": {
+                "description": "everyone: the owner's pick, on for everyone (or null); secrets: whether secret words work.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "branding"
+                ],
+                "summary": "The event themes (from the theme shelf), for the page to show the one that's on",
+                "responses": {
+                    "200": {
+                        "description": "{enabled, packs, everyone, secrets}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/event-themes/secret": {
+            "post": {
+                "description": "The pack stays on for this person, whatever its days, until they clear event_theme_secret in their prefs. A few tries a minute.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "branding"
+                ],
+                "summary": "Turn a pack on for oneself with its secret word (typed after the secret code)",
+                "parameters": [
+                    {
+                        "description": "The word",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.eventSecretRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{pack}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "403": {
+                        "description": "secret words are off",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "no pack has that word",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "too many tries",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/events/{id}": {
             "get": {
                 "security": [
@@ -7755,6 +7838,116 @@
                 "responses": {
                     "200": {
                         "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/owner/event-themes": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "branding"
+                ],
+                "summary": "The theme shelf's state and every pack with its days (owner)",
+                "responses": {
+                    "200": {
+                        "description": "{enabled, status, packs, overlaps, everyone, secrets}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/owner/event-themes/check": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "branding"
+                ],
+                "summary": "Ask the theme shelf now (owner), then answer as GET /owner/event-themes",
+                "responses": {
+                    "200": {
+                        "description": "{enabled, status, packs, overlaps, everyone, secrets}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/owner/event-themes/everyone": {
+            "put": {
+                "description": "It wins over the calendar until its last day (until) or until stopped (id \"\"); each person's off switch still applies.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "branding"
+                ],
+                "summary": "Turn a pack on for everyone now, whatever its days, or stop (owner)",
+                "parameters": [
+                    {
+                        "description": "The pack and its last day",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.eventEveryoneRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "as GET /owner/event-themes",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/owner/event-themes/secrets": {
+            "put": {
+                "description": "Off: words do nothing and packs people turned on with one stop showing (they come back if it's turned on again).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "branding"
+                ],
+                "summary": "Let secret words turn packs on, or not (owner)",
+                "parameters": [
+                    {
+                        "description": "Allow",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.eventSecretsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "as GET /owner/event-themes",
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
@@ -15874,6 +16067,21 @@
                 }
             }
         },
+        "api.eventEveryoneRequest": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "description": "\"\" = stop",
+                    "type": "string",
+                    "maxLength": 40
+                },
+                "until": {
+                    "description": "the last day, 2026-12-18; \"\" = until stopped",
+                    "type": "string",
+                    "maxLength": 10
+                }
+            }
+        },
         "api.eventRequest": {
             "type": "object",
             "properties": {
@@ -15985,6 +16193,26 @@
                 },
                 "workspace_id": {
                     "type": "string"
+                }
+            }
+        },
+        "api.eventSecretRequest": {
+            "type": "object",
+            "required": [
+                "word"
+            ],
+            "properties": {
+                "word": {
+                    "type": "string",
+                    "maxLength": 40
+                }
+            }
+        },
+        "api.eventSecretsRequest": {
+            "type": "object",
+            "properties": {
+                "allow": {
+                    "type": "boolean"
                 }
             }
         },
@@ -18671,6 +18899,18 @@
                         "type": "string"
                     }
                 },
+                "event_theme_preview": {
+                    "description": "EventThemePreview: the owner's preview of a pack, whatever its days.",
+                    "type": "string"
+                },
+                "event_theme_secret": {
+                    "description": "EventThemeSecret: the pack they turned on with its secret word (\"\" = none).",
+                    "type": "string"
+                },
+                "event_themes": {
+                    "description": "\"\" (on, the default) | off",
+                    "type": "string"
+                },
                 "focus_lengths": {
                     "description": "own focus timer lengths, minutes",
                     "type": "array",
@@ -19969,6 +20209,20 @@
                     "additionalProperties": {
                         "type": "string"
                     }
+                },
+                "event_theme_preview": {
+                    "type": "string",
+                    "maxLength": 40
+                },
+                "event_theme_secret": {
+                    "description": "EventThemeSecret: only \"\" (turn the secret pack off).",
+                    "type": "string",
+                    "maxLength": 40
+                },
+                "event_themes": {
+                    "description": "EventThemes: \"\" (on) or off. EventThemePreview: a pack's id, or \"\" (the owner only).",
+                    "type": "string",
+                    "maxLength": 3
                 },
                 "focus_lengths": {
                     "description": "Own lengths for the focus timer, in minutes (1–180), besides 15, 25, 50.",
@@ -21769,6 +22023,17 @@
                 },
                 "editor_themes": {
                     "description": "EditorThemes keeps an editor light or dark whatever Orbit's theme\n(JSON {\"sheets\"|\"diagrams\"|\"whiteboards\": \"light\"|\"dark\"}; absent =\nfollow Orbit's).",
+                    "type": "string"
+                },
+                "event_theme_preview": {
+                    "type": "string"
+                },
+                "event_theme_secret": {
+                    "description": "EventThemeSecret: the pack this person turned on with its secret word\n(its id), whatever its days; \"\" = none. Set only by typing the word.",
+                    "type": "string"
+                },
+                "event_themes": {
+                    "description": "EventThemes: \"\" = event themes show on their days (the default),\n\"off\" = never for this person. EventThemePreview: the owner's own\npreview of a pack (its id), whatever its days; \"\" = none.",
                     "type": "string"
                 },
                 "focus_lengths": {

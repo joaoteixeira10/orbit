@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { createHmac } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { strToU8, zipSync } from 'fflate'
@@ -5023,4 +5023,197 @@ test('owner notifications: a channel added in its window, tested (its state kept
   await expect(row).toHaveCount(0)
   await expect(page.getByTestId('notify-add-ntfy')).toBeVisible()
   await expect(count).toHaveText(`${before} of 8`)
+})
+
+// A theme shelf in the test (as the real one serves it): its index and each
+// pack's files under the pack's hash — the hash worked out as themepack does.
+function fakeShelf(packs: Record<string, Record<string, string>>, broken: { id: string; problems: string[] }[] = []) {
+  const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
+  const types: Record<string, string> = { json: 'application/json', svg: 'image/svg+xml', png: 'image/png' }
+  const index = {
+    format: 1,
+    version: 'e2e',
+    packs: Object.entries(packs).map(([id, files]) => {
+      const manifest = JSON.parse(files['theme.json'])
+      const listed: Record<string, { size: number; sha256: string; type: string }> = {}
+      for (const [name, body] of Object.entries(files)) {
+        const b = Buffer.from(body)
+        listed[name] = { size: b.length, sha256: sha(b), type: types[name.split('.').pop()!] }
+      }
+      const h = createHash('sha256')
+      for (const name of Object.keys(listed).sort()) h.update(`${name}\x00${listed[name].sha256}\n`)
+      return { id, name: manifest.name, days: manifest.days ?? [], banner: manifest.banner, look: manifest.look, for: manifest.for, secret: manifest.secret, files: listed, hash: h.digest('hex').slice(0, 16) }
+    }),
+    broken,
+  }
+  return createServer((req, res) => {
+    if (req.url === '/v1/index.json') {
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(index))
+      return
+    }
+    const m = /^\/v1\/packs\/([^/]+)\/([^/]+)\/(.+)$/.exec(req.url ?? '')
+    const body = m && packs[m[1]]?.[decodeURIComponent(m[3])]
+    if (!body) {
+      res.statusCode = 404
+      res.end()
+      return
+    }
+    res.end(body)
+  })
+}
+
+test('event themes: from the theme shelf, on their day for everyone; each person can turn them off; the owner previews one', async ({ page }) => {
+  const d = new Date()
+  const day = (dd: Date) => `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`
+  const today = day(d)
+  const later = day(new Date(d.getFullYear() + 1, 0, 15))
+  const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" rx="2" fill="#e23d6d"/></svg>'
+  const pack = (name: string, days: string, banner: string, accent: string) => ({
+    'theme.json': JSON.stringify({
+      format: 1, name, days: [{ from: days, to: days }], banner: { en: banner, pt: banner },
+      look: { scheme: 'dark', colors: { bg: '#0b0b10', card: '#16161f', text: '#f2f2f5', accent, onAccent: '#ffffff' }, crest: 'logo.svg', particles: { kind: 'fall', pictures: ['logo.svg'] } },
+    }),
+    'logo.svg': logo,
+  })
+  const shelf = fakeShelf(
+    { premiere: pack('Premiere', today, 'Premiere tonight', '#e23d6d'), launch: pack('Launch', later, 'Launch day', '#3fb6ff') },
+    [{ id: 'oops', problems: ['look.colors.accent: "purple" must be a #hex colour'] }],
+  )
+  await new Promise<void>((ok) => shelf.listen(18090, '127.0.0.1', ok))
+  try {
+    await signIn(page, NEW_PASSWORD)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    // The owner's card: the shelf, asked now — its packs, and the broken one with why.
+    await page.goto('/owner')
+    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    const card = page.getByTestId('event-themes-admin')
+    await expect(card).toBeVisible()
+    await card.getByTestId('event-check').click()
+    await expect(card.getByTestId('event-pack-premiere')).toContainText('On now')
+    await expect(card.getByTestId('event-pack-launch')).toContainText('Launch')
+    await expect(card.getByTestId('event-broken')).toContainText('must be a #hex colour')
+
+    // Today is the premiere's day: everyone has it — its banner, its look
+    // (dark, its accent), its crest in the tab.
+    const html = page.locator('html')
+    await expect(page.getByTestId('event-banner')).toContainText('Premiere tonight')
+    await expect(html).toHaveClass(/event-theme/)
+    await expect(html).toHaveClass(/dark/)
+    await expect(html).toHaveAttribute('data-holiday', 'event')
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#e23d6d')
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/api\/v1\/event-themes\/files\/premiere\/[0-9a-f]{16}\/logo\.svg/)
+    // its pictures come from Orbit, sandboxed
+    const crest = await page.request.get((await page.locator('link[rel="icon"]').getAttribute('href'))!)
+    expect(crest.headers()['content-security-policy']).toContain('sandbox')
+
+    // The owner previews the next one, whatever its days; Stop goes back.
+    await card.getByTestId('event-preview-launch').click()
+    await expect(page.getByTestId('event-banner')).toContainText('Launch day')
+    await expect(page.getByTestId('event-banner')).toContainText('Preview')
+    await page.getByTestId('event-banner').getByRole('button', { name: 'Stop' }).click()
+    await expect(page.getByTestId('event-banner')).toContainText('Premiere tonight')
+
+    // Turned off in Settings → Appearance: Orbit as always for this person.
+    await page.goto('/settings')
+    const mine = page.getByTestId('my-event-themes')
+    await expect(mine).toContainText('On now: Premiere')
+    await mine.getByTestId('event-themes-toggle').click()
+    await expect(html).not.toHaveClass(/event-theme/)
+    await expect(page.getByTestId('event-banner')).toHaveCount(0)
+    await mine.getByTestId('event-themes-toggle').click()
+    await expect(html).toHaveClass(/event-theme/)
+    // …and the banner closes for the day with ×.
+    await page.getByTestId('event-banner').getByRole('button', { name: 'Close' }).click()
+    await expect(page.getByTestId('event-banner')).toHaveCount(0)
+    await expect(html).toHaveClass(/event-theme/)
+  } finally {
+    await new Promise<void>((ok) => shelf.close(() => ok()))
+  }
+})
+
+test('event themes: a secret word turns a pack on for one person, never from a text field; the owner turns one on for everyone, and words off', async ({ page }) => {
+  const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" rx="2" fill="#b9a7ff"/></svg>'
+  const look = (accent: string) => ({ scheme: 'dark', colors: { bg: '#0b1226', card: '#142040', text: '#ebecf6', accent, onAccent: '#1a1233' }, crest: 'logo.svg' })
+  const shelf = fakeShelf({
+    // A secret word and no days: only ever on for whoever types the word.
+    moon: { 'theme.json': JSON.stringify({ format: 1, name: 'Moonlit', secret: 'frieren', banner: { en: 'A moonlit night' }, look: look('#b9a7ff') }), 'logo.svg': logo },
+    launch: { 'theme.json': JSON.stringify({ format: 1, name: 'Launch', days: [{ from: '2099-01-15', to: '2099-01-15' }], banner: { en: 'Launch day' }, look: look('#3fb6ff') }), 'logo.svg': logo },
+  })
+  await new Promise<void>((ok) => shelf.listen(18090, '127.0.0.1', ok))
+  const code = async (word: string) => {
+    for (const k of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft']) await page.keyboard.press(k)
+    await page.keyboard.type(word) // no Enter: the word is done when the typing stops
+  }
+  const banner = page.getByTestId('event-banner')
+  try {
+    await signIn(page, NEW_PASSWORD)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/owner')
+    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    const card = page.getByTestId('event-themes-admin')
+    await card.getByTestId('event-check').click()
+    await expect(card.getByTestId('event-pack-moon')).toContainText('No days: only with its word')
+    await expect(card.getByTestId('event-secret-moon')).toBeVisible()
+    await expect(card.getByTestId('event-secrets-toggle')).toHaveAttribute('aria-checked', 'true')
+
+    // Typed into a text field, the code is just typing (never saved here).
+    await page.goto('/settings')
+    await page.getByRole('textbox').first().click()
+    await code('frieren')
+    await page.waitForTimeout(1500)
+    await expect(banner).toHaveCount(0)
+    await expect(page.getByText('Secret theme on')).toHaveCount(0)
+    await page.goto('/')
+    await page.locator('h1').first().click()
+
+    // A wrong word: nothing; the right one (any case): the pack, for me.
+    await code('himmel')
+    await expect(page.getByText('No theme answers to that word.')).toBeVisible()
+    // …and Enter is no part of it: typed after the word, the code stops.
+    await code('frieren')
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(1500)
+    await expect(page.getByText('Secret theme on')).toHaveCount(0)
+    // While the owner previews another pack, a word still wins: it ends the preview.
+    await page.goto('/owner')
+    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    await page.getByTestId('event-themes-admin').getByTestId('event-preview-launch').click()
+    await expect(banner).toContainText('Launch day')
+    await page.goto('/')
+    await page.locator('h1').first().click()
+    await code('FRIEREN')
+    await expect(page.getByText('Secret code: now type the word.').first()).toBeVisible()
+    await expect(page.getByText('Secret theme on: Moonlit')).toBeVisible()
+    await expect(banner).toContainText('A moonlit night')
+
+    // Mine until I turn it off, in Settings → Appearance.
+    await page.goto('/settings')
+    const mine = page.getByTestId('my-secret-theme')
+    await expect(mine).toContainText('Your secret theme: Moonlit')
+    await mine.getByTestId('my-secret-off').click()
+    await expect(banner).toHaveCount(0)
+
+    // The owner's pick: on for everyone, whatever its days, until stopped.
+    await page.goto('/owner')
+    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    await card.getByTestId('event-everyone-on-launch').click()
+    await expect(card.getByTestId('event-everyone')).toContainText('On for everyone: Launch')
+    await expect(banner).toContainText('Launch day')
+    await card.getByTestId('event-everyone-stop').click()
+    await expect(card.getByTestId('event-everyone')).toHaveCount(0)
+    await expect(banner).toHaveCount(0)
+
+    // Words off: the code does nothing at all.
+    await card.getByTestId('event-secrets-toggle').click()
+    await expect(card.getByTestId('event-secrets-toggle')).toHaveAttribute('aria-checked', 'false')
+    await page.goto('/')
+    await page.locator('h1').first().click()
+    await code('frieren')
+    await page.waitForTimeout(1500)
+    await expect(banner).toHaveCount(0)
+    await expect(page.getByText('Secret theme on')).toHaveCount(0)
+  } finally {
+    await new Promise<void>((ok) => shelf.close(() => ok()))
+  }
 })

@@ -92,10 +92,15 @@ type updatePrefsRequest struct {
 	PageEditor    *string                    `json:"page_editor" binding:"omitempty,oneof=visual markdown"`
 	DevTheme      *string                    `json:"dev_theme" binding:"omitempty,max=10"`
 	// HolidayTheme / SeasonTheme: "" (as the instance), off, auto or one of them.
-	HolidayTheme *string   `json:"holiday_theme" binding:"omitempty,max=12"`
-	SeasonTheme  *string   `json:"season_theme" binding:"omitempty,max=12"`
-	RemoteImages *string   `json:"remote_images" binding:"omitempty,oneof=ask always"`
-	SketchColors *[]string `json:"sketch_colors" binding:"omitempty,max=40"`
+	HolidayTheme *string `json:"holiday_theme" binding:"omitempty,max=12"`
+	SeasonTheme  *string `json:"season_theme" binding:"omitempty,max=12"`
+	// EventThemes: "" (on) or off. EventThemePreview: a pack's id, or "" (the owner only).
+	EventThemes       *string `json:"event_themes" binding:"omitempty,max=3"`
+	EventThemePreview *string `json:"event_theme_preview" binding:"omitempty,max=40"`
+	// EventThemeSecret: only "" (turn the secret pack off).
+	EventThemeSecret *string   `json:"event_theme_secret" binding:"omitempty,max=40"`
+	RemoteImages     *string   `json:"remote_images" binding:"omitempty,oneof=ask always"`
+	SketchColors     *[]string `json:"sketch_colors" binding:"omitempty,max=40"`
 	// Sheets, diagrams, whiteboards: "light" or "dark" whatever Orbit's
 	// theme; "follow" (or leaving one out) follows it.
 	EditorThemes *map[string]string `json:"editor_themes"`

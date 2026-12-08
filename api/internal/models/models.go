@@ -198,6 +198,14 @@ type UserPrefs struct {
 	// "auto" or one of them.
 	HolidayTheme string `gorm:"size:12" json:"holiday_theme"`
 	SeasonTheme  string `gorm:"size:12" json:"season_theme"`
+	// EventThemes: "" = event themes show on their days (the default),
+	// "off" = never for this person. EventThemePreview: the owner's own
+	// preview of a pack (its id), whatever its days; "" = none.
+	EventThemes       string `gorm:"size:3" json:"event_themes"`
+	EventThemePreview string `gorm:"size:40" json:"event_theme_preview"`
+	// EventThemeSecret: the pack this person turned on with its secret word
+	// (its id), whatever its days; "" = none. Set only by typing the word.
+	EventThemeSecret string `gorm:"size:40" json:"event_theme_secret"`
 	// RemoteImages is whether pages show images from other sites at once
 	// ("always") or only after a click ("ask", the default): such an image
 	// tells its site who reads the page, and when.

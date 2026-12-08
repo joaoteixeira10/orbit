@@ -32,6 +32,7 @@ var routeScopes = map[string]string{
 	"/group-names":            scopeOpen,
 	"/holidays/countries":     scopeOpen,
 	"/embed-sites":            scopeOpen,
+	"/event-themes":           scopeOpen,
 	"/notifications/channels": scopeOpen,
 	"/docs":                   scopeOpen,
 	"/docs/:slug":             scopeOpen,

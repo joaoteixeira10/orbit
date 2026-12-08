@@ -13,6 +13,7 @@ import (
 
 	"github.com/joaoteixeira10/orbit/api/internal/keystore"
 	"github.com/joaoteixeira10/orbit/api/internal/linkpreview"
+	"github.com/joaoteixeira10/orbit/api/internal/themepack"
 
 	"github.com/joaoteixeira10/orbit/api/internal/audit"
 	"github.com/joaoteixeira10/orbit/api/internal/auth"
@@ -82,19 +83,24 @@ func routerOn(t *testing.T, db *gorm.DB, cfg *config.Config, syncer *calsync.Syn
 	testHub = hub
 	return New(Deps{
 		Cfg: cfg, DB: db, Log: log,
-		CalSync:  syncer,
-		OIDC:     auth.NewOIDC(db, sealer),
-		Auth:     auth.NewManager(db, "test-jwt-secret-0123456789-abcdef", 5, 15*time.Minute),
-		Audit:    audit.New(db, log),
-		Updates:  version.NewChecker("", true),
-		Notify:   notify.New(db, log),
-		Sealer:   sealer,
-		WebAuthn: wa,
-		Events:   hub,
-		Links:    testLinks,
-		CalDAV:   testDAV(db, sealer),
+		CalSync:     syncer,
+		OIDC:        auth.NewOIDC(db, sealer),
+		Auth:        auth.NewManager(db, "test-jwt-secret-0123456789-abcdef", 5, 15*time.Minute),
+		Audit:       audit.New(db, log),
+		Updates:     version.NewChecker("", true),
+		Notify:      notify.New(db, log),
+		Sealer:      sealer,
+		WebAuthn:    wa,
+		Events:      hub,
+		Links:       testLinks,
+		CalDAV:      testDAV(db, sealer),
+		EventThemes: testEventThemes,
 	})
 }
+
+// testEventThemes, when set, is the theme shelf's client the next router
+// gets (nil: no shelf, event themes off).
+var testEventThemes *themepack.Client
 
 // testHub is the live-event hub of the router built last (a test listens
 // on it for what open pages would be told).

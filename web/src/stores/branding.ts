@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useEventThemeStore } from '@/stores/eventTheme'
 import { settingsApi } from '@/api'
 import type { Branding } from '@/api/types'
 import type { HolidaySetting } from '@/lib/holidayThemes'
@@ -39,6 +40,26 @@ let manifestBlobURL: string | null = null
 // developer themes are on, the accent is locked to a curated theme and the
 // mark / wordmark / favicon come from the theme (each unless kept as the org's
 // own). The rest of the app reads the resolved getters here, not raw fields.
+// The event theme on now (stores/eventTheme.ts): its crest and colours, if
+// it has them. Read inside getters and actions only (the stores import each
+// other).
+function eventCrest(): string {
+  return useEventThemeStore().active?.crest ?? ''
+}
+function eventWordmark(): string {
+  return useEventThemeStore().active?.wordmark ?? ''
+}
+// The event theme says "none" for the mark or the name: hidden while it's on.
+function eventHidesMark(): boolean {
+  return !!useEventThemeStore().active?.noCrest
+}
+function eventHidesName(): boolean {
+  return !!useEventThemeStore().active?.noWordmark
+}
+function eventColors() {
+  return useEventThemeStore().active?.colors ?? null
+}
+
 export const useBrandingStore = defineStore('branding', {
   state: () => ({
     appName: 'Orbit',
@@ -113,6 +134,7 @@ export const useBrandingStore = defineStore('branding', {
     },
     // What the sidebar/login mark should render.
     logoMode(): 'theme' | 'upload' | 'default' {
+      if (eventCrest()) return 'theme' // an event theme's crest
       if (this.theme && this.assetSourceLogo === 'theme') return 'theme'
       return this.logoDataURL ? 'upload' : 'default'
     },
@@ -122,14 +144,23 @@ export const useBrandingStore = defineStore('branding', {
     },
     // A developer theme is a block: its crest and wordmark always show,
     // overriding the per-element toggles (greyed out in Branding while on).
+    // An event theme's "none" hides either one while it's on (never both).
     showMark(): boolean {
+      if (eventHidesMark()) return false
       return this.logoMode === 'theme' || this.showLogo
     },
     showName(): boolean {
-      return this.wordmarkIsTheme || this.showAppName
+      if (eventHidesName()) return false
+      return !!eventWordmark() || this.wordmarkIsTheme || this.showAppName
+    },
+    // An event theme's wordmark: a picture in place of the app's name.
+    wordmarkUrl(): string {
+      return eventWordmark()
     },
     // The theme crest for the sidebar / sign-in mark (Ink flips with light/dark).
     crestUrl(): string {
+      const ev = eventCrest()
+      if (ev) return ev
       if (this.logoMode !== 'theme' || !this.theme) return ''
       return resolveCrest(this.theme, this.dark)
     },
@@ -195,7 +226,11 @@ export const useBrandingStore = defineStore('branding', {
         root.style.setProperty('--accent-fg', fg)
         root.style.setProperty('--ring', `color-mix(in srgb, ${accent} 38%, transparent)`)
       }
-      if (this.impersonating) {
+      const ev = this.impersonating ? null : eventColors()
+      if (ev) {
+        // An event theme's accent, over everyone's own (it is the whole look).
+        setRamp(ev.accent, `color-mix(in srgb, ${ev.accent} 80%, #000)`, ev.onAccent ?? '#fff')
+      } else if (this.impersonating) {
         // Impersonating: amber, whatever anyone chose — so it's never
         // mistaken for one's own session (styles/main.css frames the window).
         if (this.dark) setRamp('#fbbf24', '#f59e0b', '#1c1300', '#fcd34d')
@@ -234,7 +269,13 @@ export const useBrandingStore = defineStore('branding', {
       // rounded badge would get black corners) and 192 / 512 / maskable for
       // the install manifest.
       let themeIcons: ReturnType<typeof resolveCrestIcons> | null = null
-      if (this.theme && this.assetSourceFavicon === 'theme') {
+      const evCrest = eventCrest()
+      if (evCrest) {
+        // An event theme's crest: one picture for the tab, home screen and install.
+        href = evCrest
+        appleHref = evCrest
+        manifestHref = evCrest
+      } else if (this.theme && this.assetSourceFavicon === 'theme') {
         themeIcons = resolveCrestIcons(this.theme, isDark)
         href = themeIcons.svg
         appleHref = themeIcons.touch

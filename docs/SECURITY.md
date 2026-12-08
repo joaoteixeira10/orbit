@@ -403,6 +403,19 @@ user. Release mode refuses either secret under 32 characters.
   SSRF-guarded client: it won't connect to loopback, link-local (including the
   cloud metadata address) or unspecified addresses, checks the IP it actually
   dials, and never follows redirects. Private LAN addresses stay reachable.
+- **Event themes** (only with `THEME_SHELF_URL`): Orbit's server asks the
+  operator's theme shelf (an address in the configuration, not one a user
+  names) for packs, downloads only the files the index lists (size and
+  SHA-256 checked, 5 MB a pack), checks each pack again (`themepack.Load`:
+  colours as `#hex`, pictures by their bytes — PNG, JPEG, WebP, or SVG
+  without scripts, events, outside links, embedded pictures, DOCTYPE or
+  animation — WOFF2 fonts, plain words; unknown fields refused) and keeps
+  them on its data volume. Browsers never reach the shelf: Orbit serves the
+  files itself (`/api/v1/event-themes/files/…`, only files a pack names, with
+  their checked type, `nosniff`, a sandboxing CSP, cached by the pack's
+  hash), so the page's CSP is unchanged. A pack carries no code or
+  stylesheet: its colours become CSS custom properties, its pictures images.
+  Previewing is the owner's alone.
 - **Web Push, git servers, connected apps and personal notification
   channels** — addresses any user can name — use the
   **public-only** variant, which also refuses private networks (RFC 1918,

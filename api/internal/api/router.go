@@ -25,6 +25,7 @@ import (
 	"github.com/joaoteixeira10/orbit/api/internal/linkpreview"
 	"github.com/joaoteixeira10/orbit/api/internal/notify"
 	"github.com/joaoteixeira10/orbit/api/internal/rbac"
+	"github.com/joaoteixeira10/orbit/api/internal/themepack"
 	"github.com/joaoteixeira10/orbit/api/internal/version"
 	"github.com/joaoteixeira10/orbit/api/internal/webui"
 
@@ -52,6 +53,9 @@ type Deps struct {
 	Git      *gitsync.Engine      // nil: built here
 	CalDAV   *caldav.Syncer       // nil: built here
 	Links    *linkpreview.Fetcher // nil: the public-only guarded one
+	// EventThemes keeps the theme shelf's packs (nil: no THEME_SHELF_URL,
+	// event themes off). main starts it.
+	EventThemes *themepack.Client
 }
 
 // Handlers holds the wired dependencies and implements the route handlers.
@@ -76,6 +80,8 @@ type Handlers struct {
 	git       *gitsync.Engine
 	dav       *caldav.Syncer
 	links     *linkpreview.Fetcher // nil: the public-only guarded one
+	// eventThemes: the theme shelf's packs; nil when there's no shelf.
+	eventThemes *themepack.Client
 	// googleTokens: Google access tokens while they last (by link, or by a
 	// sign-in waiting for its calendar).
 	googleTokens tokenCache
@@ -88,7 +94,7 @@ type Handlers struct {
 // New builds the configured *gin.Engine.
 func New(d Deps) *gin.Engine {
 	gin.SetMode(d.Cfg.GinMode)
-	h := &Handlers{cfg: d.Cfg, db: d.DB, log: d.Log, auth: d.Auth, audit: d.Audit, updates: d.Updates, notify: d.Notify, sealer: d.Sealer, oidc: d.OIDC, webauthn: d.WebAuthn, events: d.Events, ephemeral: ephemeral.New(d.DB), calsync: d.CalSync, inbox: d.Inbox, git: d.Git, dav: d.CalDAV, links: d.Links, room: collab.New(), guides: helpdocs.Load()}
+	h := &Handlers{cfg: d.Cfg, db: d.DB, log: d.Log, auth: d.Auth, audit: d.Audit, updates: d.Updates, notify: d.Notify, sealer: d.Sealer, oidc: d.OIDC, webauthn: d.WebAuthn, events: d.Events, ephemeral: ephemeral.New(d.DB), calsync: d.CalSync, inbox: d.Inbox, git: d.Git, dav: d.CalDAV, links: d.Links, room: collab.New(), guides: helpdocs.Load(), eventThemes: d.EventThemes}
 	if h.calsync == nil {
 		h.calsync = calsync.New(d.DB, d.Sealer, d.Log)
 	}
@@ -174,7 +180,9 @@ func New(d Deps) *gin.Engine {
 		v1.GET("/readyz", h.ready)
 		v1.GET("/version", h.version)
 		v1.GET("/branding", h.getBranding) // public: SPA theming at boot
-		v1.GET("/legal/:doc", h.getLegal)  // public: privacy policy, terms
+		// public, as the branding logo: an event theme's pictures and font
+		v1.GET("/event-themes/files/:id/:hash/*name", h.eventThemeFile)
+		v1.GET("/legal/:doc", h.getLegal) // public: privacy policy, terms
 
 		// --- Auth (public) ---
 		v1.POST("/auth/login", authLimit, h.login)
@@ -393,6 +401,12 @@ func New(d Deps) *gin.Engine {
 			authed.GET("/bookmarks/:id/image", h.bookmarkImage)
 			// Apps: other sites shown in a frame, on the owner's allowed sites.
 			authed.GET("/embed-sites", h.listEmbedSites)
+			authed.GET("/event-themes", h.listEventThemes)
+			authed.GET("/owner/event-themes", h.auth.RequireOwner(), h.getOwnerEventThemes)
+			authed.POST("/owner/event-themes/check", h.auth.RequireOwner(), h.checkEventThemes)
+			authed.PUT("/owner/event-themes/everyone", h.auth.RequireOwner(), h.setEventEveryone)
+			authed.PUT("/owner/event-themes/secrets", h.auth.RequireOwner(), h.setEventSecrets)
+			authed.POST("/event-themes/secret", h.useEventSecret)
 			authed.GET("/workspaces/:ws/apps", h.listApps)
 			authed.POST("/workspaces/:ws/apps", h.createApp)
 			authed.PUT("/workspaces/:ws/apps/order", h.orderApps)

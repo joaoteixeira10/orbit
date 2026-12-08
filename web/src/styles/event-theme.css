@@ -1,0 +1,38 @@
+/* Event themes (from the theme shelf; stores/holiday.ts applyEvent sets
+   html.event-bg, .event-font and --event-bg). Unlayered, as backdrop.css,
+   and after it: the main column's own ground is unlayered too, so a layered
+   rule (holiday.css is in base) would never reach it. The pack's picture
+   fills the main column under a veil of the event's ground, so the cards on
+   it stay readable; its font goes on the headings, the app's name and the
+   banner. Everything else is the --h-* look (holiday.css). */
+html.event-bg #app main.main {
+  background:
+    linear-gradient(color-mix(in srgb, var(--h-bg, #000) 15%, transparent), color-mix(in srgb, var(--h-bg, #000) 45%, transparent)),
+    var(--event-bg) center / cover no-repeat fixed,
+    var(--h-bg, var(--bg));
+}
+/* With the glass, as the backdrops do (backdrop.css): the picture goes under
+   the whole window and the main column lets it through, so it runs on
+   behind the floating sidebar and the gaps round it, with no seam where the
+   main column starts. It wins over a chosen backdrop (!important: those
+   rules are more specific) while the event is on. */
+html.glass.event-bg #app .app {
+  background:
+    linear-gradient(color-mix(in srgb, var(--h-bg, #000) 15%, transparent), color-mix(in srgb, var(--h-bg, #000) 45%, transparent)),
+    var(--event-bg) center / cover no-repeat fixed,
+    var(--h-bg, var(--bg)) !important;
+}
+html.glass.event-bg #app main.main {
+  background: transparent;
+}
+html.event-font #app main.main h1,
+html.event-font #app main.main h2,
+html.event-font #app #sidebar .brand b {
+  font-family: 'OrbitEventFont', var(--font-sans, system-ui), sans-serif;
+}
+
+/* Today's icon keeps Orbit's blue under a holiday; an event's look is
+   all its own, so Today takes its accent like the other sidebar icons. */
+html.event-theme.holiday #app #sidebar .today-tile:not(.on) .tile {
+  --tile: var(--h-tile-icon) !important;
+}

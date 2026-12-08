@@ -42,6 +42,15 @@ html.theme-sweep::view-transition-new(root) {
   }
 }
 
+/* A small change of look (the accent, the background choice): a short
+   crossfade (lookChange's fade). */
+html.theme-fade::view-transition-old(root),
+html.theme-fade::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: 0.28s;
+  animation-timing-function: ease;
+}
+
 /* Shared moves. */
 @keyframes rise-in {
   from {

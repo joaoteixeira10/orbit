@@ -1,3 +1,5 @@
+import { nextTick } from 'vue'
+
 // The app's motion: on unless the person turns Animations off (Settings →
 // Appearance) or the system asks for reduced motion. html.no-motion stills
 // everything (styles/motion.css); what animates on purpose asks moving().
@@ -29,7 +31,17 @@ export function doneHold(): number {
   return moving() ? 350 : 150
 }
 
-type VTDocument = Document & { startViewTransition?: (cb: () => Promise<void> | void) => { finished: Promise<void> } }
+type ViewTransition = { finished: Promise<void>; ready?: Promise<void>; updateCallbackDone?: Promise<void> }
+type VTDocument = Document & { startViewTransition?: (cb: () => Promise<void> | void) => ViewTransition }
+
+/* A transition started while another runs skips the first, which rejects
+   its ready / updateCallbackDone ("Transition was skipped"): expected, so
+   caught (the page still changes); `finished` always settles. */
+function quiet(t: ViewTransition, done: () => void) {
+  t.ready?.catch(() => {})
+  t.updateCallbackDone?.catch(() => {})
+  void t.finished.catch(() => {}).finally(done)
+}
 
 /** Light ↔ dark: the new look rises from the bottom of the window with a soft
  *  edge (styles/motion.css). Still, or in a browser without view transitions,
@@ -39,7 +51,41 @@ export function themeSweep(apply: () => Promise<void> | void) {
   if (!d.startViewTransition || !moving()) return void apply()
   const root = document.documentElement
   root.classList.add('theme-sweep')
-  void d.startViewTransition(apply).finished.finally(() => root.classList.remove('theme-sweep'))
+  quiet(d.startViewTransition(apply), () => root.classList.remove('theme-sweep'))
+}
+
+/** A change of look (TODO 206): a theme picked (developer, holiday, season,
+ *  event: Settings, Owner → Branding, a preview, "for everyone", a secret
+ *  word), event themes on or off, or one starting while the app is open —
+ *  the new look sweeps in as light ↔ dark does. `fade`: a small change (the
+ *  accent, the background choice) crossfades instead. The page's new picture
+ *  (a holiday's or a pack's background) is decoded before the transition
+ *  starts, so it never sweeps in empty. Still, or without view transitions,
+ *  it simply changes. */
+export function lookChange(apply: () => Promise<void> | void, opts: { fade?: boolean } = {}) {
+  const d = document as VTDocument
+  if (!d.startViewTransition || !moving()) return void apply()
+  const root = document.documentElement
+  const cls = opts.fade ? 'theme-fade' : 'theme-sweep'
+  root.classList.add(cls)
+  quiet(
+    d.startViewTransition(async () => {
+      await apply()
+      await nextTick() // the new look in the page before it's captured
+      await pictureReady()
+    }),
+    () => root.classList.remove(cls),
+  )
+}
+
+/* The background picture the page now wears (html.event-bg's --event-bg),
+   decoded; given up after a while (a slow network still changes the look). */
+async function pictureReady(wait = 1500) {
+  const m = /url\("?([^")]+)"?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--event-bg'))
+  if (!m || typeof Image === 'undefined') return
+  const img = new Image()
+  img.src = m[1]
+  await Promise.race([img.decode().catch(() => {}), new Promise((ok) => setTimeout(ok, wait))])
 }
 
 /** A page that has just opened: it fades in and rises into place. Without

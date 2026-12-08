@@ -34,6 +34,9 @@ services:
       # NTE's dev stack as a connected app (its card address:
       # http://host.docker.internal:8095/api/v1/orbit/card).
       APP_SERVERS: http://host.docker.internal:8095
+      # The dev theme shelf (../theme_shelf: make dev), serving ../themes:
+      # event themes to try before they go to production.
+      THEME_SHELF_URL: http://host.docker.internal:8099
       GOFLAGS: -buildvcs=false
     # host.docker.internal is this machine: a local Ollama
     # (http://host.docker.internal:11434 in Owner → Assistant).

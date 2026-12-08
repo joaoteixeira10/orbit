@@ -41,10 +41,12 @@ export interface Art {
     | { kind: 'cobweb' }
     | { kind: 'svg'; svg: string };
   moon?: boolean;
+  /** A picture behind the page, one per mode (a public file's address). */
+  background?: Record<Mode, string>;
 }
 
 export type Decor =
-  | { kind: 'lights'; count: number; colors: string[] }
+  | { kind: 'lights'; count: number; colors: string[]; garland?: boolean } // garland: on a pine bough
   | { kind: 'drop'; viewBox: [number, number]; items: [x: number, len: number, scale: number][]; svg: (i: number) => string }
   | { kind: 'bunting'; scallops: number; depth: number; perScallop: number; colors: string[] };
 
@@ -54,6 +56,8 @@ export type Particles =
       count: number; viewBox: string; shapes: string[]; colors: string[];
       size: [number, number]; dur: [number, number]; spin?: 'fast' | 'slow';
       opacity: [number, number];
+      /** shapes are pictures' addresses (an event theme's), not SVG paths */
+      images?: boolean;
     }
   | {
       kind: 'fly'; // bats
@@ -63,7 +67,7 @@ export type Particles =
 /** What colours and dresses the app: a holiday, or a season (a season has
  *  no mark, countdown or moon: its colours, what hangs on Home, a card's
  *  corner, and what falls). */
-export type LookArt = Pick<Art, 'tile' | 'tileIcon' | 'iconBoxes' | 'done' | 'bars' | 'festiveBar'> & Partial<Pick<Art, 'cardCorner'>>;
+export type LookArt = Pick<Art, 'tile' | 'tileIcon' | 'iconBoxes' | 'done' | 'bars' | 'festiveBar'> & Partial<Pick<Art, 'cardCorner' | 'background'>>;
 export interface Look {
   id: string;
   tokens: Record<Mode, Tokens>;
@@ -112,16 +116,15 @@ export const LUNAR_NEW_YEAR: Record<number, [number, number]> = {
 };
 
 /** Christmas string lights: scalloped wire + one bulb per scallop. */
-export function lightsLayout(n = 24) {
+export function lightsLayout(n = 24, colors = ['#ff4d5e', '#ffc94a', '#4fd18b', '#fff3d6']) {
   let wire = 'M0,4';
   for (let i = 0; i < n; i++) wire += ` Q${i * 10 + 5},22 ${i * 10 + 10},4`;
-  const colors = ['#ff4d5e', '#ffc94a', '#4fd18b', '#fff3d6'];
   return {
     viewBox: `0 0 ${n * 10} 40`, // render 100% × 40px, preserveAspectRatio="none"
     wire,
     bulbs: Array.from({ length: n }, (_, i) => ({
       leftPct: ((i + 0.5) / n) * 100, // centre; bulb wrapper top = 12px, width 8px
-      color: colors[i % 4],
+      color: colors[i % colors.length],
       rotate: i % 2 ? 9 : -9,
       twinkleDur: 1.8 + rnd(i, 2) * 1.6,
       twinkleDelay: -rnd(i, 3) * 3,
@@ -219,58 +222,85 @@ const RECT = 'M0 2h10v6H0z';                                      // viewBox 0 0
 const TRI = 'M0 0h8l-4 10z';                                       // viewBox 0 0 10 10
 export const PETAL = 'M5 0C8.5 2 9.5 6 5 10C0.5 6 1.5 2 5 0z';            // viewBox 0 0 10 10
 export const DOT = 'M5 0a5 5 0 1 0 0 10a5 5 0 1 0 0-10z';                 // viewBox 0 0 10 10
+const DOT20 = 'M10 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6z';                     // a soft flake, viewBox 0 0 20 20
 const STAR = 'M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z'; // viewBox 0 0 20 20
+/** A six-armed snowflake as one filled path (viewBox 0 0 20 20): each arm and
+ *  its two side branches a thin bar, all wound the same way so they join. */
+function flakePath(branches: boolean): string {
+  const bar = (cx: number, cy: number, ang: number, len: number, w: number) => {
+    const c = Math.cos(ang), sn = Math.sin(ang)
+    const pts = [[0, -w], [len, -w], [len, w], [0, w]].map(([x, y]) => [cx + x * c - y * sn, cy + x * sn + y * c])
+    return 'M' + pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L') + 'Z'
+  }
+  let d = ''
+  for (let a = 0; a < 6; a++) {
+    const t = (a * Math.PI) / 3
+    d += bar(10, 10, t, 9.2, 0.75)
+    if (branches) {
+      const bx = 10 + 5.4 * Math.cos(t), by = 10 + 5.4 * Math.sin(t)
+      d += bar(bx, by, t + 0.85, 3.1, 0.6) + bar(bx, by, t - 0.85, 3.1, 0.6)
+    }
+  }
+  return d
+}
+export const FLAKE = flakePath(true);   // viewBox 0 0 20 20
+export const FLAKE_STAR = flakePath(false);
 export const BAT = 'M12 2.6L11.1 0.8L12 1.8L12.9 0.8L12 2.6C13.4 2.6 14 4 14 4C16 1.5 20 1 24 3C21.5 3.5 20.5 5.5 20.5 7C19 5.8 17.5 6.2 16.5 7.5C15.5 6.2 14 6.5 12 9C10 6.5 8.5 6.2 7.5 7.5C6.5 6.2 5 5.8 3.5 7C3.5 5.5 2.5 3.5 0 3C4 1 8 1.5 10 4C10 4 10.6 2.6 12 2.6Z'; // viewBox 0 0 24 12
 
 // ───────────────────────────── Holidays ─────────────────────────────
 
 export const HOLIDAYS: Holiday[] = [
-  // ── Christmas ──
+  // ── Christmas ── a cosy cabin: pine green and candlelight, a pine garland
+  // with warm lights, snowflakes, a snowy forest behind the page.
   {
     id: 'christmas',
     tokens: {
       dark: {
-        bg: '#0f1714', side: '#0b110e', card: '#15211b', cardLine: 'rgba(255,255,255,0.06)', rowLine: 'rgba(255,255,255,0.05)', hover: 'rgba(255,255,255,0.04)', field: '#1a2821',
-        text: '#f4efe4', muted: '#9aa89f', faint: '#5d6b63',
-        primary: '#f0525a', secondary: '#e9b949', icon: '#e9b949', tag: '#e9b949', issue: '#4fbf7a', late: '#f0525a',
-        prio1: '#4fbf7a', prio2: '#e9b949', prio3: '#f0525a',
-        check: '#4a5a51', switchOff: '#33413a', glow: 'rgba(233,185,73,0.09)',
-        chipBg: 'rgba(79,191,122,0.12)', chipText: '#7fd8a1', chipLine: 'rgba(79,191,122,0.25)',
-        thread: '#2c3a32', wire: '#2c3a32',
-        flake: '#ffffff', cap: '#f4f7f5', capLine: 'rgba(0,0,0,0)', bulbCap: '#2c3a32',
+        bg: '#0d1512', side: '#0a110e', card: '#15211c', cardLine: 'rgba(255,236,200,0.07)', rowLine: 'rgba(255,236,200,0.05)', hover: 'rgba(255,236,200,0.045)', field: '#1b2a23',
+        text: '#f7f0e3', muted: '#b3bcad', faint: '#7f8c83',
+        primary: '#f0646b', secondary: '#f3c56b', icon: '#f3c56b', tag: '#f3c56b', issue: '#6fd394', late: '#ff6b6b',
+        prio1: '#6fd394', prio2: '#f3c56b', prio3: '#f0646b',
+        check: '#4a5b51', switchOff: '#33443b', glow: 'rgba(243,197,107,0.10)',
+        chipBg: 'rgba(243,197,107,0.12)', chipText: '#f7d38c', chipLine: 'rgba(243,197,107,0.3)',
+        thread: '#33463c', wire: '#2f4a3b',
+        flake: '#ffffff', cap: '#f7f4ec', capLine: 'rgba(0,0,0,0)', bulbCap: '#2c3a32',
       },
       light: {
-        bg: '#fbf8f2', side: '#f2ede3', card: '#ffffff', cardLine: 'rgba(25,45,35,0.09)', rowLine: 'rgba(25,45,35,0.07)', hover: 'rgba(25,45,35,0.04)', field: '#e9e3d6',
-        text: '#1d2a23', muted: '#6b766f', faint: '#a9b2ac',
-        primary: '#c62a3a', secondary: '#a8770f', icon: '#a8770f', tag: '#a8770f', issue: '#1f8a4c', late: '#c62a3a',
-        prio1: '#1f8a4c', prio2: '#a8770f', prio3: '#c62a3a',
-        check: '#b7bfb9', switchOff: '#d6d0c3', glow: 'rgba(198,42,58,0.06)',
-        chipBg: 'rgba(79,191,122,0.12)', chipText: '#1f7a44', chipLine: 'rgba(79,191,122,0.25)',
-        thread: '#8f8473', wire: '#8f8473',
-        flake: '#9fb8c8', cap: '#ffffff', capLine: 'rgba(60,90,110,0.22)', bulbCap: '#8f8473',
+        bg: '#faf6ee', side: '#f1eadc', card: '#ffffff', cardLine: 'rgba(40,52,40,0.09)', rowLine: 'rgba(40,52,40,0.07)', hover: 'rgba(40,52,40,0.04)', field: '#ece5d6',
+        text: '#1e2a22', muted: '#5c6860', faint: '#6a766e',
+        primary: '#b8323d', secondary: '#8f600b', icon: '#8f600b', tag: '#8f600b', issue: '#1d7a47', late: '#b8323d',
+        prio1: '#1d7a47', prio2: '#8f600b', prio3: '#b8323d',
+        check: '#b9c1ba', switchOff: '#d8d1c2', glow: 'rgba(184,50,61,0.06)',
+        chipBg: 'rgba(143,96,11,0.10)', chipText: '#7a520a', chipLine: 'rgba(143,96,11,0.25)',
+        thread: '#8f8473', wire: '#4f6b55',
+        flake: '#a9bfcf', cap: '#ffffff', capLine: 'rgba(60,90,110,0.22)', bulbCap: '#6d6352',
       },
     },
     art: {
-      logo: `<svg viewBox="0 0 28 28" width="28" height="28"><circle cx="13" cy="16" r="8" fill="#c62a3a"/><ellipse cx="13" cy="16.5" rx="12" ry="3.4" fill="none" stroke="#e9b949" stroke-width="1.6" transform="rotate(-18 13 16.5)"/><path d="M6.5 11.5c1-4.5 6-7.5 11.5-6.2l4.5 5.2c-5-1.8-11-1.3-16 1z" fill="#e5484d"/><path d="M6 11.6c4.6-2.3 11-2.6 16.6-.9" stroke="#f4f7f5" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="23" cy="10.6" r="2.4" fill="#f4f7f5" stroke="#cfc9bd" stroke-width="0.6"/></svg>`,
-      chipIcon: `<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 1.5l3.6 5h-2l3.2 4.6H3.2l3.2-4.6h-2z" fill="#4fbf7a"/><rect x="7" y="11.1" width="2" height="3" fill="#a0703a"/><circle cx="8" cy="1.6" r="1.2" fill="#e9b949"/></svg>`,
+      // A wreath: pine ring, warm lights, red berries, a red bow.
+      logo: `<svg viewBox="0 0 28 28" width="28" height="28"><circle cx="14" cy="12.6" r="8.4" fill="none" stroke="#1d5c3d" stroke-width="5.6"/><circle cx="14" cy="12.6" r="8.4" fill="none" stroke="#3f9466" stroke-width="3" stroke-dasharray="1.5 2.1" stroke-linecap="round"/><g fill="#e5484d"><circle cx="7.4" cy="8.4" r="1.25"/><circle cx="21.6" cy="10.2" r="1.25"/><circle cx="19.8" cy="18.2" r="1.25"/><circle cx="6.9" cy="16.4" r="1.25"/></g><g fill="#ffd27a"><circle cx="14" cy="4.4" r="0.95"/><circle cx="22.3" cy="14.6" r="0.95"/><circle cx="5.7" cy="12.4" r="0.95"/><circle cx="11" cy="20.4" r="0.95"/></g><path d="M14 21.2l-4.4-2.6v5.2zM14 21.2l4.4-2.6v5.2z" fill="#d23a45"/><path d="M13.2 21.6l-1.9 4.6M14.8 21.6l1.9 4.6" stroke="#d23a45" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="21.2" r="1.35" fill="#a8222f"/></svg>`,
+      chipIcon: `<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 1.5l3.6 5h-2l3.2 4.6H3.2l3.2-4.6h-2z" fill="#3f9466"/><rect x="7" y="11.1" width="2" height="3" fill="#8a5a2b"/><circle cx="8" cy="1.6" r="1.2" fill="#f3c56b"/></svg>`,
       // snowflake; stroke uses currentColor = tokens.text
       toggleIcon: `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.5L8 4l1.5-1.5M6.5 13.5L8 12l1.5 1.5"/></svg>`,
       tile: {
-        background: 'linear-gradient(140deg,#d8343f,#9c1727)',
-        overlay: 'repeating-linear-gradient(45deg,rgba(255,255,255,0.07) 0 7px,transparent 7px 14px)', // candy cane
+        background: 'linear-gradient(140deg,#2f7451,#123826)', // pine
+        overlay: 'radial-gradient(circle, rgba(255,255,255,0.28) 0 1px, transparent 1.6px) 0 0 / 9px 9px, radial-gradient(circle, rgba(255,255,255,0.16) 0 1px, transparent 1.6px) 4px 5px / 13px 13px, linear-gradient(180deg, rgba(255,255,255,0.12), transparent 65%)', // frost
       },
-      tileIcon: '#c62a3a',
-      iconBoxes: { calendar: '#1f7a4a', quickNotes: '#c9952b', quickDraw: '#c62a3a', myFiles: '#1f7a4a', workspace: '#1f7a4a', avatar: '#1f7a4a' },
+      tileIcon: '#b8323d',
+      iconBoxes: { calendar: '#2c7a52', quickNotes: '#c99a3c', quickDraw: '#b8323d', myFiles: '#2c7a52', workspace: '#2c7a52', avatar: '#2c7a52' },
       done: ['#ff7a82', '#c62a3a', 'rgba(240,82,90,0.5)'], // a red bauble
-      bars: ['#f0525a', '#4fbf7a', '#e9b949', '#c084fc'],
-      festiveBar: 'repeating-linear-gradient(160deg,#f0525a 0 5px,#f4f7f5 5px 10px)', // candy cane
+      bars: ['#f0646b', '#6fd394', '#f3c56b', '#9fc7ff'],
+      festiveBar: 'repeating-linear-gradient(160deg,#e5484d 0 5px,#f7f4ec 5px 10px)', // candy cane
       cardCorner: {
         kind: 'snowcap', // viewBox 0 0 400 18, preserveAspectRatio none; fill tokens.cap, stroke tokens.capLine
         paths: SNOWCAP,
       },
+      // A snowy pine forest with a cabin's warm windows: night, and a snowy afternoon.
+      background: { dark: '/holiday/christmas-dark.webp', light: '/holiday/christmas-light.webp' },
     },
-    decor: { kind: 'lights', count: 24, colors: ['#ff4d5e', '#ffc94a', '#4fd18b', '#fff3d6'] },
-    particles: { kind: 'fall', count: 80, viewBox: '0 0 10 10', shapes: [DOT], colors: ['var(--h-flake)'], size: [2, 5], dur: [9, 20], opacity: [0.3, 0.8] }, // blur(0.6px) when size > 3
+    // Warm candlelight bulbs on a pine garland.
+    decor: { kind: 'lights', count: 24, colors: ['#ffd27a', '#ffb347', '#fff1cc', '#ff9a6b'], garland: true },
+    particles: { kind: 'fall', count: 70, viewBox: '0 0 20 20', shapes: [FLAKE, FLAKE_STAR, DOT20, DOT20], colors: ['var(--h-flake)'], size: [4, 11], dur: [11, 22], spin: 'slow', opacity: [0.35, 0.9] },
     window: y => ({ start: d(y, 12, 20), end: d(y, 12, 26), peak: d(y, 12, 25) }),
   },
 

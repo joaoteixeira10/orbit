@@ -25,6 +25,7 @@ import { adminUiEn, adminUiPt } from './adminui'
 import { lifeEn, lifePt } from './life'
 import { embedsEn, embedsPt } from './embeds'
 import { holidayEn, holidayPt } from './holiday'
+import { eventThemesEn, eventThemesPt } from './eventThemes'
 import { lockEn, lockPt } from './lock'
 import { legalEn, legalPt } from './legal'
 import { siteEn, sitePt } from './site'
@@ -60,6 +61,7 @@ const en = {
   ...lifeEn,
   ...embedsEn,
   ...holidayEn,
+  ...eventThemesEn,
   ...lockEn,
   ...legalEn,
   ...siteEn,
@@ -374,6 +376,7 @@ const pt: typeof en = {
   ...lifePt,
   ...embedsPt,
   ...holidayPt,
+  ...eventThemesPt,
   ...lockPt,
   ...legalPt,
   ...sitePt,

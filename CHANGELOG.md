@@ -100,6 +100,11 @@ merge, not at release time.
 
 ### Security
 
+- **The web dependencies' advisories cleared** (`npm audit --omit=dev` is
+  clean again): cross-env's cross-spawn is 8.0.0 (GHSA-ghv9-86vm-4v8m, a
+  command injection on Windows; through Excalidraw, never in the image),
+  vue-i18n 11.4.23 (two advisories in its HTML sanitising) and DOMPurify
+  3.5.0 (two `SAFE_FOR_TEMPLATES` bypasses).
 - **A `Permissions-Policy` header** switches off the browser features the
   app never uses (camera, microphone, location, payment, USB, serial, HID,
   MIDI, screen capture, Topics), for the page and anything it frames.

@@ -1939,7 +1939,7 @@ Your name at the bottom of the sidebar → **Settings**. Sections:
   Calendar Subscription*), Google Calendar (*Other calendars → From URL*) or
   Outlook (*Add calendar → Subscribe from web*). Anyone with the address sees
   those events: revoke a feed (bin icon) to stop it.
-- **Password**, **Two-factor** (authenticator app, recovery codes),
+- <a id="two-factor"></a>**Password**, **Two-factor** (authenticator app, recovery codes),
   **Passkeys**, **API tokens**, and **Active sessions** when the owner turned
   them on.
 

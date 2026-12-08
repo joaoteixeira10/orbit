@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-08
+
 ### Added
 
 - **`METRICS_TOKEN`: a token for `/metrics`.** With it set, only who sends it
@@ -20,7 +22,6 @@ merge, not at release time.
   the bottom, after its background picture has loaded (it never sweeps in
   empty). The accent colour and the background choice crossfade. With
   Animations off or reduced motion, it simply changes.
-
 - **Event themes, without a new version.** A look for a day or a few (a
   premiere, a launch) comes as a pack from a **theme shelf**
   (`THEME_SHELF_URL`; its own small service, following a themes repo). On
@@ -72,8 +73,8 @@ merge, not at release time.
 - **Logs**: `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) and `LOG_FORMAT`
   (`json`, `text`); the database's lines (failed and slow statements) are
   JSON fields too; the start logs the version, and warnings for a dev
-  secret in use, CORS in release mode, and `/metrics` being on (it has no
-  sign-in: block it at your proxy). Times are ISO 8601. An error's log line
+  secret in use, CORS in release mode, and `/metrics` being on without a
+  `METRICS_TOKEN` (block it at your proxy). Times are ISO 8601. An error's log line
   hides a secret in the address, as the request line does. [LOGGING.md](docs/LOGGING.md)
   says how to ship them to Loki or Elasticsearch.
 - **API answers are never stored** (`Cache-Control: no-store`) and carry a
@@ -118,6 +119,8 @@ merge, not at release time.
   command injection on Windows; through Excalidraw, never in the image),
   vue-i18n 11.4.23 (two advisories in its HTML sanitising) and DOMPurify
   3.5.0 (two `SAFE_FOR_TEMPLATES` bypasses).
+- **OpenTelemetry's Go module 1.47.0** (was 1.33.0; CVE-2026-128086, in code
+  Orbit doesn't call; it comes with the assistant's SDK).
 - **A `Permissions-Policy` header** switches off the browser features the
   app never uses (camera, microphone, location, payment, USB, serial, HID,
   MIDI, screen capture, Topics), for the page and anything it frames.

@@ -46,6 +46,24 @@ Made the same as NTE and the theme shelf (the consistency check, TODO 201).
   `dev-down`, `dev-logs`, `logs`; `make dev` starts the dev stack in the
   background.
 - `.env.example` lists every setting.
+- **Go 1.27** (1.27.4, was 1.26.11) for the build, the dev stack and CI;
+  golangci-lint 2.15.0, and `make lint` installs the pinned version over an
+  older one in its cache.
+- **TypeScript 6.0.3 and vue-tsc 3.3.11** (were 5.9.3 and 2.2.12).
+  TypeScript 7 waits until typescript-eslint supports it.
+- **Renovate** opens update pull requests (`renovate.json`, run on Mondays
+  by `.gitea/workflows/renovate.yml`): Go modules, npm packages, images,
+  actions and the pinned tools, each only once it is 14 days old, one pull
+  request per group. It needs two repository secrets, `RENOVATE_TOKEN` and
+  `RENOVATE_GITHUB_COM_TOKEN` (the workflow's top says which); until then it
+  does nothing.
+
+### Security
+
+- **A `Permissions-Policy` header** switches off the browser features the
+  app never uses (camera, microphone, location, payment, USB, serial, HID,
+  MIDI, screen capture, Topics), for the page and anything it frames.
+  Passkeys, the clipboard and fullscreen keep the browser's defaults.
 
 ## [0.13.0] - 2026-12-02
 

@@ -94,7 +94,7 @@ func probeHealth(url string) int {
 // passphrase (passphrase archives) comes from BACKUP_PASSPHRASE (or
 // BACKUP_PASSPHRASE_FILE); ORBIT_MASTER_KEY opens master-key archives.
 func restoreBackup(path string, force bool) int {
-	archive, err := os.ReadFile(filepath.Clean(path)) // the operator's own file
+	archive, err := os.ReadFile(filepath.Clean(path)) //nolint:gosec // G703: the operator's own file (orbit restore)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "orbit: restore:", err)
 		return 1
@@ -110,7 +110,7 @@ func restoreBackup(path string, force bool) int {
 	}
 	pass := os.Getenv("BACKUP_PASSPHRASE")
 	if f := os.Getenv("BACKUP_PASSPHRASE_FILE"); pass == "" && f != "" {
-		b, err := os.ReadFile(filepath.Clean(f))
+		b, err := os.ReadFile(filepath.Clean(f)) //nolint:gosec // G703: the operator's own setting
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "orbit: restore: BACKUP_PASSPHRASE_FILE:", err)
 			return 1

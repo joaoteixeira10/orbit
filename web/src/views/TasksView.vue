@@ -462,7 +462,6 @@ function onDrop(m: { id: string; toGroup: string; beforeId: string }) {
   if (!s?.columnId) return
   void tasks.move(ws.value, m.id, s.columnId, m.beforeId || '^', s.listId).catch((e) => toast.error(e.message))
 }
-const container = ref<HTMLElement | null>(null)
 // One Sortable per section (a list has at most 12 columns); each follows
 // its element as sections come and go. Only a real list in its own order
 // is reorderable.
@@ -554,7 +553,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
     </aside>
 
     <!-- Tasks pane -->
-    <section v-if="!narrow || sel" ref="container" class="tasks-pane">
+    <section v-if="!narrow || sel" class="tasks-pane">
       <!-- The buttons keep to the right; on a narrow phone they wrap rather
            than run off the screen. -->
       <header class="mb-1 flex flex-wrap items-center gap-2">

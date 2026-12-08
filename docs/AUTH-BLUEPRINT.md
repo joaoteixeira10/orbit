@@ -674,7 +674,7 @@ export async function api(path, init = {}) {
 - [ ] Secrets needing read-back are sealed (AES-GCM, Argon2id-derived KEK). Everything else is hashed.
 - [ ] Security headers: CSP `default-src 'self'; script-src 'self'; manifest-src 'self' blob:; frame-ancestors 'none'; object-src 'none'`
       (`manifest-src blob:` because the SPA builds its branded web manifest as a blob — without it the app can't be installed; PROJECT-BLUEPRINT §10.1),
-      `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `COOP: same-origin`. HSTS is set at the proxy.
+      `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `COOP: same-origin`, a `Permissions-Policy` switching off unused features. HSTS is set at the proxy.
 - [ ] Body size cap.
 - [ ] Audit every auth event (`auth.login`, `auth.lockout`, `auth.oidc_login`, `auth.cert_login`,
       `auth.webauthn_*`, `auth.otp_*`, `auth.password_change`, `auth.token_rotate`, `auth.step_up`,

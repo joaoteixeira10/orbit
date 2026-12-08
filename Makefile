@@ -2,13 +2,21 @@
 # runs in a pinned container (PKI Management's web-* targets used host npm;
 # this one doesn't). Tool versions are pinned here on purpose.
 
-GO_IMAGE      ?= golang:1.26.11
+# renovate: datasource=docker depName=golang
+GO_IMAGE      ?= golang:1.27.4
+# renovate: datasource=docker depName=node
 NODE_IMAGE    ?= node:24.22.2-alpine3.24
+# renovate: datasource=go depName=github.com/air-verse/air
 AIR_VERSION   ?= v1.67.1
+# renovate: datasource=go depName=github.com/swaggo/swag
 SWAG_VERSION  ?= v1.16.6
-LINT_VERSION  ?= v2.12.2
+# renovate: datasource=github-releases depName=golangci/golangci-lint
+LINT_VERSION  ?= v2.15.0
+# renovate: datasource=go depName=golang.org/x/vuln
 VULN_VERSION  ?= v1.9.0
+# renovate: datasource=docker depName=mcr.microsoft.com/playwright
 PW_IMAGE      ?= mcr.microsoft.com/playwright:v1.65.0-noble
+# renovate: datasource=docker depName=tomsquest/docker-radicale
 RADICALE_IMAGE ?= tomsquest/docker-radicale:3.9.0.0
 
 DOCKER_GO = docker run --rm \
@@ -57,7 +65,7 @@ vet:             ## go vet ./...
 fmt:             ## gofmt -w
 	$(DOCKER_GO) gofmt -l -w .
 lint:            ## golangci-lint (pinned, same as CI)
-	$(DOCKER_GO) sh -c 'command -v golangci-lint >/dev/null 2>&1 || go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION); golangci-lint run ./...'
+	$(DOCKER_GO) sh -c 'golangci-lint version 2>/dev/null | grep -q " $(patsubst v%,%,$(LINT_VERSION)) " || go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION); golangci-lint run ./...'
 vuln:            ## govulncheck (pinned)
 	$(DOCKER_GO) sh -c 'go install golang.org/x/vuln/cmd/govulncheck@$(VULN_VERSION) && govulncheck ./...'
 swag:            ## regenerate the OpenAPI description (api/docs: openapi.json / .yaml and docs.go, committed)

@@ -68,6 +68,13 @@ func requestLogger(log *zap.Logger) gin.HandlerFunc {
 	}
 }
 
+// permissionsPolicy switches off the browser features the app never uses,
+// for the page and anything it frames (TODO 202). Passkeys, the clipboard
+// (copy buttons) and fullscreen keep the browser's defaults. The same in
+// Orbit and NTE.
+const permissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), " +
+	"serial=(), hid=(), midi=(), display-capture=(), browsing-topics=()"
+
 // securityHeaders sets baseline hardening headers on every response (HSTS
 // only when the app serves TLS itself; behind a proxy, set it there). The
 // page's CSP is tuned for the
@@ -109,6 +116,7 @@ func securityHeaders(extraConnectSrc, extraFrameSrc func() string) gin.HandlerFu
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Permissions-Policy", permissionsPolicy)
 		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
 			h.Set("Content-Security-Policy", strict)
 			h.Set("Cache-Control", "no-store")

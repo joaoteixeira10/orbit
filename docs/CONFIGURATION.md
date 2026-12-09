@@ -79,7 +79,7 @@ Used once, when the database has no users. Later changes have no effect.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `GIN_MODE` | – | `release` | `release`, `debug` or `test`. `release` enforces the secret rules and `Secure` cookies; `debug` logs every SQL statement and falls back to dev secrets. Any other value stops the start. The dev stack (`compose.dev.yml`) and `make e2e` set `debug`. |
+| `GIN_MODE` | – | `release` | `release`, `debug` or `test`. `release` enforces the secret rules and `Secure` cookies; `debug` falls back to dev secrets. It also sets the log defaults (`info` and JSON in `release`, `debug` and text otherwise); `LOG_LEVEL` and `LOG_FORMAT` override them. Any other value stops the start. The dev stack (`compose.dev.yml`) and `make e2e` set `debug`. |
 | `HTTP_ADDR` | – | `:8080` | Listen address of the API and the page. |
 | `TLS_CERT_FILE` | – | | Certificate file. Set it **together with** `TLS_KEY_FILE` and Orbit serves HTTPS itself (TLS 1.2 or newer). Setting only one stops start-up. Unset: plain HTTP, TLS ends at your reverse proxy. |
 | `TLS_KEY_FILE` | – | | Private key for `TLS_CERT_FILE`. |

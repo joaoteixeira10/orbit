@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-09
+
 ### Changed
 
 - **Docs: `GIN_MODE` and the logs.** `GIN_MODE` only sets the log defaults;

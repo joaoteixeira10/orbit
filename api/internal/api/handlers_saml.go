@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/subtle"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
@@ -256,6 +257,21 @@ func (h *Handlers) samlMetadataOut(c *gin.Context) {
 type samlState struct {
 	Provider  string `json:"provider"`
 	RequestID string `json:"request_id"`
+	Bind      string `json:"bind,omitempty"` // the browser's cookie must match it ("" over plain http)
+}
+
+// samlBindCookie ties a SAML sign-in to the browser that started it (login
+// CSRF). The provider answers with a POST from its own site, which carries
+// only SameSite=None cookies, and those need Secure: over plain http (dev)
+// there's no binding, only the single-use relay state and InResponseTo.
+const (
+	samlBindCookie = "orbit_saml"
+	samlBindPath   = "/api/v1/auth/saml"
+)
+
+func (h *Handlers) setSAMLBind(c *gin.Context, v string, maxAge int) {
+	c.SetSameSite(http.SameSiteNoneMode)
+	c.SetCookie(samlBindCookie, v, maxAge, samlBindPath, h.cfg.CookieDomain, true, true)
 }
 
 // samlLogin sends the browser to the identity provider with a request.
@@ -281,10 +297,17 @@ func (h *Handlers) samlLogin(c *gin.Context) {
 		ssoFail(c, "unavailable")
 		return
 	}
-	state, err := h.ephemeral.Put(ephemeral.KindSAMLState, samlState{Provider: p.ID, RequestID: doc.Root().SelectAttrValue("ID", "")}, 10*time.Minute)
+	st := samlState{Provider: p.ID, RequestID: doc.Root().SelectAttrValue("ID", "")}
+	if h.secure(c) {
+		st.Bind = randomString()
+	}
+	state, err := h.ephemeral.Put(ephemeral.KindSAMLState, st, 10*time.Minute)
 	if err != nil {
 		ssoFail(c, "unavailable")
 		return
+	}
+	if st.Bind != "" {
+		h.setSAMLBind(c, st.Bind, int((10 * time.Minute).Seconds()))
 	}
 	if sp.IdentityProviderSSOBinding == saml2.BindingHttpPost {
 		body, err := sp.BuildAuthBodyPostFromDocument(state, doc)
@@ -354,6 +377,15 @@ func (h *Handlers) samlACS(c *gin.Context) {
 	if took, err := h.ephemeral.Take(ephemeral.KindSAMLState, c.PostForm("RelayState"), &st); err != nil || !took || st.Provider != p.ID {
 		ssoFail(c, "auth_failed") // unsolicited, replayed, or another provider's
 		return
+	}
+	if st.Bind != "" {
+		bind, _ := c.Cookie(samlBindCookie)
+		h.setSAMLBind(c, "", -1)
+		if subtle.ConstantTimeCompare([]byte(st.Bind), []byte(bind)) != 1 {
+			h.ssoRecord(p.ID, "the sign-in came back to a browser that didn't start it")
+			ssoFail(c, "browser")
+			return
+		}
 	}
 	sp, err := h.samlSP(c, p)
 	if err != nil {

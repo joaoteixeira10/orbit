@@ -252,3 +252,49 @@ func TestSAML(t *testing.T) {
 		t.Errorf("other domain: %q", fail)
 	}
 }
+
+// TestSAMLBoundToBrowser: over HTTPS a SAML sign-in is tied to the browser
+// that started it (a SameSite=None cookie, as the answer is a cross-site
+// POST); an answer posted from another browser is refused before it's read.
+func TestSAMLBoundToBrowser(t *testing.T) {
+	r, db, _, _, _ := plannerSetupDB(t)
+	idp := newFakeSAMLIdP(t)
+	setProviders(t, db, []auth.OIDCSettings{{ID: "corp", Name: "Corp", Kind: "saml", Enabled: true, MetadataXML: idp.metadata}})
+	begin := func() (string, *http.Cookie) {
+		req := httptest.NewRequest("GET", "/api/v1/auth/saml/corp/login", nil)
+		req.Header.Set("X-Forwarded-Proto", "https")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		loc, _ := url.Parse(w.Header().Get("Location"))
+		for _, ck := range w.Result().Cookies() {
+			if ck.Name == samlBindCookie {
+				if !ck.Secure || !ck.HttpOnly || ck.SameSite != http.SameSiteNoneMode {
+					t.Fatalf("cookie: %+v", ck)
+				}
+				return loc.Query().Get("RelayState"), ck
+			}
+		}
+		t.Fatalf("no binding cookie over https: %v", w.Header())
+		return "", nil
+	}
+	post := func(relay string, ck *http.Cookie) string {
+		form := url.Values{"SAMLResponse": {"bm90IGEgcmVzcG9uc2U="}, "RelayState": {relay}}
+		req := httptest.NewRequest("POST", "/api/v1/auth/saml/corp/acs", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if ck != nil {
+			req.AddCookie(&http.Cookie{Name: ck.Name, Value: ck.Value})
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		loc, _ := url.Parse(w.Header().Get("Location"))
+		return loc.Query().Get("sso_error")
+	}
+	relay, _ := begin()
+	if e := post(relay, nil); e != "browser" {
+		t.Fatalf("another browser: %q", e)
+	}
+	relay, ck := begin()
+	if e := post(relay, ck); e != "auth_failed" { // past the check, then the made-up answer is refused
+		t.Fatalf("the same browser: %q", e)
+	}
+}

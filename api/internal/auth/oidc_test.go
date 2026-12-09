@@ -26,20 +26,38 @@ func TestExtractRoleClaim(t *testing.T) {
 
 func TestOIDCStateSingleUse(t *testing.T) {
 	o := NewOIDC(testDB(t), nil)
-	state, err := o.states.Put(ephemeral.KindOIDCState, oidcState{Nonce: "n", Verifier: "v"}, time.Minute)
+	state, err := o.states.Put(ephemeral.KindOIDCState, oidcState{Nonce: "n", Verifier: "v", Bind: "b"}, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// First use consumes the state and proceeds past the CSRF check (then fails
 	// on discovery, since no issuer is configured).
-	if _, err := o.Finish(context.Background(), state, "code"); errors.Is(err, ErrOIDCState) {
+	if _, err := o.Finish(context.Background(), state, "code", "b"); errors.Is(err, ErrOIDCState) {
 		t.Fatal("a freshly issued state was rejected")
 	}
-	if _, err := o.Finish(context.Background(), state, "code"); !errors.Is(err, ErrOIDCState) {
+	if _, err := o.Finish(context.Background(), state, "code", "b"); !errors.Is(err, ErrOIDCState) {
 		t.Fatalf("state must be single-use, got %v", err)
 	}
-	if _, err := o.Finish(context.Background(), "unknown", "code"); !errors.Is(err, ErrOIDCState) {
+	if _, err := o.Finish(context.Background(), "unknown", "code", "b"); !errors.Is(err, ErrOIDCState) {
 		t.Fatalf("unknown state accepted: %v", err)
+	}
+}
+
+// TestOIDCStateBoundToBrowser: a callback in a browser without the cookie
+// the sign-in began with (login CSRF) is refused, and the state used up.
+func TestOIDCStateBoundToBrowser(t *testing.T) {
+	o := NewOIDC(testDB(t), nil)
+	for _, bind := range []string{"", "other"} {
+		state, err := o.states.Put(ephemeral.KindOIDCState, oidcState{Nonce: "n", Verifier: "v", Bind: "mine"}, time.Minute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := o.Finish(context.Background(), state, "code", bind); !errors.Is(err, ErrOIDCBrowser) {
+			t.Fatalf("bind %q: got %v, want ErrOIDCBrowser", bind, err)
+		}
+		if _, err := o.Finish(context.Background(), state, "code", "mine"); !errors.Is(err, ErrOIDCState) {
+			t.Fatalf("a refused state must be used up, got %v", err)
+		}
 	}
 }
 

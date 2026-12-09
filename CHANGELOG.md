@@ -6,6 +6,15 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Security
+
+- **SSO sign-ins are tied to the browser that started them** (login CSRF).
+  Before, a sign-in begun in one browser could be finished in another, so
+  someone could sign a person in to the attacker's own account. OpenID
+  Connect checks a `SameSite=Lax` cookie on the callback; SAML, over HTTPS, a
+  `SameSite=None` one on its reply URL. A refused one says "This sign-in was
+  started in another browser".
+
 ## [0.14.1] - 2026-12-09
 
 ### Changed

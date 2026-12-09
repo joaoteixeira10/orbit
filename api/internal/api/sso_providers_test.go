@@ -31,6 +31,9 @@ type fakeIdP struct {
 	mu     sync.Mutex
 	nonces map[string]string // code → nonce
 	claims map[string]any    // the next sign-in's
+	// otherBrowser: the callback comes to a browser without the cookie the
+	// sign-in started with (login CSRF).
+	otherBrowser bool
 }
 
 func newFakeIdP(t *testing.T) *fakeIdP {
@@ -103,6 +106,15 @@ func (f *fakeIdP) signIn(t *testing.T, r *gin.Engine, provider string, claims ma
 	if w.Code != http.StatusFound {
 		t.Fatalf("login: %d %s", w.Code, w.Body.String())
 	}
+	var bind *http.Cookie
+	for _, ck := range w.Result().Cookies() {
+		if ck.Name == ssoBindCookie {
+			bind = ck
+		}
+	}
+	if bind == nil || !bind.HttpOnly || bind.SameSite != http.SameSiteLaxMode || bind.Path != ssoBindPath {
+		t.Fatalf("the browser's binding cookie: %+v", bind)
+	}
 	resp, err := http.Get(w.Header().Get("Location"))
 	if err != nil {
 		t.Fatal(err)
@@ -110,7 +122,12 @@ func (f *fakeIdP) signIn(t *testing.T, r *gin.Engine, provider string, claims ma
 	var got struct{ Code, State string }
 	_ = json.NewDecoder(resp.Body).Decode(&got)
 	_ = resp.Body.Close()
-	w = do(r, "GET", "/api/v1/auth/oidc/callback?state="+url.QueryEscape(got.State)+"&code="+url.QueryEscape(got.Code), "")
+	cb := "/api/v1/auth/oidc/callback?state=" + url.QueryEscape(got.State) + "&code=" + url.QueryEscape(got.Code)
+	if f.otherBrowser {
+		w = do(r, "GET", cb, "")
+	} else {
+		w = doCookie(r, "GET", cb, &http.Cookie{Name: bind.Name, Value: bind.Value})
+	}
 	loc, _ := url.Parse(w.Header().Get("Location"))
 	if e := loc.Query().Get("sso_error"); e != "" {
 		return "", e
@@ -124,6 +141,15 @@ func (f *fakeIdP) signIn(t *testing.T, r *gin.Engine, provider string, claims ma
 		t.Fatalf("exchange: %d %s", w.Code, w.Body.String())
 	}
 	return tok.AccessToken, ""
+}
+
+// doCookie serves one GET with a cookie.
+func doCookie(r *gin.Engine, method, path string, ck *http.Cookie) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest(method, path, nil)
+	req.AddCookie(ck)
+	r.ServeHTTP(w, req)
+	return w
 }
 
 func setProviders(t *testing.T, db *gorm.DB, list []auth.OIDCSettings) {
@@ -247,6 +273,26 @@ func TestSSOProviders(t *testing.T) {
 
 // TestSSOSecretStaysWithItsIssuer: a saved client secret isn't kept for
 // another issuer; a trailing slash is the same one.
+// TestSSOStateBoundToBrowser: a sign-in that comes back to a browser that
+// didn't start it (login CSRF) is refused.
+func TestSSOStateBoundToBrowser(t *testing.T) {
+	old := auth.OIDCClient
+	auth.OIDCClient = func() *http.Client { return &http.Client{Timeout: 10 * time.Second} }
+	defer func() { auth.OIDCClient = old }()
+	r, db, _, _, _ := plannerSetupDB(t)
+	idp := newFakeIdP(t)
+	setProviders(t, db, []auth.OIDCSettings{{ID: "default", Name: "Corp", Kind: "oidc", Enabled: true, Issuer: idp.srv.URL, ClientID: "orbit", RedirectURL: "http://orbit.test/api/v1/auth/oidc/callback"}})
+	claims := map[string]any{"sub": "u-9", "email": "zoe@corp.test", "email_verified": true, "preferred_username": "zoe"}
+	idp.otherBrowser = true
+	if _, fail := idp.signIn(t, r, "default", claims); fail != "browser" {
+		t.Fatalf("another browser's callback: %q", fail)
+	}
+	idp.otherBrowser = false
+	if _, fail := idp.signIn(t, r, "default", claims); fail != "" {
+		t.Fatalf("the same browser: %q", fail)
+	}
+}
+
 func TestSSOSecretStaysWithItsIssuer(t *testing.T) {
 	r, db, owner, _, _ := plannerSetupDB(t)
 	_ = db

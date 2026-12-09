@@ -34,6 +34,20 @@ type ssoHandoff struct {
 
 func ssoFail(c *gin.Context, reason string) { c.Redirect(http.StatusFound, "/login?sso_error="+reason) }
 
+// ssoBindCookie ties an OpenID Connect sign-in to the browser that started it
+// (login CSRF): set when it leaves for the provider, checked and cleared on
+// the way back. Lax, not Strict: the way back is a navigation from the
+// provider's site. (SAML's is in handlers_saml.go.)
+const (
+	ssoBindCookie = "orbit_sso"
+	ssoBindPath   = "/api/v1/auth/oidc"
+)
+
+func (h *Handlers) setSSOBind(c *gin.Context, v string, maxAge int) {
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(ssoBindCookie, v, maxAge, ssoBindPath, h.cfg.CookieDomain, h.secure(c), true)
+}
+
 // oidcLogin redirects the browser to the configured identity provider.
 //
 //	@Summary	Begin OIDC login
@@ -41,7 +55,7 @@ func ssoFail(c *gin.Context, reason string) { c.Redirect(http.StatusFound, "/log
 //	@Param		provider	query	string	false	"Which provider (the first one if not given)"
 //	@Router		/auth/oidc/login [get]
 func (h *Handlers) oidcLogin(c *gin.Context) {
-	url, err := h.oidc.BeginLogin(c.Request.Context(), c.Query("provider"))
+	url, bind, err := h.oidc.BeginLogin(c.Request.Context(), c.Query("provider"))
 	if err != nil {
 		if errors.Is(err, auth.ErrOIDCDisabled) {
 			ssoFail(c, "disabled")
@@ -51,6 +65,7 @@ func (h *Handlers) oidcLogin(c *gin.Context) {
 		ssoFail(c, "unavailable")
 		return
 	}
+	h.setSSOBind(c, bind, int((10 * time.Minute).Seconds()))
 	c.Redirect(http.StatusFound, url)
 }
 
@@ -61,6 +76,8 @@ func (h *Handlers) oidcLogin(c *gin.Context) {
 //	@Tags		auth
 //	@Router		/auth/oidc/callback [get]
 func (h *Handlers) oidcCallback(c *gin.Context) {
+	bind, _ := c.Cookie(ssoBindCookie)
+	h.setSSOBind(c, "", -1)
 	if e := c.Query("error"); e != "" {
 		why := "the provider refused: " + e
 		if d := c.Query("error_description"); d != "" {
@@ -70,7 +87,12 @@ func (h *Handlers) oidcCallback(c *gin.Context) {
 		ssoFail(c, "idp_error")
 		return
 	}
-	info, err := h.oidc.Finish(c.Request.Context(), c.Query("state"), c.Query("code"))
+	info, err := h.oidc.Finish(c.Request.Context(), c.Query("state"), c.Query("code"), bind)
+	if errors.Is(err, auth.ErrOIDCBrowser) {
+		h.ssoRecord(info.Provider, "the sign-in came back to a browser that didn't start it")
+		ssoFail(c, "browser")
+		return
+	}
 	if errors.Is(err, auth.ErrOIDCDomain) {
 		h.ssoRecord(info.Provider, "an email address outside the allowed domains")
 		ssoFail(c, "domain")

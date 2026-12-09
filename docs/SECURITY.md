@@ -109,8 +109,11 @@ the next sign-in.
 
 **SSO (OpenID Connect).** Authorization code flow with **PKCE**, a random
 **state** (CSRF guard) and **nonce** (replay guard); the ID token's signature and
-nonce are checked. The login state lives 10 minutes in the database and is
-used once. After the callback the page gets a **one-time code valid 60
+nonce are checked. The login state lives 10 minutes in the database, is
+used once, and is **tied to the browser that started it**: a random value
+kept with it and in an `HttpOnly`, `SameSite=Lax` cookie
+(`/api/v1/auth/oidc`) must match on the callback, so nobody can finish in
+someone else's browser a sign-in they started (login CSRF; `sso_error=browser`). After the callback the page gets a **one-time code valid 60
 seconds**, never a token in the URL. Users are created on first sign-in, keyed
 by the `sub` claim. Values of the role claim are matched to role names
 (re-synced on every sign-in when a role claim is set); without a match the user gets the default role,
@@ -159,7 +162,11 @@ only signed by a certificate in the identity provider's metadata, from its
 entity ID, for Orbit's audience and reply URL, within its time window, and
 answering a request Orbit made in that browser's sign-in (its RelayState,
 single use, and the assertion's InResponseTo) — so no unsolicited
-(IdP-initiated) or replayed sign-ins. Metadata fetched by URL goes through
+(IdP-initiated) or replayed sign-ins. Over HTTPS the sign-in is also tied to
+the browser that started it (a `Secure`, `HttpOnly`, `SameSite=None` cookie on
+`/api/v1/auth/saml`: the answer is a POST from the provider's site), checked
+before the answer is read; over plain http (development) browsers drop such
+a cookie, so there it isn't. Metadata fetched by URL goes through
 the guarded client. Accounts are per provider (`<id>|<NameID>`).
 
 **SCIM provisioning** (`/scim/v2`, off by default). The identity provider

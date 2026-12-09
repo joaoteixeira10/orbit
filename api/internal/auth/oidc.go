@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -37,6 +38,9 @@ var (
 	ErrOIDCState = errors.New("OIDC state expired or invalid")
 	// ErrOIDCDomain: the account's email isn't of a domain the provider allows.
 	ErrOIDCDomain = errors.New("this account's email domain isn't allowed here")
+	// ErrOIDCBrowser: the callback came to a browser that didn't start the
+	// sign-in (login CSRF), or its cookie was lost.
+	ErrOIDCBrowser = errors.New("this sign-in was started in another browser")
 )
 
 // OIDCSettings is one identity provider (OpenID Connect; Google is one with
@@ -226,34 +230,36 @@ func (o *OIDC) oauth2Config(s OIDCSettings, p *oidc.Provider) (*oauth2.Config, e
 }
 
 // BeginLogin returns the IdP authorization URL the browser should be sent to,
-// for a provider ("" the first usable one).
-func (o *OIDC) BeginLogin(ctx context.Context, providerID string) (string, error) {
+// for a provider ("" the first usable one), and the browser's binding: a
+// secret the caller keeps in a cookie, without which the callback is refused
+// (so nobody can finish a sign-in they started in someone else's browser).
+func (o *OIDC) BeginLogin(ctx context.Context, providerID string) (string, string, error) {
 	s := o.Load()
 	if providerID != "" {
 		s, _ = o.Provider(providerID)
 	}
 	if !s.Usable() {
-		return "", ErrOIDCDisabled
+		return "", "", ErrOIDCDisabled
 	}
 	p, err := o.discover(ctx, s.Issuer)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	cfg, err := o.oauth2Config(s, p)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	nonce, verifier := randToken(), oauth2.GenerateVerifier()
-	state, err := o.states.Put(ephemeral.KindOIDCState, oidcState{Nonce: nonce, Verifier: verifier, Provider: s.ID}, oidcStateTTL)
+	nonce, verifier, bind := randToken(), oauth2.GenerateVerifier(), randToken()
+	state, err := o.states.Put(ephemeral.KindOIDCState, oidcState{Nonce: nonce, Verifier: verifier, Provider: s.ID, Bind: bind}, oidcStateTTL)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	opts := []oauth2.AuthCodeOption{oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier)}
 	// Google picks the account of the domain (when there's one) at once.
 	if s.Kind == "google" && len(s.Domains) == 1 {
 		opts = append(opts, oauth2.SetAuthURLParam("hd", s.Domains[0]))
 	}
-	return cfg.AuthCodeURL(state, opts...), nil
+	return cfg.AuthCodeURL(state, opts...), bind, nil
 }
 
 // Abandon ends a sign-in the provider refused (an error in the callback):
@@ -280,14 +286,18 @@ type OIDCUserInfo struct {
 	Groups   []string // nil: the provider sends none (GroupClaim unset)
 }
 
-// Finish validates the callback (state, code), verifies the ID token (nonce +
+// Finish validates the callback (state, code, and the browser's binding from
+// BeginLogin), verifies the ID token (nonce +
 // signature), checks the email's domain when the provider limits it, and
 // returns the user's identity, role and group claim values. Once it knows the
 // provider, a failure comes back with an info that names it (nothing else).
-func (o *OIDC) Finish(ctx context.Context, state, code string) (*OIDCUserInfo, error) {
+func (o *OIDC) Finish(ctx context.Context, state, code, bind string) (*OIDCUserInfo, error) {
 	var st oidcState
 	if ok, err := o.states.Take(ephemeral.KindOIDCState, state, &st); err != nil || !ok {
 		return nil, ErrOIDCState
+	}
+	if st.Bind == "" || subtle.ConstantTimeCompare([]byte(st.Bind), []byte(bind)) != 1 {
+		return &OIDCUserInfo{Provider: st.Provider}, ErrOIDCBrowser
 	}
 	// Guard the token-exchange + JWKS-verify outbound calls (covers oauth2 too).
 	ctx = oidcGuard(ctx)
@@ -408,4 +418,5 @@ type oidcState struct {
 	Nonce    string `json:"nonce"`
 	Verifier string `json:"verifier"`
 	Provider string `json:"provider,omitempty"`
+	Bind     string `json:"bind"` // the browser's cookie must match it
 }

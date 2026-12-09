@@ -43,6 +43,7 @@ const ssoErrors: Record<string, string> = {
   provisioning: t('acct.signin.ssoProvisioning'),
   token: t('acct.signin.ssoToken'),
   domain: t('acct.signin.ssoDomain'),
+  browser: t('acct.signin.ssoBrowser'),
 }
 
 // SSO goes off to the identity provider and comes back to /login?sso=…, so

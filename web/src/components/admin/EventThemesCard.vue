@@ -44,12 +44,13 @@ async function check() {
     checking.value = false
   }
 }
-let off = () => {}
+let offs: (() => void)[] = []
 onMounted(() => {
   void load()
-  off = onLiveEvent('event-themes', () => void load())
+  // a change, or a catch-up after the live stream was down (one may be missed)
+  offs = [onLiveEvent('event-themes', () => void load()), onLiveEvent('resync', () => void load())]
 })
-onUnmounted(() => off())
+onUnmounted(() => offs.forEach((off) => off()))
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) : '')
 const today = computed(() => ev.today || localDate())

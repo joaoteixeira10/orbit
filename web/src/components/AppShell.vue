@@ -98,8 +98,11 @@ const holidayClock = window.setInterval(() => {
   lookDay = day
   lookChange(tick)
 }, 60_000)
-// The shelf's packs changed: fetch them again.
+// The shelf's packs changed: fetch them again. After a break in the live
+// stream (the server restarted, a laptop asleep, a phone in the background)
+// that news may have been missed, so catching up fetches them too.
 const offEventThemes = onLiveEvent('event-themes', () => void eventTheme.load())
+const offEventResync = onLiveEvent('resync', () => void eventTheme.load())
 // Its falling snow, bats, confetti… over every page: each person's Effects,
 // never with reduced motion.
 const still = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -110,6 +113,7 @@ onUnmounted(() => {
   window.clearInterval(holidayClock)
   still.removeEventListener('change', onMotion)
   offEventThemes()
+  offEventResync()
   eventTheme.clear()
   holiday.clear()
   // Signed out: the sign-in page is plain (its own dark or light, accent, icon).

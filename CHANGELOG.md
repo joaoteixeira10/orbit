@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-09
+
 ### Security
 
 - **SSO sign-ins are tied to the browser that started them** (login CSRF).

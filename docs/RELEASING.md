@@ -8,7 +8,7 @@ first, then on GitHub**, on the same commit. Every step is **manual** (GitHub's
 Release follows its Build & Push on its own, when asked to): nothing
 builds, pushes, tags or publishes on a push or a merge.
 
-> **Status:** the latest release is v0.14.1 (2026-12-09; the first was v0.1.0,
+> **Status:** the latest release is v0.14.2 (2026-12-09; the first was v0.1.0,
 > 2026-10-31). The next one starts at step 0 with the next version.
 
 ## TL;DR

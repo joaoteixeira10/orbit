@@ -213,16 +213,13 @@ is (a browser won't frame `http://` in an `https://` page), and on the same
 domain as Orbit if people sign in to them inside Orbit: some browsers
 (Safari) block a framed site's cookies when it's on another domain.
 
-## Git
+## Other servers Orbit may reach
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
 | `GIT_SERVERS` | – | | Comma list of Gitea / Forgejo (or GitHub Enterprise) base URLs (e.g. `https://gitea.lan,http://git.home:3000`) that users may connect **even on a private network** — your own server. They are also suggested in Settings → Git, and may use plain `http://`. Any other server must be public and use `https`: for those Orbit's public-only guard refuses private, loopback and link-local addresses (Web Push uses the same guard). |
 | `AI_SERVERS` | – | | Comma list of model servers (e.g. `http://ollama.lan:11434,https://vllm.home`) that people may use as **their own** assistant model (Settings → Assistant, when the owner lets people use their own) **even on a private network**; they may use plain `http://`, and are suggested in that field. Matched by scheme, host and port. Any other must be public and use `https`. The owner's own model (Owner → Assistant) may be on the local network without this. |
 | `APP_SERVERS` | – | | Comma list of connected apps' servers (e.g. `http://planner.lan:8080,https://certs.home`) that people may connect (Settings → Connected apps) **even on a private network**; they may use plain `http://`. Matched by scheme, host and port. Any other app must be public and use `https`: Orbit's server fetches apps' cards, so it refuses addresses on its own network. See [Integrating with Orbit](INTEGRATIONS.md). |
-| `THEME_SHELF_URL` | – | | The **theme shelf** Orbit takes **event themes** from: a day's or a few days' look (a premiere, a launch) made without a new version of Orbit (see Owner → Branding → Event themes in the [user guide](USER-GUIDE.md#branding)). E.g. `http://theme-shelf:8080` on the same Docker network. Orbit asks it every 2 minutes (backing off to 15 while it doesn't answer, with one warning in the log), checks every pack again and keeps them, so a shelf that's down changes nothing. Empty: off — nothing is asked and nothing shows. |
-| `THEME_SHELF_TOKEN` | – | ✓ | The shelf's `SHELF_TOKEN`, if it has one (a secret: through `SECRETS_BACKEND` like the others). |
-| `EVENT_THEMES_DIR` | `<data>/event-themes` | | Where the packs are kept: next to the database with SQLite, else `/data/event-themes`. |
 
 Each person connects their own account (Settings → Git) with a personal
 access token with the permissions *issue: read and write*, *repository:
@@ -240,6 +237,14 @@ sync every 3 minutes; the `git_integration` feature flag turns all of it off.
 | `LOG_FORMAT` | – | `json` in release, else `text` | `json`: one JSON object per line (`ts`, `level`, `msg` and the fields; requests carry `method`, `path`, `status`, `latency`, `ip`, `request_id`), for Loki or ELK. `text`: readable lines. Shipping them: [LOGGING.md](LOGGING.md). |
 | `UPDATE_CHECK` | – | `true` | Checks for a newer release and shows it in About — every 6 hours unless changed there (an hour, 6 or 12 hours, a day, a week), and on **Check now**. The owner chooses how often; the owner and whoever holds **Check for updates** (`system.updates`; the `admin` role does) see the status and use **Check now**. `false` turns it off. |
 | `REPO_URL` | – | the repo the image was built from (GitHub's images: `https://github.com/joaoteixeira10/orbit`, also for a build from source; Gitea's: that Gitea repo) | Repository for the About link and the update check. A `github.com` URL reads its latest GitHub release; any other host is treated as Gitea or Forgejo (`/api/v1/repos/…`). |
+
+## Event themes
+
+| Variable | Req | Default | Notes |
+|---|---|---|---|
+| `THEME_SHELF_URL` | – | | The **theme shelf** Orbit takes **event themes** from: a day's or a few days' look (a premiere, a launch) made without a new version of Orbit (see Owner → Branding → Event themes in the [user guide](USER-GUIDE.md#branding)). E.g. `http://theme-shelf:8080` on the same Docker network. Orbit asks it every 2 minutes (backing off to 15 while it doesn't answer, with one warning in the log), checks every pack again and keeps them, so a shelf that's down changes nothing. Empty: off — nothing is asked and nothing shows. |
+| `THEME_SHELF_TOKEN` | – | ✓ | The shelf's `SHELF_TOKEN`, if it has one (a secret: through `SECRETS_BACKEND` like the others). |
+| `EVENT_THEMES_DIR` | – | `<data>/event-themes` | Where the packs are kept: next to the database with SQLite, else `/data/event-themes`. |
 
 ## Secrets backends (file and vault)
 

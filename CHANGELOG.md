@@ -6,6 +6,22 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Changed
+
+- **Docs: `GIN_MODE` and the logs.** `GIN_MODE` only sets the log defaults;
+  `LOG_LEVEL` and `LOG_FORMAT` win (the docs said `debug` logs every SQL
+  statement). In docs/CONFIGURATION.md, `GIT_SERVERS`, `AI_SERVERS` and
+  `APP_SERVERS` are under "Other servers Orbit may reach", and the shelf's
+  settings under their own "Event themes", in `.env.example`'s order.
+
+### Fixed
+
+- **A new event theme shows without a refresh.** When the live connection
+  was down as the packs changed (the server restarting with new packs, a
+  laptop asleep, a phone in the background), the page missed the news and
+  kept its old look until a refresh. Catching up after the break now
+  fetches the packs again, in the app and on Owner → Branding → Event themes.
+
 ## [0.14.0] - 2026-12-08
 
 ### Added

@@ -3,7 +3,7 @@
 # this one doesn't). Tool versions are pinned here on purpose.
 
 # renovate: datasource=docker depName=golang
-GO_IMAGE      ?= golang:1.27.4
+GO_IMAGE      ?= golang:1.27.5
 # renovate: datasource=docker depName=node
 NODE_IMAGE    ?= node:24.22.2-alpine3.24
 # renovate: datasource=go depName=github.com/air-verse/air

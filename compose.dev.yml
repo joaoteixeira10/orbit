@@ -10,7 +10,7 @@
 services:
   orbit-dev:
     container_name: orbit-dev
-    image: golang:1.27.4
+    image: golang:1.27.5
     working_dir: /src/api
     # renovate: datasource=go depName=github.com/air-verse/air
     command: sh -c "go install github.com/air-verse/air@v1.67.1 && exec air"

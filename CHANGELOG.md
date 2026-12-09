@@ -24,6 +24,16 @@ merge, not at release time.
   kept its old look until a refresh. Catching up after the break now
   fetches the packs again, in the app and on Owner → Branding → Event themes.
 
+### Security
+
+- **Go 1.27.5 and `golang.org/x/net` 0.64.0.** Security releases from the
+  day before: CPU and memory exhaustion in `net/http`, `mime/multipart` and
+  `encoding/json`, and an HTTP/2 connection through an HTTPS proxy pooled
+  under the wrong host (CVE-2026-97044, -97047, -97048, -97049, -97050, -97053).
+  govulncheck finds none of them called by Orbit; Harbor's scan flags them
+  in the binary all the same. Taken at once, not after the usual 14 days.
+  `golang.org/x/crypto` 0.60.0 comes with them.
+
 ## [0.14.0] - 2026-12-08
 
 ### Added

@@ -1,6 +1,6 @@
 module github.com/joaoteixeira10/orbit/api
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
@@ -25,8 +25,8 @@ require (
 	github.com/swaggo/swag v1.16.6
 	github.com/teambition/rrule-go v1.8.2
 	go.uber.org/zap v1.28.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.62.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/text v0.44.0
 	gorm.io/driver/postgres v1.6.3

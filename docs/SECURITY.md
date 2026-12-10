@@ -81,7 +81,13 @@ the next sign-in.
   limit on a session in use), stored only as a SHA-256
   hash. It lives in the `orbit_refresh` cookie: `HttpOnly`, `SameSite=Strict`,
   `Secure` in release, and sent only to `/api/v1/auth`. Every refresh **rotates**
-  it.
+  it. Over HTTPS the cookies carry the `__Secure-` prefix
+  (`__Secure-orbit_refresh`, `__Secure-orbit_csrf`, and the sign-in ones):
+  a browser keeps such a cookie only when it came with `Secure` from an HTTPS
+  page, so one planted over plain HTTP or by a sibling subdomain can't pass
+  for it. Sessions from before the prefix still work and move to it on their
+  next refresh. (`__Host-` would also pin the host, but needs `Path=/` and no
+  `Domain`; the refresh cookie is path-scoped and `COOKIE_DOMAIN` may share it.)
 - **Reuse detection:** a rotated refresh token that comes back within 30
   seconds (two tabs refreshing at once) is tolerated. Later, it means someone
   else holds a copy: the **whole session is revoked**, the event is audited as
@@ -401,7 +407,10 @@ user. Release mode refuses either secret under 32 characters.
   `manifest-src 'self' blob:` (the page builds its branded install manifest
   in the browser), `frame-ancestors 'none'`, `object-src 'none'`; `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-  `Cross-Origin-Opener-Policy: same-origin`, a
+  `Cross-Origin-Opener-Policy: same-origin`,
+  `Cross-Origin-Resource-Policy` (`same-origin` on the API, `same-site` on
+  the page and its files, `cross-origin` on a published website's files,
+  which are public), a
   `Permissions-Policy` switching off what the app never uses (camera, microphone, location, payment, USB, serial, HID, MIDI, screen capture, Topics; passkeys, the clipboard and fullscreen keep the browser's defaults); `Strict-Transport-Security` when
   Orbit serves TLS itself (behind a proxy, set it there).
 - **API reference** (`/api/docs`): Scalar's script is bundled and served from

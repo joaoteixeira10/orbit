@@ -119,3 +119,15 @@ func TestLogPathHidesFeedTokens(t *testing.T) {
 		t.Errorf("ordinary path changed: %q", got)
 	}
 }
+
+// CORP: the API's answers for this origin only, the page for this site.
+func TestCrossOriginResourcePolicy(t *testing.T) {
+	r := newTestRouter(t)
+	for path, want := range map[string]string{"/api/v1/version": "same-origin", "/today": "same-site"} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if got := w.Header().Get("Cross-Origin-Resource-Policy"); got != want {
+			t.Errorf("%s: CORP = %q, want %q", path, got, want)
+		}
+	}
+}

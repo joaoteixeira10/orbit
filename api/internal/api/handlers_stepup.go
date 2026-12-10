@@ -75,6 +75,7 @@ func (h *Handlers) stepUp(c *gin.Context) {
 //	@Summary	Step-up re-authentication (passkey, begin)
 //	@Tags		auth
 //	@Security	BearerAuth
+//	@Success	200	{object}	object	"The WebAuthn assertion options"
 //	@Router		/auth/step-up/webauthn/begin [post]
 func (h *Handlers) stepUpWebAuthnBegin(c *gin.Context) {
 	if !signedInSession(c) || !h.webauthnEnabled(c) {

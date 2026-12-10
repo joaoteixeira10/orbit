@@ -45,7 +45,7 @@ const (
 
 func (h *Handlers) setSSOBind(c *gin.Context, v string, maxAge int) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(ssoBindCookie, v, maxAge, ssoBindPath, h.cfg.CookieDomain, h.secure(c), true)
+	h.setCookie(c, ssoBindCookie, v, maxAge, ssoBindPath, h.secure(c), true)
 }
 
 // oidcLogin redirects the browser to the configured identity provider.
@@ -53,6 +53,7 @@ func (h *Handlers) setSSOBind(c *gin.Context, v string, maxAge int) {
 //	@Summary	Begin OIDC login
 //	@Tags		auth
 //	@Param		provider	query	string	false	"Which provider (the first one if not given)"
+//	@Success	302	"To the identity provider"
 //	@Router		/auth/oidc/login [get]
 func (h *Handlers) oidcLogin(c *gin.Context) {
 	url, bind, err := h.oidc.BeginLogin(c.Request.Context(), c.Query("provider"))
@@ -74,9 +75,10 @@ func (h *Handlers) oidcLogin(c *gin.Context) {
 //
 //	@Summary	OIDC callback
 //	@Tags		auth
+//	@Success	302	"Back to the page, signed in (or with sso_error)"
 //	@Router		/auth/oidc/callback [get]
 func (h *Handlers) oidcCallback(c *gin.Context) {
-	bind, _ := c.Cookie(ssoBindCookie)
+	bind := cookie(c, ssoBindCookie, h.secure(c))
 	h.setSSOBind(c, "", -1)
 	if e := c.Query("error"); e != "" {
 		why := "the provider refused: " + e

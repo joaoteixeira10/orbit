@@ -19,11 +19,11 @@ func TestAPIDocs(t *testing.T) {
 	}
 	w = do(r, "GET", "/api/v1/openapi.json", "")
 	var spec struct {
-		Swagger string         `json:"swagger"`
+		OpenAPI string         `json:"openapi"`
 		Paths   map[string]any `json:"paths"`
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &spec); err != nil || spec.Paths["/workspaces"] == nil || spec.Paths["/pages/{id}"] == nil {
-		t.Fatalf("openapi: %v %d paths", err, len(spec.Paths))
+	if err := json.Unmarshal(w.Body.Bytes(), &spec); err != nil || spec.OpenAPI != "3.1.0" || spec.Paths["/workspaces"] == nil || spec.Paths["/pages/{id}"] == nil {
+		t.Fatalf("openapi %q: %v %d paths", spec.OpenAPI, err, len(spec.Paths))
 	}
 	w = do(r, "GET", "/api/v1/swagger/index.html", "")
 	if w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != "/api/docs" {

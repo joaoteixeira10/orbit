@@ -199,3 +199,38 @@ func TestScheduleCopiesFiles(t *testing.T) {
 		t.Fatalf("a copy: %q %v", b, err)
 	}
 }
+
+// TestRestoreDrill: every scheduled backup is read back, opened and
+// checked; an archive that no longer opens fails the drill.
+func TestRestoreDrill(t *testing.T) {
+	dir := t.TempDir()
+	gdb, s := testDB(t, filepath.Join(dir, "live.db"))
+	seed(t, gdb, s)
+	out := filepath.Join(dir, "backups")
+	sch := Schedule{Enabled: true, IntervalHours: 1, Dest: "dir", Dir: out}
+	r := RunNow(gdb, s, sch, "1", time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC))
+	if !r.OK || !r.Checked {
+		t.Fatalf("a good backup passes the drill: %+v", r)
+	}
+	name := filepath.Base(r.Where)
+	if err := Drill(sch, name, s); err != nil {
+		t.Fatalf("drill again: %v", err)
+	}
+
+	// Damaged on the disk: the ciphertext no longer opens.
+	b, _ := os.ReadFile(r.Where)
+	b = []byte(strings.Replace(string(b), `"ciphertext": "`, `"ciphertext": "AAAA`, 1))
+	if err := os.WriteFile(r.Where, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Drill(sch, name, s); err == nil {
+		t.Fatal("a damaged archive must fail the drill")
+	}
+	// Gone from the disk.
+	if err := os.Remove(r.Where); err != nil {
+		t.Fatal(err)
+	}
+	if err := Drill(sch, name, s); err == nil {
+		t.Fatal("a missing archive must fail the drill")
+	}
+}

@@ -27,7 +27,6 @@ perl -pi -e 's/^(ORBIT_VERSION=v).*/${1}'"$V"'/' .env.example
 # OpenAPI document version (swag): the source annotation…
 perl -pi -e 's/(\@version\s+).*/${1}'"$V"'/' api/cmd/server/main.go
 # …and the committed generated docs (version field only).
-perl -pi -e 's/(Version:\s*")[^"]+(",)/${1}'"$V"'${2}/' api/docs/docs.go
 perl -0pi -e 's/("version":\s*")[^"]+(")/${1}'"$V"'${2}/' api/docs/openapi.json
 perl -pi -e 's/^(  version:\s*).*/${1}'"$V"'/' api/docs/openapi.yaml
 

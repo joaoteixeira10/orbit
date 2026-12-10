@@ -56,34 +56,14 @@ func dialector(cfg *config.Config) (gorm.Dialector, error) {
 	}
 }
 
-// Migrate creates/updates all tables.
+// Migrate creates/updates all tables (AutoMigrate), then does the numbered
+// migrations the database hasn't had (migrations.go).
 func Migrate(gdb *gorm.DB) error {
 	if err := gdb.AutoMigrate(models.AllModels()...); err != nil {
 		return fmt.Errorf("automigrate: %w", err)
 	}
-	// A workspace syncs several calendars now: its links' old one-per-
-	// workspace index goes (a plain one replaces it).
-	if m := gdb.Migrator(); m.HasIndex(&models.CalDAVLink{}, "idx_cal_dav_links_workspace_id") {
-		if err := m.DropIndex(&models.CalDAVLink{}, "idx_cal_dav_links_workspace_id"); err != nil {
-			return fmt.Errorf("calendar links index: %w", err)
-		}
-	}
-	if err := migrateAssignees(gdb); err != nil {
+	if err := runMigrations(gdb, migrations); err != nil {
 		return err
-	}
-	if err := migrateListFolders(gdb); err != nil {
-		return err
-	}
-	if err := migrateTaskViews(gdb); err != nil {
-		return err
-	}
-	// Members from before groups: their role is their own.
-	if err := gdb.Exec("UPDATE workspace_members SET direct_role = role WHERE direct_role = '' AND NOT EXISTS (SELECT 1 FROM workspace_groups WHERE workspace_groups.workspace_id = workspace_members.workspace_id)").Error; err != nil {
-		return fmt.Errorf("direct roles: %w", err)
-	}
-	// Files from before versions: each its own first.
-	if err := gdb.Exec("UPDATE uploads SET lineage = id WHERE lineage IS NULL OR lineage = ''").Error; err != nil {
-		return fmt.Errorf("file versions: %w", err)
 	}
 	// The full-text index (SQLite FTS5); search falls back to plain matching
 	// without it.
@@ -93,7 +73,7 @@ func Migrate(gdb *gorm.DB) error {
 	return nil
 }
 
-// migrateTaskViews, once: Board, Timeline and Charts became views of Tasks —
+// migrateTaskViews (migration 4): Board, Timeline and Charts became views of Tasks —
 // a workspace that had any of them has Tasks, where the first of them was.
 func migrateTaskViews(gdb *gorm.DB) error {
 	const done = "task_views_merged"
@@ -122,7 +102,7 @@ func migrateTaskViews(gdb *gorm.DB) error {
 	})
 }
 
-// migrateListFolders, once: every list gets its folder, and Files is on in
+// migrateListFolders (migration 3): every list gets its folder, and Files is on in
 // every workspace with tasks, pages, sheets, diagrams or whiteboards (things
 // that live in folders) — as new ones are made since.
 func migrateListFolders(gdb *gorm.DB) error {
@@ -154,8 +134,8 @@ func migrateListFolders(gdb *gorm.DB) error {
 	})
 }
 
-// migrateAssignees moves a task's single assignee (the old assignee_id
-// column) into its assignees list, once: the old value is cleared after.
+// migrateAssignees (migration 2) moves a task's single assignee (the old
+// assignee_id column) into its assignees list: the old value is cleared after.
 func migrateAssignees(gdb *gorm.DB) error {
 	if !gdb.Migrator().HasColumn(&models.Task{}, "assignee_id") {
 		return nil

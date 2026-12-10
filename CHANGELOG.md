@@ -6,6 +6,36 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Security
+
+- **Cookies carry the `__Secure-` prefix over HTTPS** (`__Secure-orbit_refresh`,
+  `__Secure-orbit_csrf` and the sign-in ones), so one planted over plain HTTP
+  or by a sibling subdomain can't pass for them. Signed-in sessions carry on
+  and move over on their next refresh.
+- **`Cross-Origin-Resource-Policy`** on every answer: the API's for this
+  origin only, the page's for this site, a published website's files for
+  anyone.
+- **Images carry an SBOM and provenance, and are signed**: keyless on
+  GitHub; on Gitea with the key whose public half is `cosign.pub` in the
+  repo (docs/RELEASING.md → Signed images).
+
+### Added
+
+- **Automatic backups are test-restored**: each is read back from its
+  directory or bucket, opened with the key, checked and migrated on the
+  side. The Backups card says "Restore tested"; one that fails the test
+  counts as a failed backup.
+
+### Changed
+
+- **The API description is OpenAPI 3.1** (`/api/v1/openapi.json`, `/api/docs`),
+  was Swagger 2.0. Eight endpoints gained the responses or path parameters
+  they lacked.
+- **Database changes are numbered migrations**, each done once and recorded
+  in `schema_migrations`. A database a newer Orbit has migrated is refused
+  by an older one instead of being changed back.
+- **Vue Router 5.**
+
 ## [0.14.2] - 2026-12-09
 
 ### Security

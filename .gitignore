@@ -42,3 +42,5 @@ web/.vite/
 web/.shots/
 # Prometheus' copy of METRICS_TOKEN (deploy/README.md)
 deploy/metrics_token
+# cosign signing key: a secret, never committed (docs/RELEASING.md → Signed images)
+cosign.key

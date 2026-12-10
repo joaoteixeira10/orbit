@@ -17,6 +17,12 @@
 # The image's update check (and About link) reads this Gitea repo's releases:
 # REPO_URL is stamped from the server and repo the workflow runs on.
 #
+# Supply chain: the image carries an SBOM and a full provenance attestation
+# (BuildKit's), and with a COSIGN_PRIVATE_KEY secret (plus COSIGN_PASSWORD,
+# from `cosign generate-key-pair`) it's signed in both registries. No public
+# transparency log: the signature stays with the image, checked against
+# cosign.pub in the repo (docs/RELEASING.md). Without the key it's not signed.
+#
 # The version must be what api/internal/version already says (so the image's
 # API docs match), and without a HARBOR_IMAGE the Harbor steps are skipped
 # instead of failing.
@@ -92,15 +98,16 @@ jobs:
       # the images just pushed: :latest in the same push lost that race
       # (Orbit's v0.8.0 runs 641-643).
       - uses: docker/build-push-action@v7.4.0
+        id: build
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          # No attestation manifests (provenance / SBOM): Harbor never scans
-          # them, so its policy would refuse them for good. The index is the
-          # two platforms only.
-          provenance: false
-          sbom: false
+          # Attestations ride in the index beside the two platforms: what's
+          # in the image (SBOM) and how it was built (provenance; max: the
+          # build args too, none of them secret).
+          provenance: mode=max
+          sbom: true
           build-args: |
             VERSION=${{ inputs.version }}
             COMMIT=${{ env.SHORT_SHA }}
@@ -111,6 +118,34 @@ jobs:
             ${{ env.GITEA_IMAGE }}:v${{ inputs.version }}
             ${{ env.GITEA_IMAGE }}:latest
 
+      - name: Check for a signing key
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+        run: |
+          if [ -n "$COSIGN_PRIVATE_KEY" ]; then echo "SIGN=1" >> "$GITHUB_ENV"
+          else echo "No COSIGN_PRIVATE_KEY: the image isn't signed."; fi
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        if: ${{ env.SIGN == '1' }}
+        with:
+          cosign-release: v3.1.6
+
+      # By digest, so the signature covers exactly what was pushed; the
+      # classic .sig tag (every registry keeps it) and no transparency log
+      # (it's public: the registry's name would be in it).
+      - name: Sign the image
+        if: ${{ env.SIGN == '1' }}
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          for image in "$GITEA_IMAGE" ${HARBOR_IMAGE:+"$HARBOR_IMAGE"}; do
+            cosign sign --yes --key env://COSIGN_PRIVATE_KEY \
+              --use-signing-config=false --tlog-upload=false --new-bundle-format=false \
+              "$image@$DIGEST"
+          done
+
       # Harbor's :latest = the version just pushed, once Harbor's scan lets
       # it be read (tried for up to 10 minutes).
       - name: Tag :latest on Harbor
@@ -119,7 +154,7 @@ jobs:
           IMAGE: ${{ env.HARBOR_IMAGE }}
           VERSION: ${{ inputs.version }}
         run: |
-          for i in $(seq 1 40); do
+          for _ in $(seq 1 40); do
             if docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:v$VERSION"; then
               exit 0
             fi

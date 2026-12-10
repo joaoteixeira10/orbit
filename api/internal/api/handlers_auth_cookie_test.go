@@ -144,3 +144,60 @@ func TestLogoutClearsCookie(t *testing.T) {
 		t.Error("logout must expire the refresh cookie")
 	}
 }
+
+// Over HTTPS the session cookies carry the __Secure- prefix; a session from
+// before the switch (plain names) still refreshes and is moved over.
+func TestSecureCookieNames(t *testing.T) {
+	r := newTestRouter(t)
+	post := func(path, body string, cookies []*http.Cookie, csrf string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Forwarded-Proto", "https")
+		for _, ck := range cookies {
+			req.AddCookie(ck)
+		}
+		if csrf != "" {
+			req.Header.Set(csrfHeaderName, csrf)
+		}
+		r.ServeHTTP(w, req)
+		return w
+	}
+	byName := func(w *httptest.ResponseRecorder) map[string]*http.Cookie {
+		m := map[string]*http.Cookie{}
+		for _, ck := range w.Result().Cookies() {
+			m[ck.Name] = ck
+		}
+		return m
+	}
+
+	w := post("/api/v1/auth/login", `{"username":"admin","password":"adminpass"}`, nil, "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("login: %d %s", w.Code, w.Body.String())
+	}
+	got := byName(w)
+	refresh, csrf := got[securePrefix+refreshCookieName], got[securePrefix+csrfCookieName]
+	if refresh == nil || !refresh.Secure || csrf == nil || !csrf.Secure {
+		t.Fatalf("want Secure __Secure- cookies over HTTPS, got %v", got)
+	}
+	if got[refreshCookieName] != nil {
+		t.Error("the plain refresh name must not be set over HTTPS")
+	}
+
+	// A session from before the switch: the same token under the plain names.
+	old := []*http.Cookie{{Name: refreshCookieName, Value: refresh.Value}, {Name: csrfCookieName, Value: csrf.Value}}
+	w = post("/api/v1/auth/refresh", "{}", old, csrf.Value)
+	if w.Code != http.StatusOK {
+		t.Fatalf("refresh with plain names: %d %s", w.Code, w.Body.String())
+	}
+	got = byName(w)
+	if ck := got[securePrefix+refreshCookieName]; ck == nil || ck.Value == "" {
+		t.Error("refresh must move the session to the __Secure- name")
+	}
+	if ck := got[refreshCookieName]; ck == nil || ck.MaxAge >= 0 {
+		t.Error("refresh must expire the plain refresh cookie")
+	}
+	if ck := got[csrfCookieName]; ck == nil || ck.MaxAge >= 0 {
+		t.Error("refresh must expire the plain CSRF cookie")
+	}
+}

@@ -6,7 +6,7 @@ or create pages. Read this when you want to automate Orbit.
 
 - **Reference**: `/api/docs` on your Orbit — every endpoint with its
   parameters and answers, and a client to try them (Scalar, served by Orbit
-  itself). The raw OpenAPI document is `/api/v1/openapi.json`.
+  itself). The raw OpenAPI 3.1 document is `/api/v1/openapi.json`.
 - **Authentication**: a personal **API token** from **Settings → API tokens**
   (shown once). It acts as you, in the workspaces you belong to. Tick
   **Read-only** for scripts that only read: they can't change anything in a

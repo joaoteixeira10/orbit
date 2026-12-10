@@ -33,10 +33,16 @@ function readCookie(name: string): string | null {
   return m ? decodeURIComponent(m[1]) : null
 }
 
+// csrfCookie is the readable CSRF token: under __Secure-orbit_csrf over HTTPS,
+// orbit_csrf over plain HTTP and for sessions from before that name.
+function csrfCookie(): string | null {
+  return readCookie('__Secure-orbit_csrf') ?? readCookie('orbit_csrf')
+}
+
 // csrfHeader carries the double-submit CSRF token (the readable companion to the
 // HttpOnly refresh cookie) so /auth/refresh and /auth/logout are accepted.
 function csrfHeader(): Record<string, string> {
-  const t = readCookie('orbit_csrf')
+  const t = csrfCookie()
   return t ? { 'X-CSRF-Token': t } : {}
 }
 
@@ -155,7 +161,7 @@ async function rawFetch(path: string, init: RequestInit): Promise<Response> {
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
   headers.set('X-Orbit-Client', CLIENT_ID)
-  const csrf = readCookie('orbit_csrf')
+  const csrf = csrfCookie()
   if (csrf) headers.set('X-CSRF-Token', csrf) // needed by /auth/logout; harmless elsewhere
   // Include cookies so the HttpOnly refresh cookie rides on the /auth/* calls.
   return fetch(`${BASE}${path}`, { ...init, credentials: 'include', headers })

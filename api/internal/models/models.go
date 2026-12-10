@@ -380,6 +380,14 @@ type Setting struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// SchemaMigration records a numbered migration done on this database
+// (internal/db/migrations.go): the number, its name, when.
+type SchemaMigration struct {
+	ID        int       `gorm:"primaryKey;autoIncrement:false" json:"id"`
+	Name      string    `gorm:"size:200;not null" json:"name"`
+	AppliedAt time.Time `gorm:"not null" json:"applied_at"`
+}
+
 // AuditLog records every mutating action for traceability.
 type AuditLog struct {
 	Base
@@ -508,6 +516,7 @@ func AllModels() []any {
 		&AssistantChat{},
 		&AssistantUsage{},
 		&AssistantOwn{},
+		&SchemaMigration{},
 	}
 }
 

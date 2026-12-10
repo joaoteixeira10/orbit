@@ -68,8 +68,8 @@ lint:            ## golangci-lint (pinned, same as CI)
 	$(DOCKER_GO) sh -c 'golangci-lint version 2>/dev/null | grep -q " $(patsubst v%,%,$(LINT_VERSION)) " || go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION); golangci-lint run ./...'
 vuln:            ## govulncheck (pinned)
 	$(DOCKER_GO) sh -c 'go install golang.org/x/vuln/cmd/govulncheck@$(VULN_VERSION) && govulncheck ./...'
-swag:            ## regenerate the OpenAPI description (api/docs: openapi.json / .yaml and docs.go, committed)
-	$(DOCKER_GO) sh -c 'go install github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) && swag init -g cmd/server/main.go -o docs && mv -f docs/swagger.json docs/openapi.json && mv -f docs/swagger.yaml docs/openapi.yaml'
+swag:            ## regenerate the OpenAPI 3.1 description (api/docs: openapi.json / .yaml, committed)
+	$(DOCKER_GO) sh -c 'go install github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) && swag init -g cmd/server/main.go -o docs --outputTypes json && (cd tools/openapi31 && go run . ../../docs/swagger.json ../../docs) && rm -f docs/swagger.json'
 
 CRESTS ?= ../assets/orbit/ubonito-orbit
 crests:          ## bake the developer-theme crests from the owner's pack (../assets)

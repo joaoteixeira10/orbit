@@ -83,6 +83,10 @@ func TestSites(t *testing.T) {
 		t.Fatalf("open: %q home %s pages %v", open.Title, open.Home, titles)
 	}
 	expect(t, public("GET", "/api/v1/site/equipe-docs/pages/"+install, ""), http.StatusOK, "a page under it")
+	// A published site's files may be shown on other sites (CORP).
+	if got := public("GET", "/api/v1/site/equipe-docs/uploads/none/x.png", "").Header().Get("Cross-Origin-Resource-Policy"); got != "cross-origin" {
+		t.Errorf("a site file's CORP = %q, want cross-origin", got)
+	}
 	for _, id := range []string{secret, under, internal} {
 		expect(t, public("GET", "/api/v1/site/equipe-docs/pages/"+id, ""), http.StatusNotFound, "not on the site")
 	}

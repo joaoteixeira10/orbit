@@ -26,7 +26,7 @@
     "@floating-ui/dom": "1.8.0",
     "@lezer/highlight": "1.2.5",
     "@lucide/vue": "1.81.0",
-    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/browser": "^14.0.0",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-code-block": "3.35.0",
     "@tiptap/extension-code-block-lowlight": "3.35.0",

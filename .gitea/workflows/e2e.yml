@@ -23,7 +23,7 @@ jobs:
     # refused the runner's 26.04). Keep its tag on the version in
     # web/package-lock.json.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     # A CalDAV server for the two-way calendar test (any password). Reached
     # by its service name — a private address the guarded dialer allows
     # (localhost it refuses).

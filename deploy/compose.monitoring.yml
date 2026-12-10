@@ -11,7 +11,7 @@
 services:
   prometheus:
     container_name: orbit-prometheus
-    image: prom/prometheus:v3.1.0
+    image: prom/prometheus:v3.16.0
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro

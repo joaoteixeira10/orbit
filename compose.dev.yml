@@ -57,7 +57,7 @@ services:
 
   orbit-web-dev:
     container_name: orbit-web-dev
-    image: node:24.22.2-alpine3.24
+    image: node:26.13.1-alpine3.24
     working_dir: /src/web
     command: sh -c "npm ci --no-audit --no-fund && npm run dev"
     ports:

@@ -5,7 +5,7 @@
 # renovate: datasource=docker depName=golang
 GO_IMAGE      ?= golang:1.27.5
 # The tag follows nodejs.org's releases (Renovate moves it with CI's Node: renovate.json).
-NODE_IMAGE    ?= node:24.22.2-alpine3.24
+NODE_IMAGE    ?= node:26.13.1-alpine3.24
 # renovate: datasource=go depName=github.com/air-verse/air
 AIR_VERSION   ?= v1.67.4
 # renovate: datasource=go depName=github.com/swaggo/swag

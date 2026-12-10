@@ -96,8 +96,8 @@
       "groupName": "Go"
     },
     {
-      "description": "Node: the images and setup-node move together, to the same version (both read nodejs.org's releases: the third custom manager).",
-      "matchPackageNames": [
+      "description": "Node: the images and setup-node move together, to the same version (both read nodejs.org's releases: the third custom manager). By dependency name: setup-node's package is actions/node-versions.",
+      "matchDepNames": [
         "node",
         "@types/node"
       ],

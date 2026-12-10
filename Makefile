@@ -14,7 +14,7 @@ SWAG_VERSION  ?= v1.16.6
 LINT_VERSION  ?= v2.15.0
 # renovate: datasource=go depName=golang.org/x/vuln
 VULN_VERSION  ?= v1.9.0
-# renovate: datasource=docker depName=mcr.microsoft.com/playwright
+# The tag follows @playwright/test in web/package.json (Renovate moves both: renovate.json).
 PW_IMAGE      ?= mcr.microsoft.com/playwright:v1.65.0-noble
 # renovate: datasource=docker depName=tomsquest/docker-radicale
 RADICALE_IMAGE ?= tomsquest/docker-radicale:3.9.0.0

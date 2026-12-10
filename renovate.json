@@ -7,6 +7,7 @@
   "minimumReleaseAge": "14 days",
   "internalChecksFilter": "strict",
   "prConcurrentLimit": 6,
+  "prHourlyLimit": 0,
   "labels": [
     "dependencies"
   ],
@@ -22,6 +23,19 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\s*\\n[^\\n]*?[:@=]\\s*(?<currentValue>v?\\d+(\\.\\d+)+[\\w.-]*)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "The Playwright image's tag (Makefile, workflows) follows @playwright/test on npm, which has release dates: the package and the image move together, to the same version, in one pull request.",
+      "managerFilePatterns": [
+        "/(^|/)Makefile$/",
+        "/(^|/)\\.gitea/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "mcr\\.microsoft\\.com/playwright:v(?<currentValue>\\d+\\.\\d+\\.\\d+)-"
+      ],
+      "depNameTemplate": "@playwright/test",
+      "datasourceTemplate": "npm"
     }
   ],
   "packageRules": [
@@ -84,6 +98,16 @@
         "playwright"
       ],
       "groupName": "Playwright"
+    },
+    {
+      "description": "The Playwright image isn't looked up in Microsoft's registry (it gives no release dates, so the 14-day rule never passes, and its newest tag would run ahead of the npm package): its tag follows @playwright/test instead (the second custom manager).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mcr.microsoft.com/playwright"
+      ],
+      "enabled": false
     },
     {
       "description": "TypeScript 7 waits for typescript-eslint (it accepts < 6.1 until its TypeScript 7 support leaves beta).",

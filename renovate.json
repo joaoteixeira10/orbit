@@ -37,6 +37,21 @@
       ],
       "depNameTemplate": "@playwright/test",
       "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The node image tags (Dockerfile, compose files, Makefile) follow nodejs.org's releases, as setup-node's node-version does, so the images and CI move to the same Node together.",
+      "managerFilePatterns": [
+        "/(^|/)Dockerfile[^/]*$/",
+        "/(^|/)compose[^/]*\\.ya?ml$/",
+        "/(^|/)Makefile$/"
+      ],
+      "matchStrings": [
+        "\\bnode:(?<currentValue>\\d+\\.\\d+\\.\\d+)-alpine"
+      ],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "node"
     }
   ],
   "packageRules": [
@@ -81,15 +96,22 @@
       "groupName": "Go"
     },
     {
-      "description": "Node: the images and setup-node move together.",
+      "description": "Node: the images and setup-node move together, to the same version (both read nodejs.org's releases: the third custom manager).",
+      "matchPackageNames": [
+        "node",
+        "@types/node"
+      ],
+      "groupName": "Node"
+    },
+    {
+      "description": "The node images aren't looked up on Docker Hub: it re-stamps official images on every rebuild, so a tag never passes the 14-day rule. Their tags follow nodejs.org instead (the third custom manager); the -alpine3.24 ending is changed by hand.",
+      "matchDatasources": [
+        "docker"
+      ],
       "matchPackageNames": [
         "node"
       ],
-      "matchDatasources": [
-        "docker",
-        "github-releases"
-      ],
-      "groupName": "Node"
+      "enabled": false
     },
     {
       "description": "Playwright: the image and the npm package must be the same version (after the npm rule, so it wins).",

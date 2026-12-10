@@ -6,12 +6,22 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-10
+
 ### Security
 
 - **Over HTTPS only the `__Secure-` cookie names are read**: the
   plain `orbit_refresh` / `orbit_csrf` were still accepted so sessions from
   before 0.15.0 carried on. A session that hasn't been used since then signs
   in again once.
+
+### Changed
+
+- **Node 26** builds the page (was 24), and the dependencies are up to date:
+  among them the passkey library (SimpleWebAuthn 14), VueUse 15, Vue, Vite,
+  Tiptap and the Go modules.
+- **The assistant's AI libraries on matching versions**: a security pin had
+  held one of them a major version behind the others.
 
 ## [0.15.0] - 2026-12-10
 

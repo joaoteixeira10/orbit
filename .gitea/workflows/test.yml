@@ -1,9 +1,10 @@
-# Test — fast "is everything OK" checks. Runs on every PR and on demand.
+# Test — fast "is everything OK" checks. Run by hand once everything is merged.
 name: Test
 
+# By hand only, once everything is merged (not on each pull request: one
+# runner; Renovate alone opens several at a time).
 on:
   workflow_dispatch:
-  pull_request:
 
 concurrency:
   group: test-${{ github.head_ref || github.ref }}

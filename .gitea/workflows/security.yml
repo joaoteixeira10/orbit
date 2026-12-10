@@ -2,14 +2,15 @@
 #   • govulncheck — Go deps + stdlib, call-graph aware (only *reachable* CVEs).
 #   • npm-audit   — shipped web dependencies.
 #   • gitleaks    — secrets across the full git history.
-# Runs on every PR (like Test/E2E), plus weekly — the cron still matters because
-# new advisories/leaks can surface against code that hasn't changed since the
-# last PR, which a PR-only trigger would never catch.
+# Run by hand once everything is merged (like Test/E2E), plus weekly — the cron
+# matters because new advisories/leaks can surface against code that hasn't
+# changed since the last run.
 name: Security scan
 
+# By hand only, once everything is merged (not on each pull request: one
+# runner; Renovate alone opens several at a time).
 on:
   workflow_dispatch:
-  pull_request:
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
 

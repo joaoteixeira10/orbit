@@ -75,9 +75,9 @@ GitHub's. `REPO_URL` in the environment overrides it at run time.
 
 | Forge | Workflow | File | Runs on | Does |
 |---|---|---|---|---|
-| Gitea | Test | `.gitea/workflows/test.yml` | pull requests, by hand | Go `gofmt`, `vet`, `golangci-lint`, build, tests with coverage; web lint, typecheck, Vitest |
-| Gitea | E2E | `.gitea/workflows/e2e.yml` | pull requests, by hand | Builds the binary with the SPA embedded, boots it, runs Playwright |
-| Gitea | Security scan | `.gitea/workflows/security.yml` | pull requests, by hand, Mondays 06:00 UTC | `govulncheck`, `npm audit --omit=dev --audit-level=high`, `gitleaks` over the full history |
+| Gitea | Test | `.gitea/workflows/test.yml` | by hand, once everything is merged | Go `gofmt`, `vet`, `golangci-lint`, build, tests with coverage; web lint, typecheck, Vitest |
+| Gitea | E2E | `.gitea/workflows/e2e.yml` | by hand, once everything is merged | Builds the binary with the SPA embedded, boots it, runs Playwright |
+| Gitea | Security scan | `.gitea/workflows/security.yml` | by hand, Mondays 06:00 UTC | `govulncheck`, `npm audit --omit=dev --audit-level=high`, `gitleaks` over the full history |
 | Gitea | Build & Push | `.gitea/workflows/build.yml` | **by hand only** | One multi-arch build, pushed to Harbor **and** the Gitea registry |
 | Gitea | Release | `.gitea/workflows/release.yml` | **by hand only** | Tags the commit and creates the Gitea release with notes from `CHANGELOG.md` |
 | GitHub | Build & Push | `.github/workflows/build.yml` | **by hand only** | One multi-arch build, pushed to `ghcr.io/<owner>/<repo>` |

@@ -1,7 +1,8 @@
 # Renovate (TODO 202): opens update pull requests for Go modules, npm
 # packages, images, actions and the pinned tools (the `# renovate:` comments),
 # each once it is 14 days old, one pull request per group (renovate.json).
-# The pull requests run Test, E2E and Security as any other.
+# No checks run on its pull requests: merge what you want, then run Test,
+# E2E and Security once on main.
 #
 # Needs the repository secret RENOVATE_TOKEN: a Gitea token (best of a bot
 # account with write access to this repository) with the scopes

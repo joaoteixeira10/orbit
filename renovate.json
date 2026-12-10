@@ -8,6 +8,7 @@
   "internalChecksFilter": "strict",
   "prConcurrentLimit": 6,
   "prHourlyLimit": 0,
+  "rebaseWhen": "behind-base-branch",
   "labels": [
     "dependencies"
   ],
@@ -115,6 +116,13 @@
         "typescript"
       ],
       "allowedVersions": "<7"
+    },
+    {
+      "description": "vue-tsc 3.3.12 to 3.3.14 report false v-model errors (152 in Orbit); later versions come through.",
+      "matchPackageNames": [
+        "vue-tsc"
+      ],
+      "allowedVersions": "!/^3\\.3\\.1[234]$/"
     }
   ],
   "postUpdateOptions": [

@@ -123,6 +123,13 @@
         "vue-tsc"
       ],
       "allowedVersions": "!/^3\\.3\\.1[234]$/"
+    },
+    {
+      "description": "Mermaid stays on 11 while @excalidraw/mermaid-to-excalidraw requires ^11: on 12 the page would carry two copies of Mermaid. Lift when it accepts 12.",
+      "matchPackageNames": [
+        "mermaid"
+      ],
+      "allowedVersions": "<12"
     }
   ],
   "postUpdateOptions": [

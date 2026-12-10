@@ -17,7 +17,7 @@ VULN_VERSION  ?= v1.9.0
 # The tag follows @playwright/test in web/package.json (Renovate moves both: renovate.json).
 PW_IMAGE      ?= mcr.microsoft.com/playwright:v1.65.1-noble
 # renovate: datasource=docker depName=tomsquest/docker-radicale
-RADICALE_IMAGE ?= tomsquest/docker-radicale:3.9.0.0
+RADICALE_IMAGE ?= tomsquest/docker-radicale:3.9.2.0
 
 DOCKER_GO = docker run --rm \
 	-v "$(CURDIR)":/src \

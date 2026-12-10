@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
 ### Security
 
 - **Cookies carry the `__Secure-` prefix over HTTPS** (`__Secure-orbit_refresh`,

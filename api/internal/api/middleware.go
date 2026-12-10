@@ -117,11 +117,17 @@ func securityHeaders(extraConnectSrc, extraFrameSrc func() string) gin.HandlerFu
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Permissions-Policy", permissionsPolicy)
+		// CORP: no other site may pull the API's answers in as a picture,
+		// script or the like (a cross-origin fetch is CORS's business, not
+		// this); the page and its files only from the same site. A published
+		// site's files are for anyone (siteUpload).
 		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
 			h.Set("Content-Security-Policy", strict)
 			h.Set("Cache-Control", "no-store")
+			h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		} else {
 			h.Set("Content-Security-Policy", build())
+			h.Set("Cross-Origin-Resource-Policy", "same-site")
 		}
 		// Serving TLS itself (TLS_CERT_FILE): browsers keep to https. Behind a
 		// proxy that terminates TLS, set it there.

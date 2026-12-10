@@ -267,7 +267,7 @@ func TestSAMLBoundToBrowser(t *testing.T) {
 		r.ServeHTTP(w, req)
 		loc, _ := url.Parse(w.Header().Get("Location"))
 		for _, ck := range w.Result().Cookies() {
-			if ck.Name == samlBindCookie {
+			if ck.Name == securePrefix+samlBindCookie {
 				if !ck.Secure || !ck.HttpOnly || ck.SameSite != http.SameSiteNoneMode {
 					t.Fatalf("cookie: %+v", ck)
 				}
@@ -294,6 +294,10 @@ func TestSAMLBoundToBrowser(t *testing.T) {
 		t.Fatalf("another browser: %q", e)
 	}
 	relay, ck := begin()
+	if e := post(relay, &http.Cookie{Name: samlBindCookie, Value: ck.Value}); e != "browser" {
+		t.Fatalf("the value under the plain name (planted over http): %q", e)
+	}
+	relay, ck = begin()
 	if e := post(relay, ck); e != "auth_failed" { // past the check, then the made-up answer is refused
 		t.Fatalf("the same browser: %q", e)
 	}

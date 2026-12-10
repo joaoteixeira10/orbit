@@ -587,6 +587,7 @@ func (h *Handlers) siteEmbed(c *gin.Context) {
 //	@Tags		sites
 //	@Param		slug	path	string	true	"The website's name"
 //	@Param		id		path	string	true	"Upload id"
+//	@Param		name	path	string	true	"The file's name (for the browser; the id finds it)"
 //	@Success	200
 //	@Router		/site/{slug}/uploads/{id}/{name} [get]
 func (h *Handlers) siteUpload(c *gin.Context) {
@@ -594,6 +595,8 @@ func (h *Handlers) siteUpload(c *gin.Context) {
 	if !ok {
 		return
 	}
+	// A published site is public: its pictures may be shown on other sites.
+	c.Header("Cross-Origin-Resource-Policy", "cross-origin")
 	h.serveShared(c, guestShare{ws: ps.ws, pages: ps.pages}, "public, max-age=3600")
 }
 

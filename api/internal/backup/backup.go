@@ -188,25 +188,36 @@ func Decrypt(archive []byte, passphrase, masterKey string) ([]byte, Envelope, er
 	if err != nil {
 		return nil, env, err
 	}
-	gz, err := s.Unseal(ct)
-	if err != nil {
+	raw, err := unseal(s, ct)
+	if err != nil && errors.Is(err, errWrongKey) {
 		if env.Mode == modePass {
 			return nil, env, errors.New("backup: wrong passphrase, or a corrupt archive")
 		}
 		return nil, env, errors.New("backup: ORBIT_MASTER_KEY doesn't match this archive, or it is corrupt")
 	}
+	return raw, env, err
+}
+
+var errWrongKey = errors.New("backup: the key doesn't open this archive, or it is corrupt")
+
+// unseal opens an archive's ciphertext with s and returns the database in it.
+func unseal(s *keystore.Sealer, ct []byte) ([]byte, error) {
+	gz, err := s.Unseal(ct)
+	if err != nil {
+		return nil, errWrongKey
+	}
 	zr, err := gzip.NewReader(bytes.NewReader(gz))
 	if err != nil {
-		return nil, env, errors.New("backup: corrupt archive (gzip)")
+		return nil, errors.New("backup: corrupt archive (gzip)")
 	}
 	raw, err := io.ReadAll(io.LimitReader(zr, 4<<30))
 	if err != nil {
-		return nil, env, errors.New("backup: corrupt archive (gzip)")
+		return nil, errors.New("backup: corrupt archive (gzip)")
 	}
 	if !bytes.HasPrefix(raw, []byte("SQLite format 3\x00")) {
-		return nil, env, errors.New("backup: the archive doesn't hold a database")
+		return nil, errors.New("backup: the archive doesn't hold a database")
 	}
-	return raw, env, nil
+	return raw, nil
 }
 
 // Restore writes the database inside an archive to dbPath. An existing file

@@ -226,6 +226,7 @@ func (h *Handlers) samlProvider(c *gin.Context) (auth.OIDCSettings, bool) {
 //	@Tags		auth
 //	@Produce	xml
 //	@Param		id	path	string	true	"Provider id"
+//	@Success	200	{string}	string	"The SP metadata (XML)"
 //	@Router		/auth/saml/{id}/metadata [get]
 func (h *Handlers) samlMetadataOut(c *gin.Context) {
 	p, ok := h.oidc.Provider(c.Param("id"))
@@ -271,7 +272,7 @@ const (
 
 func (h *Handlers) setSAMLBind(c *gin.Context, v string, maxAge int) {
 	c.SetSameSite(http.SameSiteNoneMode)
-	c.SetCookie(samlBindCookie, v, maxAge, samlBindPath, h.cfg.CookieDomain, true, true)
+	h.setCookie(c, samlBindCookie, v, maxAge, samlBindPath, true, true)
 }
 
 // samlLogin sends the browser to the identity provider with a request.
@@ -279,6 +280,7 @@ func (h *Handlers) setSAMLBind(c *gin.Context, v string, maxAge int) {
 //	@Summary	Begin SAML login
 //	@Tags		auth
 //	@Param		id	path	string	true	"Provider id"
+//	@Success	302	"To the identity provider"
 //	@Router		/auth/saml/{id}/login [get]
 func (h *Handlers) samlLogin(c *gin.Context) {
 	p, ok := h.samlProvider(c)
@@ -366,6 +368,7 @@ func allValues(v saml2.Values, name string) []string {
 //	@Tags		auth
 //	@Accept		x-www-form-urlencoded
 //	@Param		id	path	string	true	"Provider id"
+//	@Success	302	"Back to the page, signed in (or with sso_error)"
 //	@Router		/auth/saml/{id}/acs [post]
 func (h *Handlers) samlACS(c *gin.Context) {
 	p, ok := h.samlProvider(c)
@@ -379,7 +382,7 @@ func (h *Handlers) samlACS(c *gin.Context) {
 		return
 	}
 	if st.Bind != "" {
-		bind, _ := c.Cookie(samlBindCookie)
+		bind := cookie(c, samlBindCookie, true)
 		h.setSAMLBind(c, "", -1)
 		if subtle.ConstantTimeCompare([]byte(st.Bind), []byte(bind)) != 1 {
 			h.ssoRecord(p.ID, "the sign-in came back to a browser that didn't start it")

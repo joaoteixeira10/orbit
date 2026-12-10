@@ -96,9 +96,27 @@ set); passwords and tokens are secrets only.
 | `HARBOR_USERNAME` | Build & Push | yes |
 | `HARBOR_PASSWORD` | Build & Push | yes — a secret |
 | `PACKAGES_TOKEN` | Build & Push | no — a dedicated credential for the Gitea registry; without it the built-in Actions token is used (needs package write) |
+| `COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD` | Build & Push | no — secrets; with them the image is signed in both registries (see [Signed images](#signed-images)); without them it isn't |
 | `RELEASE_TOKEN` | Release | no — a token with `write:repository`, if the built-in Actions token lacks the scope |
 
-**GitHub:** nothing to set — both workflows use the built-in `GITHUB_TOKEN`.
+**GitHub:** nothing to set — both workflows use the built-in `GITHUB_TOKEN`
+(and Build & Push the run's own identity to sign).
+
+### Signed images
+
+Every image carries an **SBOM** and a full **provenance** attestation
+(BuildKit's, in the image index beside the two platforms), on both forges.
+
+- **Gitea:** signed with a key, when the `COSIGN_PRIVATE_KEY` and
+  `COSIGN_PASSWORD` secrets are set. Make the pair once with
+  `cosign generate-key-pair`, put `cosign.key`'s contents and its password in
+  the two secrets, commit `cosign.pub` at the repo's root, and keep
+  `cosign.key` out of the repo. No public transparency log (the registry's
+  name would be in it); check an image with
+  `cosign verify --key cosign.pub --insecure-ignore-tlog=true <image>:v0.2.0`.
+- **GitHub:** signed keyless, as this repo's Build & Push (Sigstore's public
+  log; the repo is public). Check it with
+  `cosign verify --certificate-identity-regexp 'https://github.com/<owner>/<repo>/.github/workflows/build.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/<owner>/<repo>:v0.2.0`.
 
 ## 0. Pre-flight
 
@@ -132,7 +150,7 @@ that isn't `X.Y.Z` is refused). It rewrites:
 | `api/internal/version/version.go` | `Version = "…"` | Fallback for builds without `-ldflags` |
 | `.env.example` | `ORBIT_VERSION=v…` | The image tag compose pulls by default |
 | `api/cmd/server/main.go` | `@version` | The OpenAPI source annotation |
-| `api/docs/docs.go`, `openapi.json`, `openapi.yaml` | the version field only | The committed, generated OpenAPI description, served at `/api/v1/openapi.json` (the reference page: `/api/docs`) |
+| `api/docs/openapi.json`, `openapi.yaml` | the version field only | The committed, generated OpenAPI 3.1 description, served at `/api/v1/openapi.json` (the reference page: `/api/docs`) |
 
 It does **not** touch `CHANGELOG.md` and does not run `make swag`. If you
 changed API annotations, run `make swag` first and commit the result, then bump.
@@ -205,7 +223,8 @@ build without it, or a release that failed and was cleaned up: GitHub →
 ## 6. Verify
 
 - Harbor and the Gitea repo's **Packages** show `:v0.2.0` and `:latest`, both
-  architectures; so does the GitHub repo's **Packages** (ghcr).
+  architectures; so does the GitHub repo's **Packages** (ghcr). With a signing
+  key, `cosign verify` passes ([Signed images](#signed-images)).
 - Both **Releases** pages show `v0.2.0` with the notes, on the same commit.
 - Deploy it (`ORBIT_VERSION=v0.2.0`, then `docker compose pull && docker compose up -d`)
   and check `/api/v1/version`, the version in the page's sidebar, the version

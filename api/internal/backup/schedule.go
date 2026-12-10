@@ -46,7 +46,10 @@ type LastRun struct {
 	OK    bool      `json:"ok"`
 	Where string    `json:"where,omitempty"` // the file or s3:// location
 	Files int       `json:"files,omitempty"` // files copied beside it (a directory store)
-	Error string    `json:"error,omitempty"`
+	// Checked: the restore drill passed (Drill): read back, opened with the
+	// key, checked and migrated on the side.
+	Checked bool   `json:"checked,omitempty"`
+	Error   string `json:"error,omitempty"`
 }
 
 // Validate checks a schedule before saving it.
@@ -131,9 +134,9 @@ func RunDueScheduled(db *gorm.DB, sealer *keystore.Sealer, appVersion string, no
 // RunNow writes one master-key backup to the schedule's destination.
 func RunNow(db *gorm.DB, sealer *keystore.Sealer, s Schedule, appVersion string, now time.Time) LastRun {
 	r := LastRun{At: now}
+	name := filePrefix + now.UTC().Format("20060102-150405") + ".json"
 	archive, err := Export(db, sealer, "", appVersion, now)
 	if err == nil {
-		name := filePrefix + now.UTC().Format("20060102-150405") + ".json"
 		if s.Dest == "s3" {
 			r.Where, err = uploadS3(s, name, archive)
 			if err == nil {
@@ -145,6 +148,13 @@ func RunNow(db *gorm.DB, sealer *keystore.Sealer, s Schedule, appVersion string,
 	}
 	if err == nil {
 		r.Files, err = mirrorFiles(db, s)
+	}
+	if err == nil {
+		if derr := Drill(s, name, sealer); derr != nil {
+			err = fmt.Errorf("the restore drill failed: %w", derr)
+		} else {
+			r.Checked = true
+		}
 	}
 	r.OK = err == nil
 	if err != nil {

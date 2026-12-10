@@ -2233,7 +2233,10 @@ every workspace and its content, settings and the audit log.
 - **Automatic backups**: every N hours, keeping the N newest, to a
   **directory** in the container (mount a volume there) or an **S3** bucket
   (keys in `BACKUP_S3_ACCESS_KEY` / `BACKUP_S3_SECRET_KEY`). **Run now** tests
-  the destination.
+  the destination. Each one is then **test-restored**: read back from where it
+  went, opened with the key, checked and brought up to this version on the
+  side, nothing live touched. The card says "Restore tested"; a backup that
+  fails the test counts as failed (and is tried again in an hour).
 - **Restore a backup**: a backup of this same Orbit, from the card — pick the
   file (it says when and by which version it was made), its passphrase if it
   has one, **Restore…** and confirm. Everything becomes the backup's;

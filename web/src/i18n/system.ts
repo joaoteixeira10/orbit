@@ -50,6 +50,7 @@ export const sysEn = {
     written: 'Backup written: {where}',
     runFailed: 'The backup failed',
     lastOk: 'Last automatic backup: {at} → {where}',
+    checked: 'Restore tested: read back, opened and checked.',
     filesCopied: '(and {n} new file, in files/ beside it) | (and {n} new files, in files/ beside it)',
     files: {
       dir: 'Files (attachments, pictures) are kept in a directory (UPLOAD_DIR), not in the database: a backup downloaded here doesn’t have them. Each automatic backup copies the new ones into files/ beside the archives; or back the directory up with any copy tool (its files never change).',
@@ -305,6 +306,7 @@ export const sysPt: typeof sysEn = {
     written: 'Cópia escrita: {where}',
     runFailed: 'A cópia falhou',
     lastOk: 'Última cópia automática: {at} → {where}',
+    checked: 'Restauro testado: lida de volta, aberta e verificada.',
     filesCopied: '(e {n} ficheiro novo, em files/ ao lado) | (e {n} ficheiros novos, em files/ ao lado)',
     files: {
       dir: 'Os ficheiros (anexos, imagens) estão numa pasta (UPLOAD_DIR), não na base de dados: uma cópia descarregada aqui não os tem. Cada cópia automática copia os novos para files/ ao lado dos arquivos; ou copie a pasta com qualquer ferramenta (os ficheiros nunca mudam).',

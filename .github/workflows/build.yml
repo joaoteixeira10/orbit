@@ -35,6 +35,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write # keyless signing: the run's identity, from GitHub
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -77,10 +78,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/build-push-action@v7.4.0
+        id: build
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          # What's in the image (SBOM) and how it was built (provenance;
+          # max: the build args too, none of them secret).
+          provenance: mode=max
+          sbom: true
           build-args: |
             VERSION=${{ env.VERSION }}
             COMMIT=${{ env.SHORT_SHA }}
@@ -94,6 +100,19 @@ jobs:
           tags: ${{ env.TAGS }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      # Keyless: signed as this workflow on this repo (Sigstore's public
+      # log; the repo is public). Checked with cosign verify (docs/RELEASING.md).
+      - name: Sign the image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          IMAGE="ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          cosign sign --yes "$IMAGE@$DIGEST"
 
   # The release, once the image is there: the tag and the notes, on this same
   # commit (a reusable call shares the run's commit).

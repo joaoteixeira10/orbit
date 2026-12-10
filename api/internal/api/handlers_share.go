@@ -488,6 +488,7 @@ func (h *Handlers) serveEmbed(c *gin.Context, g guestShare) {
 //	@Tags		sharing
 //	@Param		token	path	string	true	"The link's secret"
 //	@Param		id		path	string	true	"Upload id"
+//	@Param		name	path	string	true	"The file's name (for the browser; the id finds it)"
 //	@Success	200
 //	@Router		/shared/{token}/uploads/{id}/{name} [get]
 func (h *Handlers) guestUpload(c *gin.Context) {

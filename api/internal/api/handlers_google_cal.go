@@ -143,7 +143,7 @@ func (h *Handlers) startGoogle(c *gin.Context) {
 		return
 	}
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(googleOAuthCookie, st.Nonce, 600, "/api/v1/google/oauth", h.cfg.CookieDomain, h.secure(c), true)
+	h.setCookie(c, googleOAuthCookie, st.Nonce, 600, "/api/v1/google/oauth", h.secure(c), true)
 	c.JSON(http.StatusOK, gin.H{"url": google.AuthorizeURL(app, h.googleRedirect(c), state, st.Verifier)})
 }
 
@@ -153,12 +153,13 @@ func (h *Handlers) startGoogle(c *gin.Context) {
 //
 //	@Summary	Google sign-in callback
 //	@Tags		calendar
+//	@Success	302	"Back to the workspace's calendar page"
 //	@Router		/google/oauth/callback [get]
 func (h *Handlers) googleCallback(c *gin.Context) {
 	var st googleOAuthState
 	done := func(ws, q string) {
 		c.SetSameSite(http.SameSiteLaxMode)
-		c.SetCookie(googleOAuthCookie, "", -1, "/api/v1/google/oauth", h.cfg.CookieDomain, h.secure(c), true)
+		h.setCookie(c, googleOAuthCookie, "", -1, "/api/v1/google/oauth", h.secure(c), true)
 		if ws == "" {
 			c.Redirect(http.StatusFound, "/?"+q)
 			return
@@ -166,8 +167,8 @@ func (h *Handlers) googleCallback(c *gin.Context) {
 		c.Redirect(http.StatusFound, "/w/"+url.PathEscape(ws)+"/calendar?"+q)
 	}
 	ok, err := h.ephemeral.Take(ephemeral.KindGoogleOAuth, c.Query("state"), &st)
-	cookie, _ := c.Cookie(googleOAuthCookie)
-	if err != nil || !ok || cookie == "" || cookie != st.Nonce {
+	nonce := cookie(c, googleOAuthCookie, h.secure(c))
+	if err != nil || !ok || nonce == "" || nonce != st.Nonce {
 		done(st.WS, "google_error=expired")
 		return
 	}

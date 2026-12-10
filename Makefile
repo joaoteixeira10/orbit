@@ -7,7 +7,7 @@ GO_IMAGE      ?= golang:1.27.5
 # renovate: datasource=docker depName=node
 NODE_IMAGE    ?= node:24.22.2-alpine3.24
 # renovate: datasource=go depName=github.com/air-verse/air
-AIR_VERSION   ?= v1.67.1
+AIR_VERSION   ?= v1.67.4
 # renovate: datasource=go depName=github.com/swaggo/swag
 SWAG_VERSION  ?= v1.16.6
 # renovate: datasource=github-releases depName=golangci/golangci-lint

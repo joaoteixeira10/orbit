@@ -21,7 +21,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi2"
 	"github.com/getkin/kin-openapi/openapi2conv"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func main() {
@@ -88,16 +88,16 @@ func run(in, outDir string) error {
 		}
 		top.Content = append(top.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: k}, &v)
 	}
-	var y bytes.Buffer
-	ye := yaml.NewEncoder(&y)
-	ye.SetIndent(2)
-	if err := ye.Encode(top); err != nil {
+	// v3's style, as before: two-space indent and no line wrapping (v4 wraps
+	// at 80 by default).
+	y, err := yaml.Dump(top, yaml.WithV3Defaults(), yaml.WithIndent(2), yaml.WithLineWidth(-1))
+	if err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(outDir, "openapi.json"), pretty.Bytes(), 0o644); err != nil { //nolint:gosec // a committed, public document
 		return err
 	}
-	return os.WriteFile(filepath.Join(outDir, "openapi.yaml"), y.Bytes(), 0o644) //nolint:gosec // as above
+	return os.WriteFile(filepath.Join(outDir, "openapi.yaml"), y, 0o644) //nolint:gosec // as above
 }
 
 // topKeys orders the document's top level as the specification lists it;

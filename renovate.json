@@ -130,9 +130,23 @@
         "mermaid"
       ],
       "allowedVersions": "<12"
+    },
+    {
+      "description": "A pin in overrides (a security fix forced onto a library) moves within its major only: a new major would be forced onto libraries that don't ask for it. Raise it by hand when they do.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchDepTypes": [
+        "overrides"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "postUpdateOptions": [
-    "gomodTidy"
+    "gomodTidy",
+    "gomodUpdateImportPaths"
   ]
 }

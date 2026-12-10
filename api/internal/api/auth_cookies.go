@@ -63,19 +63,19 @@ func (h *Handlers) clearAuthCookies(c *gin.Context) {
 // value (programmatic) and falling back to the HttpOnly cookie (browser). CSRF is
 // enforced unconditionally by the callers, so the source no longer needs to be
 // reported.
-func refreshTokenFromRequest(c *gin.Context, body string) string {
+func (h *Handlers) refreshTokenFromRequest(c *gin.Context, body string) string {
 	if body != "" {
 		return body
 	}
-	return sessionCookie(c, refreshCookieName)
+	return cookie(c, refreshCookieName, h.secure(c))
 }
 
 // csrfOK verifies the double-submit token: the X-CSRF-Token header must match
 // the readable CSRF cookie. Used only when the refresh token came from the
 // cookie (the bearer/body paths carry no ambient credential, so no CSRF risk).
-func csrfOK(c *gin.Context) bool {
-	cookie := sessionCookie(c, csrfCookieName)
-	return cookie != "" && c.GetHeader(csrfHeaderName) == cookie
+func (h *Handlers) csrfOK(c *gin.Context) bool {
+	ck := cookie(c, csrfCookieName, h.secure(c))
+	return ck != "" && c.GetHeader(csrfHeaderName) == ck
 }
 
 func randomCSRFToken() string {

@@ -85,8 +85,7 @@ the next sign-in.
   (`__Secure-orbit_refresh`, `__Secure-orbit_csrf`, and the sign-in ones):
   a browser keeps such a cookie only when it came with `Secure` from an HTTPS
   page, so one planted over plain HTTP or by a sibling subdomain can't pass
-  for it. Sessions from before the prefix still work and move to it on their
-  next refresh. (`__Host-` would also pin the host, but needs `Path=/` and no
+  for it; over HTTPS only the prefixed names are read. (`__Host-` would also pin the host, but needs `Path=/` and no
   `Domain`; the refresh cookie is path-scoped and `COOKIE_DOMAIN` may share it.)
 - **Reuse detection:** a rotated refresh token that comes back within 30
   seconds (two tabs refreshing at once) is tolerated. Later, it means someone

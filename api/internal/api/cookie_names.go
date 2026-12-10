@@ -11,8 +11,8 @@ import "github.com/gin-gonic/gin"
 const securePrefix = "__Secure-"
 
 // setCookie sets a cookie under its __Secure- name when secure, the plain
-// name otherwise. Over HTTPS a plain one the browser still sends from before
-// the switch is expired at the same time. SameSite is the caller's
+// name otherwise. Over HTTPS a plain one the browser still sends (from before
+// the switch, or planted) is expired at the same time. SameSite is the caller's
 // (c.SetSameSite, before the call).
 func (h *Handlers) setCookie(c *gin.Context, name, value string, maxAge int, path string, secure, httpOnly bool) {
 	domain := h.cfg.CookieDomain // "" = host-only
@@ -26,24 +26,13 @@ func (h *Handlers) setCookie(c *gin.Context, name, value string, maxAge int, pat
 	}
 }
 
-// cookie reads a short-lived cookie (a sign-in's binding, an OAuth nonce)
-// under the name setCookie gave it: no fallback, a sign-in started before
-// the switch simply starts again.
+// cookie reads a cookie under the name setCookie gave it: __Secure-… over
+// HTTPS, the plain name otherwise. No fallback to the plain name over HTTPS
+// (TODO 209): a cookie planted over plain HTTP or by a sibling subdomain is
+// never read, and a session from before the switch signs in again.
 func cookie(c *gin.Context, name string, secure bool) string {
 	if secure {
 		name = securePrefix + name
-	}
-	v, _ := c.Cookie(name)
-	return v
-}
-
-// sessionCookie reads a session cookie (refresh, CSRF): the __Secure- one
-// when there, else the plain one, so sessions from before the switch carry
-// on; the next refresh moves them over. The plain fallback goes once those
-// sessions have aged out (TODO.md).
-func sessionCookie(c *gin.Context, name string) string {
-	if v, err := c.Cookie(securePrefix + name); err == nil && v != "" {
-		return v
 	}
 	v, _ := c.Cookie(name)
 	return v

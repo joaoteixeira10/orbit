@@ -103,14 +103,14 @@ func (h *Handlers) login(c *gin.Context) {
 func (h *Handlers) refresh(c *gin.Context) {
 	var req refreshRequest
 	_ = c.ShouldBindJSON(&req) // body optional — browsers use the HttpOnly cookie
-	token := refreshTokenFromRequest(c, req.RefreshToken)
+	token := h.refreshTokenFromRequest(c, req.RefreshToken)
 	if token == "" {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
 		return
 	}
 	// The refresh token is an HttpOnly cookie (an ambient credential), so require
 	// the double-submit CSRF token on every refresh.
-	if !csrfOK(c) {
+	if !h.csrfOK(c) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "invalid CSRF token"})
 		return
 	}
@@ -153,8 +153,8 @@ func (h *Handlers) refresh(c *gin.Context) {
 func (h *Handlers) logout(c *gin.Context) {
 	var req refreshRequest
 	_ = c.ShouldBindJSON(&req) // body optional — browsers use the HttpOnly cookie
-	token := refreshTokenFromRequest(c, req.RefreshToken)
-	if !csrfOK(c) {
+	token := h.refreshTokenFromRequest(c, req.RefreshToken)
+	if !h.csrfOK(c) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "invalid CSRF token"})
 		return
 	}

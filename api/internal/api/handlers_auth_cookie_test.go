@@ -184,20 +184,14 @@ func TestSecureCookieNames(t *testing.T) {
 		t.Error("the plain refresh name must not be set over HTTPS")
 	}
 
-	// A session from before the switch: the same token under the plain names.
+	// The plain names over HTTPS are refused (TODO 209): a session from before
+	// the switch, or a planted cookie, signs no one in.
 	old := []*http.Cookie{{Name: refreshCookieName, Value: refresh.Value}, {Name: csrfCookieName, Value: csrf.Value}}
-	w = post("/api/v1/auth/refresh", "{}", old, csrf.Value)
-	if w.Code != http.StatusOK {
-		t.Fatalf("refresh with plain names: %d %s", w.Code, w.Body.String())
+	if w = post("/api/v1/auth/refresh", "{}", old, csrf.Value); w.Code != http.StatusUnauthorized {
+		t.Fatalf("refresh with the plain names over HTTPS: %d, want 401", w.Code)
 	}
-	got = byName(w)
-	if ck := got[securePrefix+refreshCookieName]; ck == nil || ck.Value == "" {
-		t.Error("refresh must move the session to the __Secure- name")
-	}
-	if ck := got[refreshCookieName]; ck == nil || ck.MaxAge >= 0 {
-		t.Error("refresh must expire the plain refresh cookie")
-	}
-	if ck := got[csrfCookieName]; ck == nil || ck.MaxAge >= 0 {
-		t.Error("refresh must expire the plain CSRF cookie")
+	secure := []*http.Cookie{{Name: securePrefix + refreshCookieName, Value: refresh.Value}, {Name: securePrefix + csrfCookieName, Value: csrf.Value}}
+	if w = post("/api/v1/auth/refresh", "{}", secure, csrf.Value); w.Code != http.StatusOK {
+		t.Fatalf("refresh under the __Secure- names: %d %s", w.Code, w.Body.String())
 	}
 }

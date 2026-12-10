@@ -34,7 +34,8 @@ function readCookie(name: string): string | null {
 }
 
 // csrfCookie is the readable CSRF token: under __Secure-orbit_csrf over HTTPS,
-// orbit_csrf over plain HTTP and for sessions from before that name.
+// orbit_csrf over plain HTTP. (Over HTTPS the server reads only the prefixed
+// one, so a plain one planted there gets nowhere.)
 function csrfCookie(): string | null {
   return readCookie('__Secure-orbit_csrf') ?? readCookie('orbit_csrf')
 }

@@ -6,6 +6,13 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Security
+
+- **Over HTTPS only the `__Secure-` cookie names are read**: the
+  plain `orbit_refresh` / `orbit_csrf` were still accepted so sessions from
+  before 0.15.0 carried on. A session that hasn't been used since then signs
+  in again once.
+
 ## [0.15.0] - 2026-12-10
 
 ### Security

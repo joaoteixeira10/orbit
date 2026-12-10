@@ -125,10 +125,26 @@ jobs:
           if [ -n "$COSIGN_PRIVATE_KEY" ]; then echo "SIGN=1" >> "$GITHUB_ENV"
           else echo "No COSIGN_PRIVATE_KEY: the image isn't signed."; fi
 
-      - uses: sigstore/cosign-installer@v4.1.4
+      # Not sigstore/cosign-installer: it needs envsubst, which the runner
+      # image lacks. The release binary, checked against its published
+      # SHA-256 (cosign_checksums.txt of that release).
+      - name: Install cosign
         if: ${{ env.SIGN == '1' }}
-        with:
-          cosign-release: v3.1.6
+        env:
+          COSIGN_VERSION: v3.1.6
+          COSIGN_SHA256_AMD64: 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+          COSIGN_SHA256_ARM64: bbb2ebc765f483cf9fac42da8763dddc2b55b350ee12ea0c44a520a6d6d52334
+        run: |
+          case "$(uname -m)" in
+            x86_64) arch=amd64; sum=$COSIGN_SHA256_AMD64 ;;
+            aarch64|arm64) arch=arm64; sum=$COSIGN_SHA256_ARM64 ;;
+            *) echo "No cosign for $(uname -m)"; exit 1 ;;
+          esac
+          curl -fsSL --retry 5 --retry-all-errors -o /usr/local/bin/cosign \
+            "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-$arch"
+          echo "$sum  /usr/local/bin/cosign" | sha256sum -c -
+          chmod +x /usr/local/bin/cosign
+          cosign version
 
       # By digest, so the signature covers exactly what was pushed; the
       # classic .sig tag (every registry keeps it) and no transparency log

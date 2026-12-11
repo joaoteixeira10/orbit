@@ -267,13 +267,13 @@ type Task struct {
 	WorkspaceID string `gorm:"size:36;not null;index;index:idx_task_ws_number,priority:1" json:"workspace_id"`
 	// Number is its place in its workspace's count (WEB-12's 12), given
 	// when it's made and kept when it moves to another list.
-	Number      int     `gorm:"not null;default:0;index:idx_task_ws_number,priority:2" json:"number"`
-	ListID      string  `gorm:"size:36;not null;index" json:"list_id"`
-	ColumnID    string  `gorm:"size:36;not null" json:"column_id"`
-	ParentID    *string `gorm:"size:36;index" json:"parent_id"`
-	Title       string  `gorm:"size:500;not null" json:"title"`
-	Notes       string  `gorm:"type:text" json:"notes"`
-	Priority    int     `gorm:"not null;default:0" json:"priority"` // 0 none, 1 low, 2 medium, 3 high
+	Number   int     `gorm:"not null;default:0;index:idx_task_ws_number,priority:2" json:"number"`
+	ListID   string  `gorm:"size:36;not null;index" json:"list_id"`
+	ColumnID string  `gorm:"size:36;not null" json:"column_id"`
+	ParentID *string `gorm:"size:36;index" json:"parent_id"`
+	Title    string  `gorm:"size:500;not null" json:"title"`
+	Notes    string  `gorm:"type:text" json:"notes"`
+	Priority int     `gorm:"not null;default:0" json:"priority"` // 0 none, 1 low, 2 medium, 3 high
 	// Estimate is how long it should take, in minutes (0: not estimated).
 	Estimate    int        `gorm:"not null;default:0" json:"estimate"`
 	Kind        string     `gorm:"size:8;not null;default:''" json:"kind"` // "" a task | exam (counted down to)

@@ -518,6 +518,11 @@ func Import(db *gorm.DB, a *Archive, z *zip.Reader, o Options) (models.Workspace
 	if ws.Name == "" {
 		ws.Name = "Imported"
 	}
+	// Its task key comes along (its tasks keep their numbers); else one from
+	// its name.
+	if k := strings.ToUpper(strings.TrimSpace(src.TaskKey)); models.ValidTaskKey(k) {
+		ws.TaskKey = k
+	}
 	tpl := planner.TemplateFor(ws.Kind)
 	ws.Kind = tpl.Kind
 	if !planner.ValidColor(ws.Color) {

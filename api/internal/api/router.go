@@ -596,6 +596,7 @@ func New(d Deps) *gin.Engine {
 			authed.GET("/sprints/:id/burndown", h.sprintBurndown)
 			authed.GET("/workspaces/:ws/tasks", h.listTasks)
 			authed.POST("/workspaces/:ws/tasks", h.createTask)
+			authed.GET("/tasks/ref/:ref", h.taskByRef)
 			authed.PUT("/tasks/:id", h.updateTask)
 			authed.POST("/tasks/:id/move", h.moveTask)
 			authed.DELETE("/tasks/:id", h.deleteTask)

@@ -4160,6 +4160,44 @@ test('keyboard shortcuts: a card moved, done, its priority, assigned, renamed; t
   expect((await get()).done).toBe(false)
 })
 
+test('short task ids: on the card and in the panel, found by ⌘K, opened by /t/KEY-N; the owner changes the key', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Rocket Launch', kind: 'work', starter: false, modules: ['home', 'tasks'] } })).json()
+  expect(ws.task_key).toMatch(/^RL\d*$/)
+  const list = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Pad', color: '#007AFF' } })).json()
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Fuel check', list_id: list.id } })
+  const second = await (await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Weather go/no-go', list_id: list.id } })).json()
+  const ref = `${ws.task_key}-2`
+  expect(second.ref).toBe(ref)
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.goto(`/w/${ws.id}/board/${list.id}`)
+  await expect(page.locator(`[data-task-id="${second.id}"]`).getByTestId('card-ref')).toHaveText(ref)
+  // ⌘K finds it by its short id.
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type(ref.toLowerCase())
+  await expect(page.locator('.cmd-item').first()).toContainText('Weather go/no-go')
+  await page.keyboard.press('Escape')
+  // /t/KEY-N opens it, with its id in the panel.
+  await page.goto(`/t/${ref}`)
+  await expect(page.getByTestId('task-sheet')).toBeVisible()
+  await expect(page.getByTestId('task-ref')).toHaveText(ref)
+  await page.keyboard.press('Escape')
+  // The owner changes the key: the ids follow, the numbers stay.
+  await page.evaluate((id) => window.dispatchEvent(new CustomEvent('orbit:settings', { detail: { ws: id } })), ws.id)
+  const key = page.getByTestId('ws-task-key')
+  await key.fill('rkt')
+  await key.press('Enter')
+  await expect.poll(async () => (await (await request.get(`/api/v1/workspaces/${ws.id}`, { headers: H })).json()).workspace.task_key).toBe('RKT')
+  await page.keyboard.press('Escape')
+  await page.goto(`/w/${ws.id}/board/${list.id}`)
+  await expect(page.locator(`[data-task-id="${second.id}"]`).getByTestId('card-ref')).toHaveText('RKT-2')
+  await page.goto('/t/RKT-99')
+  await expect(page.getByTestId('task-ref-page').getByRole('heading')).toHaveText('No task RKT-99')
+})
+
 test('lists: a finished project archived — out of the lists, Today and the calendar, its tasks kept — then restored', async ({ page, request }) => {
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
   const H = { Authorization: `Bearer ${login.access_token}` }

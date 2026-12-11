@@ -32,6 +32,7 @@ import CodeArea from '@/components/editor/CodeArea.vue'
 import { todayStr, dateStr, addDays, parseDate, fmtDate, isOverdue, REPEAT_RULES, repeatLabel, repeatPreset, type RepeatPreset } from '@/lib/dates'
 import { NativeSelect } from '@/components/shadcn/native-select'
 import { loadSprints, sprintsOf } from '@/lib/sprints'
+import { taskRef, taskRefLink } from '@/lib/taskRef'
 
 // Everything about one task: its title and notes, how its date stands (with
 // Today / Tomorrow / Next week), then Schedule (dates, time, repeat),
@@ -144,6 +145,17 @@ watch(task, (tk, prev) => {
     if (document.activeElement?.id !== 'task-notes') notes.value = tk.notes
   }
 })
+
+// Its short id (WEB-12); a click copies the link that opens it.
+const shortRef = computed(() => (task.value ? taskRef(task.value) : ''))
+async function copyRef() {
+  try {
+    await navigator.clipboard.writeText(taskRefLink(shortRef.value))
+    toast.success(t('taskRef.copied', { ref: shortRef.value }))
+  } catch {
+    toast.error(t('taskRef.copyFailed'))
+  }
+}
 
 async function save(patch: TaskInput) {
   if (!task.value) return
@@ -468,6 +480,7 @@ async function startFocus() {
                 @keydown.enter.prevent="($event.target as HTMLTextAreaElement).blur()"
               />
               <p class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-text-2">
+                <button v-if="shortRef" type="button" class="task-ref" :title="t('taskRef.copy')" :aria-label="t('taskRef.copyLabel', { ref: shortRef })" data-testid="task-ref" @click="copyRef">{{ shortRef }}</button>
                 <span v-if="list" class="size-2 shrink-0 rounded-full" :style="{ background: list.color || 'var(--ws)' }" />
                 <span class="truncate">{{ list?.name }}<template v-if="workspace"> · {{ workspace.name }}</template></span>
               </p>
@@ -816,6 +829,18 @@ async function startFocus() {
 </template>
 
 <style scoped>
+.task-ref {
+  flex: none;
+  border-radius: 6px;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--fill);
+}
+.task-ref:hover {
+  color: var(--text);
+}
 /* One column: everything scrolls, Delete / Start focus stay at the bottom.
    Wide (a task with its activity): the details on the left — header, the
    fields scrolling, the buttons — and the activity on the right. */

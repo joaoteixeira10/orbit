@@ -227,6 +227,8 @@ it you only see workspaces you're invited to.
 **Settings** (`⋯` next to its name → Workspace settings), three tabs:
 
 - **General** — name, description, colour and icon (saved as you type);
+  **Task key** (with Tasks on; owners) — the letters of its tasks' short
+  ids, *WEB* in *WEB-12* (see [Short ids](#short-ids-web-12));
   **Archive workspace** (read-only, moved to Archived; **Restore workspace**
   brings it back); **Delete workspace** (type its name to confirm — everything
   in it is deleted for everyone); **Export workspace** (owners) — a
@@ -924,7 +926,7 @@ rule in words ("Every other Tuesday").
 **Complete** with the round checkbox (it fades after a moment; the eye button
 shows or hides completed tasks). **Click a task** (anywhere but its
 checkbox) to open its details — rename it there, in the title. At the top:
-its list, the title, **Add notes…**, and a bar that says how its date stands
+its short id, its list, the title, **Add notes…**, and a bar that says how its date stands
 (*Overdue by 4 days* in red, *Due today*, *Due in 3 days*, *No date*) with
 **Today**, **Tomorrow** and **Next week** to set it. Then:
 
@@ -1025,6 +1027,24 @@ details): when work on it begins. Lists then show it as a span (*Mon –
 Friday*), and the Timeline draws a bar from start to due. A start after the
 due date moves the due date along (and the other way round); a repeating
 task's start moves with it.
+
+### Short ids (WEB-12)
+
+Every task has a **short id**: its workspace's **key** and a number —
+*WEB-12*, the twelfth task made in it. The key starts as the workspace
+name's initials (*Web Launch* → *WL*; a one-word name, its first three
+letters), one your other workspaces don't have; the owner changes it in
+Workspace settings → **Task key** (a letter, then up to five letters or
+digits). Changing it changes every id; the numbers stay. A task keeps its
+number when it moves to another list, and a deleted task's number is never
+given again. A task linked to a git issue shows its **#123** too.
+
+The id is on each card of the Board and at the top of the task's details:
+click it there to copy a link, `https://<your Orbit>/t/WEB-12`, that opens
+the task (when two of your workspaces share a key, the link asks which).
+⌘K finds a task by its id (*web-12* works too), and the
+[assistants](#25-your-settings) and the API take it wherever they take
+a task.
 
 ### Git: issues as tasks
 

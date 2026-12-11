@@ -131,12 +131,17 @@ func TestWorkspaceExportImport(t *testing.T) {
 		Title       string   `json:"title"`
 		AssigneeIDs []string `json:"assignee_ids"`
 		ParentID    *string  `json:"parent_id"`
+		Ref         string   `json:"ref"`
 	}
 	decode(t, authdo(r, "GET", nb+"/tasks", "", bob), &tasks)
 	var revise string
 	for _, x := range tasks {
 		if x.Title == "Revise chapter 3" {
 			revise = x.ID
+			// Its short id came along (the key, and the number).
+			if !strings.HasSuffix(x.Ref, "-1") {
+				t.Errorf("ref: %q", x.Ref)
+			}
 			if len(x.AssigneeIDs) != 1 || x.AssigneeIDs[0] != bobID {
 				t.Errorf("assignees: %v", x.AssigneeIDs)
 			}

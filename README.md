@@ -19,9 +19,11 @@ and season themes.
   them (`120 + 35 =`).
 - **Tasks** — Reminders-style lists with due dates and times, repeats,
   priorities, tags, sub-tasks, several people, notes in Markdown, files,
-  comments with @mentions, smart lists (and your own, saved from a filter).
-  Quick add understands "Essay tomorrow 14:30 !! #maths" and "Bins every
-  other Tuesday".
+  comments with @mentions, smart lists (and your own, saved from a filter),
+  short ids like `WEB-12` (and `/t/WEB-12` links), and a history of each
+  change, from what it was to what it became. Quick add understands "Essay
+  tomorrow 14:30 !! #maths" and "Bins every other Tuesday"; keyboard
+  shortcuts move, finish, prioritise and assign tasks (**?** lists them).
 - **Board, Timeline, Charts** — Tasks' other views, a switch away (each
   list opens as you last showed it): the same tasks as kanban columns (with
   sprints: a board shows the current one, the backlog or everything), as bars on

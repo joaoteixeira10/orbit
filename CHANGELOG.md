@@ -8,6 +8,13 @@ merge, not at release time.
 
 ### Added
 
+- **Short task ids, like `WEB-12`**: each workspace has a task key (its
+  name's initials at first; the owner changes it in Workspace settings)
+  and numbers its tasks in order — a task keeps its number when it moves
+  list, and a number never comes back. On each card and at the top of the
+  task's details (a click copies a `/t/WEB-12` link that opens it); ⌘K and
+  search find it; the API, MCP and the assistant take it for a task. Tasks
+  already there are numbered oldest first when you upgrade.
 - **A task's history says what it was**: *Priority: low → high*, the old
   and new name, date, start, estimate, status and list; the tags added and
   taken off; sprint and parent changes; and on the parent, its sub-tasks

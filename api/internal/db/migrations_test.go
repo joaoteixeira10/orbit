@@ -3,6 +3,7 @@ package db
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/joaoteixeira10/orbit/api/internal/feature"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
@@ -113,5 +114,39 @@ func TestKeepFeatureDefaults(t *testing.T) {
 	}
 	if !feature.Enabled(g, feature.GitIntegration) || !feature.Enabled(g, feature.ConnectedApps) {
 		t.Fatalf("an older instance lost its integrations: %v", feature.All(g))
+	}
+}
+
+// TestNumberTasks: older workspaces get a key (their creator's two don't
+// share one) and their tasks numbers, oldest first; run again, nothing
+// changes; a new task then takes the next number.
+func TestNumberTasks(t *testing.T) {
+	g := emptyDB(t)
+	if err := g.AutoMigrate(&models.Workspace{}, &models.Task{}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	g.Exec("INSERT INTO workspaces (id, name, created_by, created_at, task_key, task_seq) VALUES ('w1','Home','u1',?,'',0), ('w2','Hobbies','u1',?,'',0)", now, now.Add(time.Second))
+	for i, id := range []string{"t3", "t1", "t2"} {
+		g.Exec("INSERT INTO tasks (id, workspace_id, list_id, column_id, title, created_at, number) VALUES (?, 'w1', 'l', 'c', ?, ?, 0)", id, id, now.Add(time.Duration(i)*time.Minute))
+	}
+	for range 2 {
+		if err := numberTasks(g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var ws []models.Workspace
+	g.Order("created_at").Find(&ws)
+	if ws[0].TaskKey != "HOM" || ws[1].TaskKey != "HOB" || ws[0].TaskSeq != 3 {
+		t.Fatalf("workspaces: %+v", ws)
+	}
+	var ts []models.Task
+	g.Order("number").Find(&ts)
+	if len(ts) != 3 || ts[0].ID != "t3" || ts[2].ID != "t2" || ts[2].Number != 3 {
+		t.Fatalf("tasks: %+v", ts)
+	}
+	nt := models.Task{WorkspaceID: "w1", ListID: "l", ColumnID: "c", Title: "new"}
+	if err := g.Create(&nt).Error; err != nil || nt.Number != 4 {
+		t.Fatalf("a new task: %d %v", nt.Number, err)
 	}
 }

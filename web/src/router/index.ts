@@ -51,6 +51,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'files/f/:id', name: 'my-file', component: () => import('@/views/FileView.vue') },
       // Shared from another app (the share sheet): saved as a Quick Note.
       { path: 'share', name: 'share', component: () => import('@/views/ShareView.vue') },
+      // A task by its short id (WEB-12).
+      { path: 't/:ref', name: 'task-ref', component: () => import('@/views/TaskRefView.vue') },
       { path: 'w/:ws', name: 'ws', component: () => import('@/views/HomeView.vue') },
       { path: 'w/:ws/f/:id', name: 'ws-file', component: () => import('@/views/FileView.vue') },
       { path: 'w/:ws/tasks/:list?', name: 'ws-tasks', component: () => import('@/views/TasksView.vue') },

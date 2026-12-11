@@ -72,7 +72,7 @@ func mcpToolByName(name string) *mcpTool {
 var (
 	pWS   = mcpProp{Type: "string", Description: "The workspace's id (from list_workspaces)"}
 	pPage = mcpProp{Type: "string", Description: "The page's id"}
-	pTask = mcpProp{Type: "string", Description: "The task's id"}
+	pTask = mcpProp{Type: "string", Description: "The task's id, or its short id (WEB-12)"}
 	pDate = func(what string) mcpProp {
 		return mcpProp{Type: "string", Description: what + " (YYYY-MM-DD; empty clears it)"}
 	}
@@ -176,7 +176,7 @@ var mcpTools = []mcpTool{
 			if err := m.do("GET", "/search", q, nil, &hits); err != nil {
 				return nil, err
 			}
-			return items(keep(hits, "kind", "id", "workspace_id", "title", "snippet", "list_id", "due", "done")), nil
+			return items(keep(hits, "kind", "id", "ref", "workspace_id", "title", "snippet", "list_id", "due", "done")), nil
 		},
 	},
 	{
@@ -417,7 +417,7 @@ var mcpTools = []mcpTool{
 					t["notes"] = clip(n, 300)
 				}
 			}
-			return items(keep(ts, "id", "title", "list_id", "parent_id", "due", "due_time", "start", "priority", "estimate", "tags", "assignee_ids", "done", "notes", "comment_count")), nil
+			return items(keep(ts, "id", "ref", "title", "list_id", "parent_id", "due", "due_time", "start", "priority", "estimate", "tags", "assignee_ids", "done", "notes", "comment_count")), nil
 		},
 	},
 	{
@@ -440,7 +440,7 @@ var mcpTools = []mcpTool{
 			if err := m.do("POST", "/workspaces/"+a.str("workspace_id")+"/tasks", nil, body, &t); err != nil {
 				return nil, err
 			}
-			return keepOne(t, "id", "title", "list_id", "due", "due_time", "priority"), nil
+			return keepOne(t, "id", "ref", "title", "list_id", "due", "due_time", "priority"), nil
 		},
 	},
 	{

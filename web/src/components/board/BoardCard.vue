@@ -7,6 +7,7 @@ import GitBadge from '@/components/tasks/GitBadge.vue'
 import type { Member, Task } from '@/api/planner'
 import { dueLabel, isOverdue, repeatLabel } from '@/lib/dates'
 import { firstLine } from '@/lib/markdown'
+import { taskRef } from '@/lib/taskRef'
 
 // One card on the board: a raised tile with the title (and its priority),
 // the first line of the notes, then a line of details — due (red when
@@ -26,7 +27,8 @@ const overdue = computed(() => isOverdue(props.task.due, props.task.due_time, pr
 const prio = computed(() => '!'.repeat(props.task.priority))
 const note = computed(() => firstLine(props.task.notes))
 const who = computed(() => (props.assignees ?? []).map((m) => m.display_name || m.username).join(', '))
-const hasMeta = computed(() => !!props.task.git_number || !!due.value || !!props.task.repeat || props.task.tags.length > 0 || props.subtasks.total > 0 || !!who.value || props.task.comment_count > 0)
+const ref = computed(() => taskRef(props.task))
+const hasMeta = computed(() => !!ref.value || !!props.task.git_number || !!due.value || !!props.task.repeat || props.task.tags.length > 0 || props.subtasks.total > 0 || !!who.value || props.task.comment_count > 0)
 </script>
 
 <template>
@@ -39,6 +41,7 @@ const hasMeta = computed(() => !!props.task.git_number || !!due.value || !!props
     </div>
     <p v-if="note" class="note">{{ note }}</p>
     <div v-if="hasMeta" class="meta">
+      <span v-if="ref" class="ref" data-testid="card-ref">{{ ref }}</span>
       <span v-if="due" class="chip" :class="{ late: overdue }"><Calendar class="h-3 w-3" />{{ due }}</span>
       <span v-if="task.repeat" class="inline-flex items-center" :title="repeatLabel(task.repeat)" :aria-label="repeatLabel(task.repeat)"><Repeat class="h-3.5 w-3.5" /></span>
       <span
@@ -58,6 +61,12 @@ const hasMeta = computed(() => !!props.task.git_number || !!due.value || !!props
 </template>
 
 <style scoped>
+.ref {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+}
 .board-card {
   display: block;
   padding: 10px 12px;

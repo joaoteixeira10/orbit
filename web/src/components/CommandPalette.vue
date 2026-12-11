@@ -122,7 +122,7 @@ const results = computed<Item[]>(() =>
     if (h.kind === 'page')
       return { key: 'p-' + h.id, label: h.title || t('pages.untitled'), sub: h.snippet ? `${where} · ${h.snippet}` : where, icon: h.icon || FileText, run: () => router.push({ name: 'ws-page', params: { ws: h.workspace_id, page: h.id } }) }
     if (h.kind === 'task')
-      return { key: 't-' + h.id, label: h.title, sub: [where, h.due ? relDay(h.due) : ''].filter(Boolean).join(' · '), icon: h.done ? CheckCircle2 : Circle, done: h.done, run: () => router.push({ name: 'ws-tasks', params: { ws: h.workspace_id, list: h.list_id }, query: { task: h.id } }) }
+      return { key: 't-' + h.id, label: h.title, sub: [h.number && w?.task_key ? `${w.task_key}-${h.number}` : '', where, h.due ? relDay(h.due) : ''].filter(Boolean).join(' · '), icon: h.done ? CheckCircle2 : Circle, done: h.done, run: () => router.push({ name: 'ws-tasks', params: { ws: h.workspace_id, list: h.list_id }, query: { task: h.id } }) }
     if (h.kind === 'note') {
       // A personal note (no workspace) is in Quick Notes.
       const at = h.workspace_id ? where : t('notes.mine.title')

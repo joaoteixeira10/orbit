@@ -22,6 +22,7 @@ function task(p: Partial<Task> = {}): Task {
   return {
     id: String(++n),
     workspace_id: 'w',
+    number: n,
     list_id: 'L',
     column_id: 'todo',
     parent_id: null,

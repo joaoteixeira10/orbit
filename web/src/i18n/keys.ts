@@ -1,5 +1,15 @@
 // Keyboard shortcuts: the ? sheet, the ⌘K commands and what each one said.
+// And tasks' short ids (WEB-12).
 export const keysEn = {
+  taskRef: {
+    copy: 'Copy the link to this task',
+    copyLabel: '{ref}: copy the link',
+    copied: 'The link to {ref} is copied',
+    copyFailed: 'Couldn’t copy the link',
+    none: 'No task {ref}',
+    noneHint: 'Not in your workspaces — or its workspace’s key changed.',
+    several: '{ref} is in more than one of your workspaces',
+  },
   keys: {
     title: 'Keyboard shortcuts',
     open: 'Keyboard shortcuts',
@@ -39,6 +49,15 @@ export const keysEn = {
 }
 
 export const keysPt: typeof keysEn = {
+  taskRef: {
+    copy: 'Copiar a ligação para esta tarefa',
+    copyLabel: '{ref}: copiar a ligação',
+    copied: 'A ligação para {ref} foi copiada',
+    copyFailed: 'Não foi possível copiar a ligação',
+    none: 'Não há tarefa {ref}',
+    noneHint: 'Não está nos seus espaços — ou a chave do espaço mudou.',
+    several: '{ref} está em mais de um dos seus espaços',
+  },
   keys: {
     title: 'Atalhos de teclado',
     open: 'Atalhos de teclado',

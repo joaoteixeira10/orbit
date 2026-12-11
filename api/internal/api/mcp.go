@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/version"
 
 	"github.com/gin-gonic/gin"
@@ -167,6 +168,7 @@ func (h *Handlers) mcpOne(call *mcpCall, req mcpRequest) (mcpResponse, bool) {
 				return res, true
 			}
 		}
+		h.resolveTaskRefs(call.c, p.Arguments)
 		out, err := t.Run(call, mcpArgs(p.Arguments))
 		if err != nil {
 			res.Result = mcpText(err.Error(), true)
@@ -353,4 +355,26 @@ func clip(s string, n int) string {
 		return string(r[:n]) + "…"
 	}
 	return s
+}
+
+// taskArgs are the tool arguments that name a task.
+var taskArgs = []string{"task_id", "parent_id", "after_id"}
+
+// resolveTaskRefs swaps a short id ("WEB-12") in a tool's task arguments for
+// the task's id, found in the caller's workspaces (left as it is when it
+// names none, or more than one: the call then fails as for any unknown id).
+func (h *Handlers) resolveTaskRefs(c *gin.Context, args map[string]any) {
+	var wsIDs []string
+	for _, k := range taskArgs {
+		v, _ := args[k].(string)
+		if _, _, ok := models.ParseTaskRef(v); !ok {
+			continue
+		}
+		if wsIDs == nil {
+			wsIDs = h.myWorkspaceIDs(c, false)
+		}
+		if ts := h.tasksByRef(v, wsIDs); len(ts) == 1 {
+			args[k] = ts[0].ID
+		}
+	}
 }

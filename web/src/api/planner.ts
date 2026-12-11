@@ -51,6 +51,7 @@ export interface Workspace {
   holidays: string // the country whose public holidays its calendar shows ("" none)
   assistant_off: boolean // the built-in assistant is kept out of it
   assistant_notes: string // what the assistant is told about it
+  task_key: string // its tasks' short ids: WEB in WEB-12
   created_at: string
   updated_at: string
 }
@@ -154,6 +155,8 @@ export interface GitMilestone {
 export interface Task {
   id: string
   workspace_id: string
+  number: number // its place in its workspace's count: 12 in WEB-12
+  ref?: string // its short id, as the server had it
   list_id: string
   column_id: string
   parent_id: string | null
@@ -374,6 +377,7 @@ export interface SearchHit {
   title: string
   icon?: string
   snippet?: string
+  number?: number // a task's (with its workspace's key, its short id)
   due?: string | null
   done?: boolean
   start?: string
@@ -413,7 +417,7 @@ export const workspacesApi = {
   get: (id: string) => api<{ workspace: Workspace; members: Member[] }>(`/workspaces/${id}`),
   create: (b: { name: string; icon?: string; color?: string; kind?: WorkspaceKind; description?: string; modules?: ModuleKey[]; starter?: boolean; locale?: string }) =>
     api<Workspace>('/workspaces', { method: 'POST', body: j(b) }),
-  update: (id: string, b: Partial<{ name: string; icon: string; color: string; description: string; modules: ModuleKey[]; archived: boolean; grade_scale: number; holidays: string; assistant_off: boolean; assistant_notes: string }>) =>
+  update: (id: string, b: Partial<{ name: string; icon: string; color: string; description: string; modules: ModuleKey[]; archived: boolean; grade_scale: number; holidays: string; assistant_off: boolean; assistant_notes: string; task_key: string }>) =>
     api<Workspace>(`/workspaces/${id}`, { method: 'PUT', body: j(b) }),
   remove: (id: string) => api<void>(`/workspaces/${id}`, { method: 'DELETE' }),
   // A whole workspace as a file (transfer) and back (import), between Orbits.
@@ -589,6 +593,8 @@ export const tasksApi = {
   create: (ws: string, b: TaskInput) => api<Task>(`/workspaces/${ws}/tasks`, { method: 'POST', body: j(b) }),
   update: (id: string, b: TaskInput) => api<{ task: Task; repeated: boolean; shifted?: number }>(`/tasks/${id}`, { method: 'PUT', body: j(b) }),
   move: (id: string, b: { column_id: string; list_id?: string; after_id?: string }) => api<Task>(`/tasks/${id}/move`, { method: 'POST', body: j(b) }),
+  // The task a short id (WEB-12) names in my workspaces (more than one when two have that key).
+  byRef: (ref: string) => api<{ id: string; workspace_id: string; list_id: string; title: string; ref: string }[]>(`/tasks/ref/${encodeURIComponent(ref)}`),
   remove: (id: string) => api<void>(`/tasks/${id}`, { method: 'DELETE' }),
 }
 

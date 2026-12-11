@@ -464,6 +464,7 @@ func (h *Handlers) assistantChat(api http.Handler) gin.HandlerFunc {
 			if t == nil {
 				return "there's no such tool here: " + tool, true
 			}
+			h.resolveTaskRefs(c, args)
 			for _, k := range t.Required {
 				if v, ok := args[k]; !ok || v == nil || v == "" {
 					return "missing argument: " + k, true

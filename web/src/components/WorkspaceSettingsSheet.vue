@@ -54,6 +54,20 @@ const color = ref('')
 const description = ref('')
 const notes = ref('')
 const modules = ref<ModuleKey[]>([])
+// The letters of its tasks' short ids (WEB in WEB-12), saved on Enter or
+// leaving the field.
+const taskKey = ref('')
+const keyOk = computed(() => /^[A-Z][A-Z0-9]{0,5}$/.test(taskKey.value))
+function saveKey() {
+  taskKey.value = taskKey.value.trim().toUpperCase()
+  if (!ws.value || taskKey.value === ws.value.task_key) return
+  if (!keyOk.value) {
+    taskKey.value = ws.value.task_key
+    toast.error(t('ws.taskKeyBad'))
+    return
+  }
+  void save({ task_key: taskKey.value })
+}
 
 // Filled in as it opens, and again if it was opened before the workspace had
 // loaded, or is asked for another workspace or tab while open.
@@ -67,6 +81,7 @@ watch(
     color.value = ws.value.color
     description.value = ws.value.description
     notes.value = ws.value.assistant_notes ?? ''
+    taskKey.value = ws.value.task_key ?? ''
     modules.value = [...ws.value.modules]
     await Promise.all([wss.loadCatalog(), wss.loadMembers(props.wsId)]).catch(() => {})
   },
@@ -221,6 +236,25 @@ async function destroy() {
           <div class="group-row">
             <span class="flex-1 text-[14px]">{{ t('ws.template') }}</span>
             <span class="text-[14px] text-text-2">{{ t(`templates.${ws.kind}.name`) }}</span>
+          </div>
+          <div v-if="ws.modules.includes('tasks')" class="group-row">
+            <label class="min-w-0 flex-1" for="ws-task-key">
+              <span class="block text-[14px]">{{ t('ws.taskKey') }}</span>
+              <span class="block text-[12px] text-text-3">{{ t('ws.taskKeyHint', { ref: `${taskKey || ws.task_key}-12` }) }}</span>
+            </label>
+            <Input
+              id="ws-task-key"
+              v-model="taskKey"
+              class="w-24! text-center uppercase tabular-nums"
+              :disabled="!isOwner"
+              maxlength="6"
+              autocapitalize="characters"
+              spellcheck="false"
+              :aria-invalid="!keyOk"
+              data-testid="ws-task-key"
+              @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+              @blur="saveKey"
+            />
           </div>
         </div>
 

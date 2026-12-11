@@ -343,6 +343,7 @@ func (h *Handlers) createWorkspace(c *gin.Context) {
 	}
 	uid := auth.UserID(c)
 	ws := models.Workspace{Name: req.Name, Icon: req.Icon, Color: req.Color, Kind: tpl.Kind, Description: req.Description, Modules: encodeList(modules), CreatedBy: uid}
+	ws.TaskKey = models.FreeTaskKey(models.TaskKeyFrom(req.Name), h.taskKeysOf(uid, ""))
 	var member models.WorkspaceMember
 	err := h.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&ws).Error; err != nil {
@@ -443,6 +444,20 @@ type updateWorkspaceRequest struct {
 	// The built-in assistant: kept out of it, and what it's told about it.
 	AssistantOff   *bool   `json:"assistant_off"`
 	AssistantNotes *string `json:"assistant_notes" binding:"omitempty,max=2000"`
+	// TaskKey: the letters of its tasks' short ids ("WEB" in WEB-12).
+	TaskKey *string `json:"task_key"`
+}
+
+// taskKeysOf: the task keys of user's workspaces (but except).
+func (h *Handlers) taskKeysOf(user, except string) map[string]bool {
+	var keys []string
+	h.db.Model(&models.Workspace{}).Joins("JOIN workspace_members ON workspace_members.workspace_id = workspaces.id").
+		Where("workspace_members.user_id = ? AND workspaces.id <> ?", user, except).Pluck("workspaces.task_key", &keys)
+	out := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		out[k] = true
+	}
+	return out
 }
 
 // updateWorkspace changes a workspace's settings (owners).
@@ -505,6 +520,14 @@ func (h *Handlers) updateWorkspace(c *gin.Context) {
 	}
 	if req.AssistantOff != nil {
 		up["assistant_off"] = *req.AssistantOff
+	}
+	if req.TaskKey != nil {
+		k := strings.ToUpper(strings.TrimSpace(*req.TaskKey))
+		if !models.ValidTaskKey(k) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "the task key is a letter, then up to five letters or digits"})
+			return
+		}
+		up["task_key"] = k
 	}
 	if req.AssistantNotes != nil {
 		up["assistant_notes"] = strings.TrimSpace(*req.AssistantNotes)

@@ -348,6 +348,7 @@ type taskResponse struct {
 	WaitsOn     []string `json:"waits_on"`    // tasks it starts after
 	Done        bool     `json:"done"`
 	Comments    int64    `json:"comment_count"`
+	Ref         string   `json:"ref,omitempty"` // its short id, "WEB-12"
 	// GitError: the change is saved but didn't reach the linked issue (the
 	// sync tries again).
 	GitError string `json:"git_error,omitempty"`
@@ -362,14 +363,33 @@ func toTaskResponse(t models.Task) taskResponse {
 	return r
 }
 
-// counted fills in how many comments each task has (one query).
+// counted fills in how many comments each task has, and its short id (a
+// query each).
 func (h *Handlers) counted(rs []taskResponse) []taskResponse {
 	if len(rs) == 0 {
 		return rs
 	}
 	ids := make([]string, len(rs))
+	wsSet := map[string]bool{}
 	for i, r := range rs {
 		ids[i] = r.ID
+		wsSet[r.WorkspaceID] = true
+	}
+	wsIDs := make([]string, 0, len(wsSet))
+	for id := range wsSet {
+		wsIDs = append(wsIDs, id)
+	}
+	var keys []struct {
+		ID      string
+		TaskKey string
+	}
+	h.db.Model(&models.Workspace{}).Select("id", "task_key").Where("id IN ?", wsIDs).Scan(&keys)
+	key := make(map[string]string, len(keys))
+	for _, k := range keys {
+		key[k.ID] = k.TaskKey
+	}
+	for i := range rs {
+		rs[i].Ref = models.TaskRef(key[rs[i].WorkspaceID], rs[i].Number)
 	}
 	var rows []struct {
 		TaskID string

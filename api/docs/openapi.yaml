@@ -6643,6 +6643,29 @@ paths:
       summary: Move a task on a board
       tags:
         - tasks
+  /tasks/ref/{ref}:
+    get:
+      parameters:
+        - description: Short id, e.g. WEB-12
+          in: path
+          name: ref
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/api.taskRefHit'
+                type: array
+          description: OK
+      security:
+        - BearerAuth: []
+      summary: Find a task by its short id
+      tags:
+        - tasks
   /uploads:
     get:
       parameters:
@@ -12769,9 +12792,15 @@ components:
           type: string
         list_id:
           type: string
+        number:
+          description: 'a task''s: with its workspace''s key, its short id'
+          type: integer
         on_id:
           type: string
         on_kind:
+          type: string
+        ref:
+          description: a task's short id, "WEB-12"
           type: string
         snippet:
           type: string
@@ -13147,6 +13176,19 @@ components:
         tag:
           type: string
       type: object
+    api.taskRefHit:
+      properties:
+        id:
+          type: string
+        list_id:
+          type: string
+        ref:
+          type: string
+        title:
+          type: string
+        workspace_id:
+          type: string
+      type: object
     api.taskRequest:
       properties:
         after_id:
@@ -13306,6 +13348,11 @@ components:
           type: string
         notes:
           type: string
+        number:
+          description: |-
+            Number is its place in its workspace's count (WEB-12's 12), given
+            when it's made and kept when it moves to another list.
+          type: integer
         parent_id:
           type: string
         priority:
@@ -13313,6 +13360,9 @@ components:
           type: integer
         rank:
           type: number
+        ref:
+          description: its short id, "WEB-12"
+          type: string
         repeat:
           type: string
         sprint_id:
@@ -13706,6 +13756,9 @@ components:
         name:
           maxLength: 120
           type: string
+        task_key:
+          description: 'TaskKey: the letters of its tasks'' short ids ("WEB" in WEB-12).'
+          type: string
       type: object
     api.uploadResponse:
       properties:
@@ -13907,6 +13960,12 @@ components:
         position:
           type: number
         role:
+          type: string
+        task_key:
+          description: |-
+            TaskKey and a task's Number make its short id, "WEB-12". The owner
+            picks the key (letters, then digits; at first the name's initials);
+            TaskSeq is the last number given, so a number never comes back.
           type: string
         updated_at:
           type: string

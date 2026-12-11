@@ -144,6 +144,8 @@ type searchHit struct {
 	Done        bool       `json:"done,omitempty"`
 	Start       *time.Time `json:"start,omitempty"`
 	ListID      string     `json:"list_id,omitempty"`
+	Number      int        `json:"number,omitempty"` // a task's: with its workspace's key, its short id
+	Ref         string     `json:"ref,omitempty"`    // a task's short id, "WEB-12"
 	// A file: the folder it shows in, and what it's on (an attachment).
 	FolderID string `json:"folder_id,omitempty"`
 	OnKind   string `json:"on_kind,omitempty"`
@@ -184,8 +186,10 @@ func (h *Handlers) search(c *gin.Context) {
 		}
 		wsIDs = []string{ws}
 	}
+	// A short id ("WEB-12"): that task first.
+	byRef := h.refHits(q, wsIDs)
 	if search.Ready() {
-		c.JSON(http.StatusOK, ownHits(c, h.searchIndex(c, q, wsIDs)))
+		c.JSON(http.StatusOK, ownHits(c, h.withTaskNumbers(withRefHits(byRef, h.searchIndex(c, q, wsIDs)))))
 		return
 	}
 	// No workspaces: "IN ?" matches nothing, and the caller's own notes still
@@ -238,7 +242,119 @@ func (h *Handlers) search(c *gin.Context) {
 		s := e.StartsAt
 		out = append(out, searchHit{Kind: "event", ID: e.ID, WorkspaceID: e.WorkspaceID, Title: e.Title, Start: &s})
 	}
-	c.JSON(http.StatusOK, ownHits(c, out))
+	c.JSON(http.StatusOK, ownHits(c, h.withTaskNumbers(withRefHits(byRef, out))))
+}
+
+// tasksByRef finds the tasks a short id names in the workspaces given (one
+// in each workspace with that key).
+func (h *Handlers) tasksByRef(ref string, wsIDs []string) []models.Task {
+	key, n, ok := models.ParseTaskRef(ref)
+	if !ok || len(wsIDs) == 0 {
+		return nil
+	}
+	var ts []models.Task
+	h.db.Joins("JOIN workspaces ON workspaces.id = tasks.workspace_id").
+		Where("tasks.workspace_id IN ? AND workspaces.task_key = ? AND tasks.number = ?", wsIDs, key, n).
+		Order("tasks.created_at").Find(&ts)
+	return ts
+}
+
+// refHits: the tasks q names, when it's a short id.
+func (h *Handlers) refHits(q string, wsIDs []string) []searchHit {
+	var out []searchHit
+	for _, t := range h.tasksByRef(q, wsIDs) {
+		out = append(out, searchHit{Kind: "task", ID: t.ID, WorkspaceID: t.WorkspaceID, Title: t.Title, Snippet: planner.Snippet(t.Notes, "", 100), Due: t.Due, Done: t.CompletedAt != nil, ListID: t.ListID, Number: t.Number})
+	}
+	return out
+}
+
+// withRefHits puts first the tasks named by their short id (once).
+func withRefHits(first, rest []searchHit) []searchHit {
+	if len(first) == 0 {
+		return rest
+	}
+	seen := map[string]bool{}
+	for _, x := range first {
+		seen[x.ID] = true
+	}
+	out := append([]searchHit{}, first...)
+	for _, x := range rest {
+		if x.Kind != "task" || !seen[x.ID] {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// withTaskNumbers fills in the tasks' numbers (the index doesn't keep them)
+// and short ids.
+func (h *Handlers) withTaskNumbers(hits []searchHit) []searchHit {
+	var ids, wsIDs []string
+	for _, x := range hits {
+		if x.Kind == "task" {
+			ids = append(ids, x.ID)
+			wsIDs = append(wsIDs, x.WorkspaceID)
+		}
+	}
+	if len(ids) == 0 {
+		return hits
+	}
+	var keys []struct {
+		ID      string
+		TaskKey string
+	}
+	h.db.Model(&models.Workspace{}).Select("id", "task_key").Where("id IN ?", wsIDs).Scan(&keys)
+	key := make(map[string]string, len(keys))
+	for _, k := range keys {
+		key[k.ID] = k.TaskKey
+	}
+	var rows []struct {
+		ID     string
+		Number int
+	}
+	h.db.Model(&models.Task{}).Select("id", "number").Where("id IN ?", ids).Scan(&rows)
+	num := make(map[string]int, len(rows))
+	for _, r := range rows {
+		num[r.ID] = r.Number
+	}
+	for i := range hits {
+		if hits[i].Kind != "task" {
+			continue
+		}
+		if hits[i].Number == 0 {
+			hits[i].Number = num[hits[i].ID]
+		}
+		hits[i].Ref = models.TaskRef(key[hits[i].WorkspaceID], hits[i].Number)
+	}
+	return hits
+}
+
+// taskRefHit is a task a short id names, to open it.
+type taskRefHit struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	ListID      string `json:"list_id"`
+	Title       string `json:"title"`
+	Ref         string `json:"ref"`
+}
+
+// taskByRef finds the task a short id ("WEB-12") names in my workspaces —
+// more than one when two of them have the same key.
+//
+//	@Summary	Find a task by its short id
+//	@Tags		tasks
+//	@Produce	json
+//	@Security	BearerAuth
+//	@Param		ref	path	string	true	"Short id, e.g. WEB-12"
+//	@Success	200	{array}	taskRefHit
+//	@Router		/tasks/ref/{ref} [get]
+func (h *Handlers) taskByRef(c *gin.Context) {
+	out := []taskRefHit{}
+	key, _, _ := models.ParseTaskRef(c.Param("ref"))
+	for _, t := range h.tasksByRef(c.Param("ref"), h.myWorkspaceIDs(c, false)) {
+		out = append(out, taskRefHit{ID: t.ID, WorkspaceID: t.WorkspaceID, ListID: t.ListID, Title: t.Title, Ref: models.TaskRef(key, t.Number)})
+	}
+	c.JSON(http.StatusOK, out)
 }
 
 // ownHits leaves out the person's own things (no workspace) for a token

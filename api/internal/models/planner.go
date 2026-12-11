@@ -3,6 +3,8 @@ package models
 import (
 	"encoding/json"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 // ---- Workspaces -------------------------------------------------------------
@@ -42,6 +44,20 @@ type Workspace struct {
 	// AssistantNotes: what the assistant is told about it ("answer in
 	// Portuguese", "pages here are lesson plans").
 	AssistantNotes string `gorm:"size:2000" json:"assistant_notes"`
+	// TaskKey and a task's Number make its short id, "WEB-12". The owner
+	// picks the key (letters, then digits; at first the name's initials);
+	// TaskSeq is the last number given, so a number never comes back.
+	TaskKey string `gorm:"size:6;not null;default:''" json:"task_key"`
+	TaskSeq int    `gorm:"not null;default:0" json:"-"`
+}
+
+// BeforeCreate gives a new workspace its id and, without one, a task key
+// from its name.
+func (w *Workspace) BeforeCreate(tx *gorm.DB) error {
+	if w.TaskKey == "" {
+		w.TaskKey = TaskKeyFrom(w.Name)
+	}
+	return w.Base.BeforeCreate(tx)
 }
 
 // WorkspaceMember gives one user a role in one workspace. Position is that
@@ -248,7 +264,10 @@ type TaskList struct {
 // instead of closing it. Rank orders tasks inside their column.
 type Task struct {
 	Base
-	WorkspaceID string  `gorm:"size:36;not null;index" json:"workspace_id"`
+	WorkspaceID string `gorm:"size:36;not null;index;index:idx_task_ws_number,priority:1" json:"workspace_id"`
+	// Number is its place in its workspace's count (WEB-12's 12), given
+	// when it's made and kept when it moves to another list.
+	Number      int     `gorm:"not null;default:0;index:idx_task_ws_number,priority:2" json:"number"`
 	ListID      string  `gorm:"size:36;not null;index" json:"list_id"`
 	ColumnID    string  `gorm:"size:36;not null" json:"column_id"`
 	ParentID    *string `gorm:"size:36;index" json:"parent_id"`
@@ -296,6 +315,30 @@ type Task struct {
 	// WaitsOn: tasks of the workspace it starts after (finish-to-start), a
 	// JSON list of ids. See WaitsOnList / SetWaitsOn.
 	WaitsOn string `gorm:"type:text" json:"-"`
+}
+
+// BeforeCreate gives a new task its id and the next number of its
+// workspace (one it brings, as from an import, moves the count past it).
+// One statement, so two tasks made at once never get the same number.
+func (t *Task) BeforeCreate(tx *gorm.DB) error {
+	if err := t.Base.BeforeCreate(tx); err != nil {
+		return err
+	}
+	if t.WorkspaceID == "" {
+		return nil
+	}
+	db := tx.Session(&gorm.Session{NewDB: true})
+	if t.Number > 0 {
+		return db.Exec("UPDATE workspaces SET task_seq = ? WHERE id = ? AND task_seq < ?", t.Number, t.WorkspaceID, t.Number).Error
+	}
+	var n []int
+	if err := db.Raw("UPDATE workspaces SET task_seq = task_seq + 1 WHERE id = ? RETURNING task_seq", t.WorkspaceID).Scan(&n).Error; err != nil {
+		return err
+	}
+	if len(n) == 1 {
+		t.Number = n[0]
+	}
+	return nil
 }
 
 // ---- Quick notes ------------------------------------------------------------

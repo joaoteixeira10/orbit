@@ -37,6 +37,7 @@ var migrations = []migration{
 	{5, "members from before groups: their role is their own", directRoles},
 	{6, "files from before versions: each its own first", fileLineage},
 	{7, "feature flags: an instance from before keeps the integrations it had on", keepFeatureDefaults},
+	{8, "tasks get short ids: each workspace a key, its tasks numbered", numberTasks},
 }
 
 // ErrNewerDatabase: the database has a migration this version doesn't know,
@@ -112,4 +113,55 @@ func keepFeatureDefaults(tx *gorm.DB) error {
 		return nil
 	}
 	return feature.KeepLegacy(tx)
+}
+
+// numberTasks gives each workspace without one a task key (its name's
+// initials, not one its creator's other workspaces have) and numbers its
+// tasks without a number, oldest first, after the highest it has.
+func numberTasks(tx *gorm.DB) error {
+	var wss []models.Workspace
+	if err := tx.Order("created_at, id").Find(&wss).Error; err != nil {
+		return err
+	}
+	taken := map[string]map[string]bool{} // creator → keys
+	for _, w := range wss {
+		if w.TaskKey != "" {
+			if taken[w.CreatedBy] == nil {
+				taken[w.CreatedBy] = map[string]bool{}
+			}
+			taken[w.CreatedBy][w.TaskKey] = true
+		}
+	}
+	for _, w := range wss {
+		if w.TaskKey == "" {
+			if taken[w.CreatedBy] == nil {
+				taken[w.CreatedBy] = map[string]bool{}
+			}
+			k := models.FreeTaskKey(models.TaskKeyFrom(w.Name), taken[w.CreatedBy])
+			taken[w.CreatedBy][k] = true
+			if err := tx.Model(&models.Workspace{}).Where("id = ?", w.ID).UpdateColumn("task_key", k).Error; err != nil {
+				return err
+			}
+		}
+		var top struct{ Max *int }
+		tx.Model(&models.Task{}).Select("MAX(number) AS max").Where("workspace_id = ?", w.ID).Scan(&top)
+		n := 0
+		if top.Max != nil {
+			n = *top.Max
+		}
+		var ids []string
+		if err := tx.Model(&models.Task{}).Where("workspace_id = ? AND number = 0", w.ID).Order("created_at, id").Pluck("id", &ids).Error; err != nil {
+			return err
+		}
+		for _, id := range ids {
+			n++
+			if err := tx.Model(&models.Task{}).Where("id = ?", id).UpdateColumn("number", n).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Model(&models.Workspace{}).Where("id = ? AND task_seq < ?", w.ID, n).UpdateColumn("task_seq", n).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

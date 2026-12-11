@@ -6,6 +6,14 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **Going from task to task with the keyboard** (Board and Tasks): **J / K**
+  (or **↓ / ↑** on a card) the next and previous task, **H / L** (or
+  **← / →**) the column on either side — in Tasks, the next section. With a
+  task open, they open the next one in its place; closing it puts the focus
+  back on its card. In the **?** sheet with the rest.
+
 ## [0.16.0] - 2026-12-11
 
 ### Added

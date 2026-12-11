@@ -1,4 +1,4 @@
-import { ref, shallowRef, onMounted, onBeforeUnmount, nextTick, type Ref } from 'vue'
+import { ref, shallowRef, watch, onMounted, onBeforeUnmount, nextTick, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTasksStore } from '@/stores/tasks'
 import { useWorkspacesStore } from '@/stores/workspaces'
@@ -11,12 +11,19 @@ import type { Task } from '@/api/planner'
 // with the keyboard focus, else the one under the mouse. Nothing while
 // typing, while another sheet or menu is open, or on a phone; they can be
 // turned off (the ? sheet), for screen readers and voice control that send
-// keys of their own. Each one is also a ⌘K command, with its key beside it.
+// keys of their own. Each one is also a ⌘K command, with its key beside it
+// (but going from task to task: J K H L, or the arrows on a card).
 
-export type TaskAction = 'new' | 'open' | 'left' | 'right' | 'done' | 'p0' | 'p1' | 'p2' | 'p3' | 'me' | 'rename'
+export type TaskAction = 'down' | 'up' | 'colLeft' | 'colRight' | 'new' | 'open' | 'left' | 'right' | 'done' | 'p0' | 'p1' | 'p2' | 'p3' | 'me' | 'rename'
+export const NAV_ACTIONS: TaskAction[] = ['down', 'up', 'colLeft', 'colRight']
 
-// The keys, as the ? sheet and ⌘K show them (and what each press matches).
-export const TASK_KEYS: { action: TaskAction; keys: string[] }[] = [
+// The keys, as the ? sheet and ⌘K show them (and what each press matches);
+// alt: the same with the arrows, on a focused card or row.
+export const TASK_KEYS: { action: TaskAction; keys: string[]; alt?: string[] }[] = [
+  { action: 'down', keys: ['J'], alt: ['↓'] },
+  { action: 'up', keys: ['K'], alt: ['↑'] },
+  { action: 'colLeft', keys: ['H'], alt: ['←'] },
+  { action: 'colRight', keys: ['L'], alt: ['→'] },
   { action: 'new', keys: ['N'] },
   { action: 'open', keys: ['O'] },
   { action: 'left', keys: ['⇧', '←'] },
@@ -30,11 +37,20 @@ export const TASK_KEYS: { action: TaskAction; keys: string[] }[] = [
   { action: 'rename', keys: ['R'] },
 ]
 
-function actionOf(e: KeyboardEvent): TaskAction | '' {
+// onCard: the focus is on a card or row (where the plain arrows are ours).
+function actionOf(e: KeyboardEvent, onCard: boolean): TaskAction | '' {
   if (e.shiftKey && e.key === 'ArrowLeft') return 'left'
   if (e.shiftKey && e.key === 'ArrowRight') return 'right'
   if (e.shiftKey) return ''
+  if (onCard) {
+    const arrow = ({ ArrowDown: 'down', ArrowUp: 'up', ArrowLeft: 'colLeft', ArrowRight: 'colRight' } as const)[e.key as 'ArrowDown']
+    if (arrow) return arrow
+  }
   const k = e.key.toLowerCase()
+  if (k === 'j') return 'down'
+  if (k === 'k') return 'up'
+  if (k === 'h') return 'colLeft'
+  if (k === 'l') return 'colRight'
   if (k === 'n') return 'new'
   if (k === 'o') return 'open'
   if (k === 'x') return 'done'
@@ -107,6 +123,9 @@ export interface TaskKeysOptions {
   open: (id: string) => void
   close: () => void
   newTask: () => void
+  // How J and K go on at a group's end: 'columns' (the Board) stop there,
+  // 'rows' (the list's sections) go on into the next.
+  flow: 'columns' | 'rows'
 }
 
 // useTaskKeys wires the shortcuts on a page that shows tasks (cards or rows
@@ -159,6 +178,68 @@ export function useTaskKeys(o: TaskKeysOptions) {
     } else if (byMouse) lastId = ''
   }
 
+  // ---- Going from task to task: the cards and rows as the page shows them
+  // (in [data-task-group]s: a board's columns or lane cells, a list's
+  // sections), not the panel's sub-tasks.
+  function groups(): HTMLElement[][] {
+    return [...document.querySelectorAll<HTMLElement>('[data-task-group]')].map((g) => [...g.querySelectorAll<HTMLElement>('[data-task-id]')])
+  }
+  function focusCard(el: HTMLElement | undefined | null) {
+    if (!el) return
+    const f = el.matches('[tabindex]') ? el : el.querySelector<HTMLElement>('button, [tabindex]')
+    f?.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  function nav(a: TaskAction) {
+    const gs = groups()
+    const all = gs.flat()
+    if (!all.length) return
+    // Where we are: the focused card (a card shows in each of its lanes), else
+    // the one open or in hand.
+    const focused = (document.activeElement as HTMLElement | null)?.closest?.<HTMLElement>('[data-task-group] [data-task-id]') ?? null
+    const id = o.openId.value || idIn(focused) || lastId
+    const cur = focused && idIn(focused) === id ? focused : all.find((x) => x.dataset.taskId === id)
+    let next: HTMLElement | undefined
+    if (!cur) next = all[0]
+    else {
+      const gi = gs.findIndex((g) => g.includes(cur!))
+      const i = gs[gi].indexOf(cur)
+      if (a === 'down' || a === 'up') {
+        const by = a === 'down' ? 1 : -1
+        next = o.flow === 'rows' ? all[all.indexOf(cur) + by] : gs[gi][i + by]
+      } else {
+        // The next column (or section) with cards, at the same place or its last.
+        const by = a === 'colRight' ? 1 : -1
+        for (let j = gi + by; j >= 0 && j < gs.length; j += by) {
+          if (gs[j].length) {
+            next = o.flow === 'rows' ? gs[j][0] : gs[j][Math.min(i, gs[j].length - 1)]
+            break
+          }
+        }
+      }
+    }
+    const nid = next?.dataset.taskId
+    if (!next || !nid) return
+    lastId = nid
+    byMouse = false
+    // With the panel open, it shows that one instead.
+    if (o.openId.value) {
+      o.open(nid)
+      next.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    } else focusCard(next)
+  }
+  // The panel closed (O, Esc, ✕): the focus goes back to its card.
+  watch(o.openId, (now, before) => {
+    if (now || !before) return
+    void nextTick(() => {
+      // Unless something else took it: only from nowhere, another card, or
+      // the panel on its way out.
+      const el = document.activeElement as HTMLElement | null
+      if (el && el !== document.body && !el.closest('[data-task-group] [data-task-id], [role="dialog"]')) return
+      focusCard(groups().flat().find((x) => x.dataset.taskId === before))
+    })
+  })
+
   function editable(tk: Task) {
     const w = wss.byId(o.ws.value)
     if (!w || w.role === 'viewer' || w.archived_at || auth.privileges.read_only) return false
@@ -166,6 +247,7 @@ export function useTaskKeys(o: TaskKeysOptions) {
   }
 
   async function act(a: TaskAction, id?: string) {
+    if (NAV_ACTIONS.includes(a)) return nav(a)
     if (a === 'new') return o.newTask()
     const tk = id ? find(id) : target()
     if (!tk) return
@@ -223,10 +305,12 @@ export function useTaskKeys(o: TaskKeysOptions) {
   }
 
   function onKey(e: KeyboardEvent) {
-    if (!keysOn.value || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+    if (!keysOn.value || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
     if (typing(e.target) || blocked()) return
-    const a = actionOf(e)
-    if (!a) return
+    const onCard = !o.openId.value && !!(e.target as HTMLElement | null)?.closest?.('[data-task-group] [data-task-id]')
+    const a = actionOf(e, onCard)
+    // Held down, only going from task to task repeats.
+    if (!a || (e.repeat && !NAV_ACTIONS.includes(a))) return
     e.preventDefault()
     void act(a)
   }

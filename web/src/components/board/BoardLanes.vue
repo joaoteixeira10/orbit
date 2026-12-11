@@ -138,7 +138,7 @@ const over = (c: Column) => !!c.limit && (props.totals[c.id] ?? 0) > c.limit
       </button>
       <div v-show="!folded.has(l.key)" class="lane-row">
         <div v-for="c in columns" :key="c.id" class="cell">
-          <div :ref="(el) => setCell(`${c.id}|${l.key}`, el)" v-flip class="cell-cards" :data-group="`${c.id}|${l.key}`">
+          <div :ref="(el) => setCell(`${c.id}|${l.key}`, el)" v-flip class="cell-cards" :data-group="`${c.id}|${l.key}`" data-task-group>
             <BoardCard
               v-for="x in cards(c.id, l.key)"
               :key="x.id"

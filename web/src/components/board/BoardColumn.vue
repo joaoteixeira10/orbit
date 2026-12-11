@@ -194,7 +194,7 @@ function onComposerBlur() {
 
     <div ref="scroller" class="col-body" :class="{ composing: adding }">
       <div class="relative">
-        <div ref="cardsEl" v-flip class="cards" :data-group="column.id">
+        <div ref="cardsEl" v-flip class="cards" :data-group="column.id" data-task-group>
           <BoardCard
             v-for="c in cards"
             :key="c.id"

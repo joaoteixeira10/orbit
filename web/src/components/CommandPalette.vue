@@ -13,7 +13,7 @@ import { usePrefsStore } from '@/stores/prefs'
 import { useToastStore } from '@/stores/toast'
 import { relDay, fmtDate, parseDate } from '@/lib/dates'
 import { drawingsApi } from '@/components/draw/drawing'
-import { TASK_KEYS, taskPage, shortcutsOpen, touchOnly } from '@/lib/taskKeys'
+import { NAV_ACTIONS, TASK_KEYS, taskPage, shortcutsOpen, touchOnly } from '@/lib/taskKeys'
 
 // ⌘K / Ctrl+K: search pages, tasks, notes and events in every workspace, jump to a
 // workspace, or run a quick action. Arrows move, Enter opens, Esc closes.
@@ -99,7 +99,7 @@ const actions = computed<Item[]>(() => {
     const tk = keyed.value
     if (pg && tk)
       for (const k of TASK_KEYS) {
-        if (k.action === 'new') continue
+        if (k.action === 'new' || NAV_ACTIONS.includes(k.action)) continue
         out.push({ key: 'k-' + k.action, label: t(`keys.act.${k.action}`), sub: tk.title, icon: Keyboard, kbd: keyLabel(k.keys), run: () => pg.run(k.action, tk.id) })
       }
     if (wss.byId(currentWs.value)?.modules.includes('notes'))

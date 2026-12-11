@@ -51,7 +51,13 @@ const everywhere = computed(() => [
         <dl class="keys">
           <div v-for="k in TASK_KEYS" :key="k.action">
             <dt>{{ t(`keys.act.${k.action}`) }}</dt>
-            <dd><kbd v-for="x in k.keys" :key="x">{{ x }}</kbd></dd>
+            <dd>
+              <kbd v-for="x in k.keys" :key="x">{{ x }}</kbd>
+              <template v-if="k.alt">
+                <span class="or">{{ t('keys.or') }}</span>
+                <kbd v-for="x in k.alt" :key="x">{{ x }}</kbd>
+              </template>
+            </dd>
           </div>
         </dl>
       </section>
@@ -78,6 +84,7 @@ const everywhere = computed(() => [
 }
 .keys dd {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
 kbd {
@@ -89,6 +96,10 @@ kbd {
   font-family: inherit;
   font-size: 12px;
   color: var(--text-2);
+}
+.or {
+  font-size: 12px;
+  color: var(--text-3);
 }
 .off dl {
   opacity: 0.5;

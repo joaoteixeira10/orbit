@@ -1182,6 +1182,8 @@ the one under the mouse.
 
 | Key | Does |
 | --- | --- |
+| **J** / **K** (or **↓** / **↑** on a card) | The next / previous task: down the column on the Board, down the list (into the next section) in Tasks |
+| **H** / **L** (or **←** / **→** on a card) | The column on the left / right (the same place in it, or its last card); in Tasks, the section above / below |
 | **N** | New task (on the Board, a card in the first column) |
 | **O** | Open or close its panel (**Enter** opens a focused card too) |
 | **⇧←** / **⇧→** | Move it to the column (status) on the left or right |
@@ -1189,6 +1191,11 @@ the one under the mouse.
 | **0** – **3** | Its priority: none, low, medium, high |
 | **I** | Assign it to you, or take you off |
 | **R** | Rename it (its panel opens with the title to type over) |
+
+With nothing in hand, **J** starts at the first task. With a task open,
+**J** / **K** (and **H** / **L**) open the next one in its place, so you can
+read down a column without closing it; when the panel closes, the keyboard
+focus is back on the card you were on.
 
 They do nothing while you type in a field, while another sheet or menu is
 open, or on a phone. Each one is also a command in ⌘K, with its key beside

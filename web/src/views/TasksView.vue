@@ -416,6 +416,7 @@ function closeTask() {
 // the first section.
 useTaskKeys({
   ws,
+  flow: 'rows',
   openId: openTask,
   open: (id) => (openTask.value = id),
   close: closeTask,
@@ -623,7 +624,7 @@ const smartColors = { today: '#007AFF', scheduled: '#FF3B30', all: '#5856D6', co
           {{ s.title }}
           <span class="font-normal text-text-3">{{ s.tasks.filter((x) => !x.done).length || '' }}</span>
         </h3>
-        <div :ref="(el) => { if (el) sectionEls[i] = el as HTMLElement }" v-flip class="rows" :data-group="s.key">
+        <div :ref="(el) => { if (el) sectionEls[i] = el as HTMLElement }" v-flip class="rows" :data-group="s.key" data-task-group>
           <div v-for="x in s.tasks" :key="x.id" :data-id="x.id" class="row-wrap" :class="{ leaving: justDone.has(x.id) && (sel === 'completed' ? !x.done : x.done && !showDone) }">
             <TaskRow
               :task="x"

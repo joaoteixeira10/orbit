@@ -4160,6 +4160,57 @@ test('keyboard shortcuts: a card moved, done, its priority, assigned, renamed; t
   expect((await get()).done).toBe(false)
 })
 
+test('keyboard: J K H L and the arrows go from task to task; with one open, to the next; closed, the focus is back on its card', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Walk', kind: 'work', starter: false, modules: ['home', 'tasks'] } })).json()
+  const list = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Steps', color: '#007AFF' } })).json()
+  const mk = async (title: string) => (await (await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title, list_id: list.id } })).json()).id as string
+  const a = await mk('Alpha')
+  const b = await mk('Bravo')
+  const c = await mk('Charlie')
+  await request.post(`/api/v1/tasks/${c}/move`, { headers: H, data: { column_id: list.columns[1].id } })
+  const focusedId = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-task-id]')?.dataset.taskId ?? '')
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.goto(`/w/${ws.id}/board/${list.id}`)
+  await expect(page.locator(`[data-task-id="${c}"]`)).toBeVisible()
+  await page.mouse.move(5, 890) // over no card
+  await page.keyboard.press('j') // nothing in hand: the first card
+  await expect.poll(focusedId).toBe(a)
+  await page.keyboard.press('j')
+  await expect.poll(focusedId).toBe(b)
+  await page.keyboard.press('j') // the column's end: it stays
+  await expect.poll(focusedId).toBe(b)
+  await page.keyboard.press('l') // the next column, its only card
+  await expect.poll(focusedId).toBe(c)
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(focusedId).toBe(a)
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(focusedId).toBe(b)
+  // Open: K opens the one above; Esc puts the focus back on its card.
+  await page.keyboard.press('o')
+  await expect(page.locator('#task-title')).toHaveValue('Bravo')
+  await page.keyboard.press('k')
+  await expect(page.locator('#task-title')).toHaveValue('Alpha')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('task-sheet')).toBeHidden()
+  await expect.poll(focusedId).toBe(a)
+
+  // In the list, J goes on into the next section.
+  await page.goto(`/w/${ws.id}/tasks/${list.id}`)
+  await expect(page.locator(`[data-task-id="${c}"]`)).toBeVisible()
+  await page.mouse.move(5, 890)
+  await page.keyboard.press('j')
+  const first = await focusedId()
+  for (let i = 0; i < 2; i++) await page.keyboard.press('j')
+  expect(new Set([first, await focusedId()]).size).toBe(2)
+  // The ? sheet lists them.
+  await page.keyboard.press('?')
+  await expect(page.getByTestId('shortcuts-sheet')).toContainText('Next task')
+})
+
 test('short task ids: on the card and in the panel, found by ⌘K, opened by /t/KEY-N; the owner changes the key', async ({ page, request }) => {
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
   const H = { Authorization: `Bearer ${login.access_token}` }

@@ -328,6 +328,7 @@ const openTask = ref('')
 const columnEls = ref<InstanceType<typeof BoardColumn>[]>([])
 useTaskKeys({
   ws,
+  flow: 'columns',
   openId: openTask,
   open: (id) => (openTask.value = id),
   close: () => (openTask.value = ''),

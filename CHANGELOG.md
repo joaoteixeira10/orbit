@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-11
+
 ### Added
 
 - **Going from task to task with the keyboard** (Board and Tasks): **J / K**

@@ -201,6 +201,9 @@ function togglePages(id: string) {
   localStorage.setItem('orbit_pages_open', JSON.stringify([...pagesOpen.value]))
 }
 const showArchived = ref(false)
+// Lean trial: Quick draw and My files fold under "More" in the sidebar.
+const moreTiles = ref(localStorage.getItem('orbit.moreTiles') === '1')
+watch(moreTiles, (v) => localStorage.setItem('orbit.moreTiles', v ? '1' : '0'))
 // Opening a page reveals it in the sidebar: its workspace's Pages tree and
 // the pages above it are expanded.
 watch(
@@ -549,6 +552,10 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
               <Plus class="h-4 w-4" :stroke-width="2.4" />
             </button>
           </div>
+          <button v-if="!moreTiles && route.name !== 'my-drawings' && route.name !== 'my-drawing' && route.name !== 'my-files'" class="smart-tile w-full text-left text-text-2" data-testid="more-tiles" @click="moreTiles = true">
+            <span class="grid h-7 w-[18px] place-items-center"><MoreHorizontal class="h-4 w-4" /></span><span>{{ t('common.more') }}</span>
+          </button>
+          <template v-else>
           <div class="smart-tile wide" :class="{ on: route.name === 'my-drawings' || route.name === 'my-drawing' }">
             <RouterLink :to="{ name: 'my-drawings' }" class="flex min-w-0 flex-1 items-center gap-2.5" data-testid="quick-draw">
               <span class="tile box-quickDraw h-7 w-7" style="--tile: #ff9500"><Brush class="h-4 w-4" :stroke-width="2.4" /></span>
@@ -564,6 +571,10 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
               <span class="truncate">{{ t('myFiles.title') }}</span>
             </RouterLink>
           </div>
+            <button class="sec-title flex w-full items-center gap-1 text-left" @click="moreTiles = false">
+              <ChevronRight class="h-3 w-3 -rotate-90" :stroke-width="2.6" />{{ t('acct.status.showLess') }}
+            </button>
+          </template>
           <div v-if="hasApps" class="smart-tile wide" :class="{ on: route.name === 'connected-apps' }">
             <RouterLink :to="{ name: 'connected-apps' }" class="flex min-w-0 flex-1 items-center gap-2.5" data-testid="connected-apps-nav">
               <span class="tile box-apps h-7 w-7" style="--tile: #34c759"><Plug class="h-4 w-4" :stroke-width="2.4" /></span>

@@ -35,6 +35,19 @@ test('first sign-in forces a new password, then lands on an empty Today', async 
   await expect(page.getByRole('heading', { name: 'Welcome to Orbit' })).toBeVisible()
 })
 
+// A new Orbit starts lean (since 0.16): the integrations are off until the
+// owner turns them on; an upgraded one keeps them as they were. The tests
+// after use them, so the owner turns them on here.
+test('a new Orbit starts with the integrations off; the owner turns them on', async ({ request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const on = { calendar_feeds: true, git_integration: true, personal_channels: true, caldav_sync: true, public_forms: true, public_sites: true, connected_apps: true }
+  const before = await (await request.get('/api/v1/features', { headers: H })).json()
+  for (const k of Object.keys(on)) expect(before[k], k).toBe(false)
+  expect(before.workspace_invites).toBe(true)
+  expect((await request.put('/api/v1/features', { headers: H, data: on })).ok()).toBeTruthy()
+})
+
 test('a School workspace: quick-add a task, see it on the board and in Today', async ({ page }) => {
   await signIn(page, NEW_PASSWORD)
   await page.getByRole('button', { name: 'New workspace' }).first().click()
@@ -282,7 +295,7 @@ test('a reminder on a note, and quiet hours in the notification settings', async
   await expect(page.getByTestId('note-reminder')).toHaveCount(0)
   await page.keyboard.press('Escape')
 
-  await page.goto('/settings')
+  await page.goto('/settings#notifications')
   const quiet = page.getByTestId('quiet-hours')
   await quiet.getByRole('switch', { name: 'Quiet hours' }).click()
   await expect(quiet.locator('input[type="time"]').first()).toHaveValue('22:00')
@@ -610,7 +623,7 @@ test('notifications: a task someone gives you rings the bell and opens', async (
   await expect(bell).not.toContainText('1')
 
   // The daily summary is a setting that sticks.
-  await page.goto('/settings')
+  await page.goto('/settings#notifications')
   await page.getByRole('switch', { name: 'Daily summary', exact: true }).click()
   await expect(page.locator('#notifications input[type="time"]')).toHaveValue('08:00')
   await page.reload()
@@ -619,8 +632,7 @@ test('notifications: a task someone gives you rings the bell and opens', async (
 
 test('the owner turns on a developer theme; the Konami code shows who built it', async ({ page }) => {
   await signIn(page, NEW_PASSWORD)
-  await page.goto('/owner')
-  await page.locator('.subtab', { hasText: 'Branding' }).click()
+  await page.goto('/owner?tab=branding')
   await page.locator('.dev-master').getByRole('switch').click()
   await page.locator('.theme-card', { hasText: 'Ink' }).click()
   await expect(page.locator('.lock-note.show').first()).toContainText('active developer theme')
@@ -646,8 +658,7 @@ test('the owner turns on a developer theme; the Konami code shows who built it',
 
 test('Forest Green for the instance; a person picks their own theme; sign-in shows the instance\'s', async ({ page }) => {
   await signIn(page, NEW_PASSWORD)
-  await page.goto('/owner')
-  await page.locator('.subtab', { hasText: 'Branding' }).click()
+  await page.goto('/owner?tab=branding')
   await page.locator('.dev-master').getByRole('switch').click()
   await page.locator('.theme-card', { hasText: 'Forest Green' }).click()
   await page.locator('.src-row', { hasText: 'Let each person choose' }).getByRole('switch').click()
@@ -674,8 +685,7 @@ test('Forest Green for the instance; a person picks their own theme; sign-in sho
   await signIn(page, NEW_PASSWORD)
   await page.goto('/settings')
   await page.getByRole('radio', { name: /As the instance/ }).click()
-  await page.goto('/owner')
-  await page.locator('.subtab', { hasText: 'Branding' }).click()
+  await page.goto('/owner?tab=branding')
   await page.locator('.dev-master').getByRole('switch').click()
   await page.getByRole('button', { name: 'Save branding' }).click()
   await expect(page.getByText('Branding saved')).toBeVisible()
@@ -909,7 +919,7 @@ test('Google Calendar: the owner sets up signing in with Google; a workspace own
   await expect(page.getByTestId('caldav')).toContainText('Owner → Google Calendar')
   await expect(page.getByTestId('google-start')).toHaveCount(0)
 
-  await page.goto('/owner')
+  await page.goto('/owner?tab=integrations')
   const card = page.getByTestId('google-admin')
   await expect(card).toContainText('/api/v1/google/oauth/callback')
   await page.getByTestId('google-client-id').fill('123-abc.apps.googleusercontent.com')
@@ -937,7 +947,7 @@ test('Google Calendar: the owner sets up signing in with Google; a workspace own
   await expect(page).toHaveURL(/\/\?google_error=expired|calendar\?google_error=expired/)
 
   // Removed again (the other tests don't expect it).
-  await page.goto('/owner')
+  await page.goto('/owner?tab=integrations')
   await page.getByTestId('google-admin').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByTestId('google-client-secret')).not.toHaveAttribute('placeholder', /kept/)
 })
@@ -1264,8 +1274,7 @@ test('web tabs: other sites as tabs — one shown in its frame, one that refuses
     await signIn(page, NEW_PASSWORD)
     await page.setViewportSize({ width: 1200, height: 820 })
     // The owner allows both sites (Admin → Owner → Web tabs).
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Owner' }).click()
+    await page.goto('/owner?tab=integrations')
     await page.getByTestId('embed-sites').fill(`${at(open)}\n${at(shy)}`)
     await page.getByTestId('apps-admin').getByRole('button', { name: 'Save sites' }).click()
     await expect(page.getByText('Sites saved')).toBeVisible()
@@ -1368,6 +1377,7 @@ test('Quick Draw: its own canvas — pens, hold to snap, a real eraser, colours 
   const H = { Authorization: `Bearer ${login.access_token}` }
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1400, height: 900 })
+  await page.getByTestId('more-tiles').click() // Quick Draw sits under More
   await page.getByTestId('quick-draw-new').click()
   await page.waitForURL(/\/draw\/[^/]+$/)
   const id = page.url().split('/').pop()!
@@ -1504,6 +1514,7 @@ test('Quick Draw: the bucket fills what the lines close off, under them', async 
   const H = { Authorization: `Bearer ${login.access_token}` }
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1300, height: 860 })
+  await page.getByTestId('more-tiles').click() // Quick Draw sits under More
   await page.getByTestId('quick-draw-new').click()
   await page.waitForURL(/\/draw\/[^/]+$/)
   const id = page.url().split('/').pop()!
@@ -1546,6 +1557,7 @@ test('Quick Draw: the bucket fills what the lines close off, under them', async 
 test('Quick Draw: full screen, with its pickers still there, and back', async ({ page }) => {
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1300, height: 860 })
+  await page.getByTestId('more-tiles').click() // Quick Draw sits under More
   await page.getByTestId('quick-draw-new').click()
   await page.waitForURL(/\/draw\/[^/]+$/)
   const before = (await page.getByTestId('sketch-board').boundingBox())!
@@ -2166,7 +2178,7 @@ test('an admin creates a user with a temporary password and required two-factor'
 
 test('a user creates a read-only API token and an admin sees it', async ({ page }) => {
   await signIn(page, NEW_PASSWORD)
-  await page.goto('/settings')
+  await page.goto('/settings#apitokens')
   await page.getByRole('button', { name: 'New token' }).click()
   const name = `e2e-token-${Date.now()}`
   await page.getByPlaceholder('CI deploy').fill(name)
@@ -2176,8 +2188,7 @@ test('a user creates a read-only API token and an admin sees it', async ({ page 
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByText(name).locator('..').locator('..')).toContainText('read-only')
 
-  await page.goto('/admin')
-  await page.locator('.subtab', { hasText: 'API tokens' }).click()
+  await page.goto('/admin?tab=tokens')
   await expect(page.getByRole('row', { name: new RegExp(name) })).toContainText('read-only')
 })
 
@@ -2190,7 +2201,7 @@ test('API tokens: one limited to a workspace reaches only it, as chosen', async 
   const attic = await mk(`Attic ${stamp}`)
 
   await signIn(page, NEW_PASSWORD)
-  await page.goto('/settings')
+  await page.goto('/settings#apitokens')
   await page.getByRole('button', { name: 'New token' }).click()
   const name = `e2e-scoped-${stamp}`
   await page.getByPlaceholder('CI deploy').fill(name)
@@ -2251,7 +2262,7 @@ test('two-factor: set up with the six boxes, sign in with a code, then with a re
   }
   await signInAs()
   await page.waitForURL((u) => u.pathname === '/')
-  await page.goto('/settings')
+  await page.goto('/settings#twofa')
   await page.getByRole('button', { name: 'Set up two-factor' }).click()
   const setup = page.getByRole('dialog')
   const secret = (await setup.locator('code').first().innerText()).trim()
@@ -2881,6 +2892,7 @@ test('my files: my own drive — a folder, a file uploaded, a sketch started the
 
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1300, height: 860 })
+  await page.getByTestId('more-tiles').click() // My files sits under More
   await page.getByTestId('my-files').click()
   await expect(page).toHaveURL(/\/files$/)
   // A Quick Note's picture, at the top.
@@ -3282,7 +3294,7 @@ test('assistants: an app signs in with OAuth (allowed read only here), then uses
 
   await signIn(page, NEW_PASSWORD)
   // Settings shows the address to give an assistant.
-  await page.goto('/settings')
+  await page.goto('/settings#mcp')
   await expect(page.getByTestId('mcp-url')).toHaveText(/\/mcp$/)
 
   const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: 'https://assistant.example/callback', state: 'abc', code_challenge: challenge, code_challenge_method: 'S256' })
@@ -3312,7 +3324,7 @@ test('assistants: an app signs in with OAuth (allowed read only here), then uses
   expect(write.result.isError).toBe(true)
 
   // The token is one of the person's, named after the app.
-  await page.goto('/settings')
+  await page.goto('/settings#apitokens')
   await expect(page.locator('#apitokens')).toContainText('OAuth: Test Assistant')
 })
 
@@ -3425,8 +3437,7 @@ test('groups: made in Admin with people; a workspace’s owner adds one — its 
 
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1300, height: 900 })
-  await page.goto('/admin')
-  await page.locator('.subtab', { hasText: 'Groups' }).click()
+  await page.goto('/admin?tab=groups')
   await page.getByTestId('group-new').click()
   await page.getByTestId('group-name').fill('Design')
   await page.getByTestId('group-save').click()
@@ -3454,8 +3465,7 @@ test('groups: made in Admin with people; a workspace’s owner adds one — its 
 test('sign-in providers: the owner adds Google kept to a domain; the login page has its button', async ({ page, browser }) => {
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1300, height: 900 })
-  await page.goto('/owner')
-  await page.locator('.subtab', { hasText: 'SSO' }).click()
+  await page.goto('/owner?tab=sso')
   await page.getByTestId('sso-add-google').click()
   await page.getByTestId('sso-client-id').fill('123.apps.googleusercontent.com')
   await page.getByTestId('sso-domains').fill('school.edu')
@@ -4254,8 +4264,7 @@ test('holiday themes: the owner picks one; every page dresses up, the overviews 
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1440, height: 900 })
   // The owner picks Christmas in Branding (saved at once).
-  await page.goto('/owner')
-  await page.locator('.subtab', { hasText: 'Branding' }).click()
+  await page.goto('/owner?tab=branding')
   await page.getByTestId('holiday-christmas').click()
   await expect(page.getByText('Holiday theme saved')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-holiday', 'christmas')
@@ -4390,8 +4399,7 @@ test('the assistant: the owner sets up a model; a person asks, sees what it look
     await page.setViewportSize({ width: 1400, height: 900 })
     // Off: no ✦.
     await expect(page.getByTestId('assistant-open')).toHaveCount(0)
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Owner' }).click()
+    await page.goto('/owner?tab=assistant')
     const card = page.getByTestId('assistant-admin')
     await card.getByTestId('assistant-enabled').click()
     // Gemini: a key from AI Studio, no address, its latest Flash.
@@ -4464,8 +4472,7 @@ test('the assistant in Agent mode: it lines changes up in one card; the ticked o
     const H = { Authorization: `Bearer ${login.access_token}` }
     await signIn(page, NEW_PASSWORD)
     await page.setViewportSize({ width: 1400, height: 900 })
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Owner' }).click()
+    await page.goto('/owner?tab=assistant')
     const card = page.getByTestId('assistant-admin')
     await card.getByTestId('assistant-provider').selectOption('openai')
     await card.getByTestId('assistant-model').fill('fake-model')
@@ -4538,8 +4545,7 @@ test('the assistant: people may use their own model; a workspace’s owners can 
   const H = { Authorization: `Bearer ${login.access_token}` }
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1400, height: 900 })
-  await page.goto('/owner')
-  await page.locator('.subtab', { hasText: 'Owner' }).click()
+  await page.goto('/owner?tab=assistant')
   const card = page.getByTestId('assistant-admin')
   await card.getByTestId('assistant-allow-own').click()
   await card.getByTestId('assistant-save').click()
@@ -4767,7 +4773,7 @@ test('a connected app: connected in Settings, its card on Home with an item tick
     const first = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
     await request.post('/api/v1/workspaces', { headers: { Authorization: `Bearer ${first.access_token}` }, data: { name: 'Garden', kind: 'personal', starter: false, modules: ['home'] } })
     await signIn(page, NEW_PASSWORD)
-    await page.goto('/settings')
+    await page.goto('/settings#apps')
     const box = page.getByTestId('connected-apps')
     await box.getByTestId('app-add').click()
     await box.getByLabel('Name').fill('Plantwise')
@@ -4844,7 +4850,7 @@ test('a backup of this Orbit restored from Owner → Backups: what came after is
 
   await signIn(page, NEW_PASSWORD)
   await expect(page.locator('#sidebar').getByText(ws.name, { exact: true })).toBeVisible()
-  await page.goto('/owner')
+  await page.goto('/owner?tab=backups')
   const card = page.getByTestId('backup-restore')
   await card.getByTestId('backup-restore-file').setInputFiles({ name: 'orbit-backup.json', mimeType: 'application/json', buffer: archive })
   await expect(card).toContainText(/Made .* by Orbit/)
@@ -5134,8 +5140,7 @@ test('event themes: from the theme shelf, on their day for everyone; each person
     await signIn(page, NEW_PASSWORD)
     await page.setViewportSize({ width: 1440, height: 900 })
     // The owner's card: the shelf, asked now — its packs, and the broken one with why.
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    await page.goto('/owner?tab=branding')
     const card = page.getByTestId('event-themes-admin')
     await expect(card).toBeVisible()
     await card.getByTestId('event-check').click()
@@ -5198,8 +5203,7 @@ test('event themes: a secret word turns a pack on for one person, never from a t
   try {
     await signIn(page, NEW_PASSWORD)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    await page.goto('/owner?tab=branding')
     const card = page.getByTestId('event-themes-admin')
     await card.getByTestId('event-check').click()
     await expect(card.getByTestId('event-pack-moon')).toContainText('No days: only with its word')
@@ -5225,8 +5229,7 @@ test('event themes: a secret word turns a pack on for one person, never from a t
     await page.waitForTimeout(1500)
     await expect(page.getByText('Secret theme on')).toHaveCount(0)
     // While the owner previews another pack, a word still wins: it ends the preview.
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    await page.goto('/owner?tab=branding')
     await page.getByTestId('event-themes-admin').getByTestId('event-preview-launch').click()
     await expect(banner).toContainText('Launch day')
     await page.goto('/')
@@ -5244,8 +5247,7 @@ test('event themes: a secret word turns a pack on for one person, never from a t
     await expect(banner).toHaveCount(0)
 
     // The owner's pick: on for everyone, whatever its days, until stopped.
-    await page.goto('/owner')
-    await page.locator('.subtab', { hasText: 'Branding' }).click()
+    await page.goto('/owner?tab=branding')
     await card.getByTestId('event-everyone-on-launch').click()
     await expect(card.getByTestId('event-everyone')).toContainText('On for everyone: Launch')
     await expect(banner).toContainText('Launch day')

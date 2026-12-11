@@ -164,7 +164,7 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
   can't force it.
 - **"calendar feeds are turned off on this instance" / no Calendars button.**
   The owner turned off the `calendar_feeds` or `calendar_subscriptions` flag
-  (Owner → Owner → Feature flags).
+  (Owner → Feature flags).
 
 ## Reminders
 

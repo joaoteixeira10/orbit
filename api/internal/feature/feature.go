@@ -59,11 +59,31 @@ const (
 
 const settingKey = "features"
 
-// Defaults is the canonical set of flags and their default values (off,
-// except the calendar and git integrations, which shipped on). The
+// Defaults is the canonical set of flags and their default values. The
 // stored map is merged over this, so unknown stored keys are ignored and new
-// flags appear automatically (off) without a migration.
+// flags appear automatically (at their default) without a migration. Since
+// 0.16 a new instance starts lean: only calendar subscriptions, invite links
+// and guest links are on; the other integrations are the owner's to turn on.
 var Defaults = map[string]bool{
+	Sessions:              false,
+	Impersonation:         false,
+	StepUp:                false,
+	CalendarSubscriptions: true,
+	CalendarFeeds:         false,
+	GitIntegration:        false,
+	WorkspaceInvites:      true,
+	PersonalChannels:      false,
+	CalDAVSync:            false,
+	GuestLinks:            true,
+	PublicForms:           false,
+	PublicSites:           false,
+	ConnectedApps:         false,
+}
+
+// LegacyDefaults are the defaults before 0.16, when the integrations shipped
+// on. An instance from then keeps them (KeepLegacy, at its first start on
+// 0.16), so an upgrade turns nothing off.
+var LegacyDefaults = map[string]bool{
 	Sessions:              false,
 	Impersonation:         false,
 	StepUp:                false,
@@ -77,6 +97,21 @@ var Defaults = map[string]bool{
 	PublicForms:           true,
 	PublicSites:           true,
 	ConnectedApps:         true,
+}
+
+// KeepLegacy stores LegacyDefaults as this instance's flags unless its owner
+// already saved some (saving one stores them all, so those are kept as they
+// are).
+func KeepLegacy(db *gorm.DB) error {
+	var s models.Setting
+	if db.Where(&models.Setting{Key: settingKey}).Limit(1).Find(&s).RowsAffected == 1 {
+		return nil
+	}
+	b, err := json.Marshal(LegacyDefaults)
+	if err != nil {
+		return err
+	}
+	return db.Create(&models.Setting{Key: settingKey, Value: string(b)}).Error
 }
 
 // All returns every known flag with its effective value (stored value, else

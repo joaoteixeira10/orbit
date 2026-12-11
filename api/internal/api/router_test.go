@@ -22,6 +22,7 @@ import (
 	"github.com/joaoteixeira10/orbit/api/internal/config"
 	dbpkg "github.com/joaoteixeira10/orbit/api/internal/db"
 	"github.com/joaoteixeira10/orbit/api/internal/events"
+	"github.com/joaoteixeira10/orbit/api/internal/feature"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/notify"
 	"github.com/joaoteixeira10/orbit/api/internal/rbac"
@@ -65,6 +66,11 @@ func newTestRouterDB(t *testing.T, metrics bool) (*gin.Engine, *gorm.DB) {
 	// The bootstrap admin must change its password at first sign-in; tests
 	// that aren't about that start from an admin who already did.
 	db.Model(&models.User{}).Where("username = ?", "admin").Update("must_change_password", false)
+	// The tests start from an instance from before 0.16 (the integrations
+	// on), as an upgrade keeps it; the lean defaults have their own test.
+	if err := feature.KeepLegacy(db); err != nil {
+		t.Fatalf("flags: %v", err)
+	}
 	return routerOn(t, db, cfg, nil), db
 }
 

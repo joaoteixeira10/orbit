@@ -27,8 +27,9 @@ import {
   Users, ShieldCheck, Palette, Bell, Lock, Image as ImageIcon, SlidersHorizontal, Eye, LogIn, LogOut, VenetianMask,
   Crown, LockOpen, TriangleAlert, Terminal, UserX, UserCheck,
   Info, Workflow, CalendarDays, AppWindow,
-  History, UsersRound, ClipboardList,
+  History, UsersRound, ClipboardList, Sparkles, Plug, Archive, ShieldAlert,
 } from '@lucide/vue'
+import SectionNav from '@/components/SectionNav.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import { api as apiCall } from '@/lib/api'
 import { usePrefsStore } from '@/stores/prefs'
@@ -62,6 +63,7 @@ function ago(iso: string): string {
 }
 
 type Tab = 'users' | 'groups' | 'roles' | 'tokens' | 'audit' | 'branding' | 'notifications' | 'security' | 'sso' | 'owner'
+  | 'alerts' | 'assistant' | 'integrations' | 'backups' | 'danger'
 
 // This view backs two top-level sections: the admin area (/admin) and the
 // owner-only area (/owner), selected by the route's `area` meta. Each area
@@ -74,15 +76,29 @@ const isOwnerArea = computed(() => area.value === 'owner')
 // Grouped sidebar navigation (counts shown for Users/Roles).
 const navGroups = computed(() => {
   if (isOwnerArea.value) {
-    const owner: { id: Tab; label: string; icon: any; count?: number }[] = []
-    if (auth.isOwner) {
-      owner.push({ id: 'owner', label: t('admin.owner'), icon: Crown })
-      owner.push({ id: 'branding', label: t('admin.branding'), icon: Palette })
-      owner.push({ id: 'notifications', label: t('admin.notifications'), icon: Bell })
-      owner.push({ id: 'security', label: t('admin.security'), icon: Lock })
-      owner.push({ id: 'sso', label: t('admin.sso'), icon: LogIn })
-    }
-    return owner.length ? [{ title: t('admin.owner'), items: owner }] : []
+    if (!auth.isOwner) return []
+    // The owner's settings by topic, each its own page (they used to share one).
+    type Item = { id: Tab; label: string; icon: any; count?: number }
+    return [
+      { id: 'instance', title: t('adm.instance'), items: [
+        { id: 'owner', label: t('adm.owner.flags'), icon: Crown },
+        { id: 'branding', label: t('admin.branding'), icon: Palette },
+      ] as Item[] },
+      { id: 'signin', title: t('adm.signInSecurity'), items: [
+        { id: 'security', label: t('admin.security'), icon: Lock },
+        { id: 'sso', label: t('admin.sso'), icon: LogIn },
+        { id: 'alerts', label: t('adm.owner.alerts'), icon: ShieldAlert },
+      ] as Item[] },
+      { id: 'connections', title: t('adm.connections'), items: [
+        { id: 'notifications', label: t('admin.notifications'), icon: Bell },
+        { id: 'assistant', label: t('assistant.admin.title'), icon: Sparkles },
+        { id: 'integrations', label: t('adm.integrations'), icon: Plug },
+      ] as Item[] },
+      { id: 'data', title: t('adm.data'), items: [
+        { id: 'backups', label: t('bk.title'), icon: Archive },
+        { id: 'danger', label: t('owner.dangerZone'), icon: TriangleAlert },
+      ] as Item[] },
+    ]
   }
   const mgmt: { id: Tab; label: string; icon: any; count?: number }[] = []
   if (auth.can(P.usersManage)) mgmt.push({ id: 'users', label: t('admin.users'), icon: Users, count: users.value.length })
@@ -96,15 +112,13 @@ const navGroups = computed(() => {
   // them here, so the delegation feature keeps working.
   if (!auth.isOwner && auth.canOwnerGated(P.settingsBranding)) sys.push({ id: 'branding', label: t('admin.branding'), icon: Palette })
   if (!auth.isOwner && auth.canOwnerGated(P.settingsNotifications)) sys.push({ id: 'notifications', label: t('admin.notifications'), icon: Bell })
-  const groups: { title: string; items: typeof mgmt }[] = []
-  if (mgmt.length) groups.push({ title: t('adm.management'), items: mgmt })
-  if (sys.length) groups.push({ title: t('nav.system'), items: sys })
+  const groups: { id: string; title: string; items: typeof mgmt }[] = []
+  if (mgmt.length) groups.push({ id: 'management', title: t('adm.management'), items: mgmt })
+  if (sys.length) groups.push({ id: 'system', title: t('nav.system'), items: sys })
   return groups
 })
 const tabs = computed<Tab[]>(() => navGroups.value.flatMap((g) => g.items).map((i) => i.id))
 const tab = ref<Tab>('users')
-// Flat list for the horizontal nav bar.
-const navItems = computed(() => navGroups.value.flatMap((g) => g.items))
 
 const users = ref<User[]>([])
 const roles = ref<Role[]>([])
@@ -878,14 +892,12 @@ function switchTab(t: Tab) {
       <p class="subhead mt-1">{{ isOwnerArea ? t('admin.ownerSubtitle') : t('admin.subtitle') }}</p>
     </header>
 
-    <!-- Section tabs (v0's sub-tabs) -->
-    <div class="subtabs">
-      <button v-for="it in navItems" :key="it.id" class="subtab" :class="{ on: tab === it.id }" @click="switchTab(it.id)">
-        <component :is="it.icon" :size="15" />
-        <span>{{ it.label }}</span>
-        <span v-if="it.count !== undefined" class="count">{{ it.count }}</span>
-      </button>
-    </div>
+    <!-- Sections: the same side list as Settings (a row on narrower screens:
+         the users and audit tables need the width). -->
+    <div class="flex gap-8">
+    <SectionNav wide :label="isOwnerArea ? t('admin.ownerTitle') : t('admin.title')" :groups="navGroups" :active="tab" @select="(id) => switchTab(id as Tab)" />
+    <div class="min-w-0 flex-1">
+    <SectionNav variant="row" wide :label="isOwnerArea ? t('admin.ownerTitle') : t('admin.title')" :groups="navGroups" :active="tab" @select="(id) => switchTab(id as Tab)" />
 
     <!-- ===== Users ===== -->
     <section v-if="tab === 'users'">
@@ -1292,11 +1304,8 @@ function switchTab(t: Tab) {
     </section>
 
 
-    <!-- ===== Owner (god mode) ===== -->
-    <section v-else-if="tab === 'owner'" class="flex flex-col gap-5">
-      <div class="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-      <!-- LEFT column: Feature flags -->
-      <div class="flex flex-col gap-5">
+    <!-- ===== Owner: feature flags ===== -->
+    <section v-else-if="tab === 'owner'" class="max-w-3xl">
       <!-- Feature flags -->
       <div class="card overflow-hidden">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3">
@@ -1324,13 +1333,10 @@ function switchTab(t: Tab) {
           </template>
         </div>
       </div>
+    </section>
 
-      </div><!-- /left column -->
-
-      <!-- RIGHT column: the assistant, security alerts, Google Calendar
-           (so the two columns end about level) -->
-      <div class="flex flex-col gap-5">
-      <AssistantCard />
+    <!-- ===== Owner: security alerts ===== -->
+    <section v-else-if="tab === 'alerts'" class="max-w-3xl">
       <!-- Security alerts -->
       <div class="card overflow-hidden">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3">
@@ -1371,6 +1377,15 @@ function switchTab(t: Tab) {
         </div>
       </div>
 
+    </section>
+
+    <!-- ===== Owner: the assistant ===== -->
+    <section v-else-if="tab === 'assistant'" class="max-w-3xl">
+      <AssistantCard />
+    </section>
+
+    <!-- ===== Owner: integrations (Google Calendar, draw.io, web tabs) ===== -->
+    <section v-else-if="tab === 'integrations'" class="flex max-w-3xl flex-col gap-5">
       <!-- Google Calendar: the OAuth client -->
       <div class="card overflow-hidden" data-testid="google-admin">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3">
@@ -1393,11 +1408,6 @@ function switchTab(t: Tab) {
           </div>
         </form>
       </div>
-      </div><!-- /right column -->
-      </div>
-
-      <!-- Diagrams and Apps: the two small ones, side by side -->
-      <div class="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <!-- Diagrams: the draw.io editor's address -->
       <div class="card overflow-hidden" data-testid="drawio-admin">
         <div class="flex items-center gap-2 border-b border-border px-5 py-3">
@@ -1426,10 +1436,15 @@ function switchTab(t: Tab) {
           </div>
         </form>
       </div>
-      </div>
+    </section>
 
+    <!-- ===== Owner: backups ===== -->
+    <section v-else-if="tab === 'backups'">
       <BackupCard />
+    </section>
 
+    <!-- ===== Owner: danger zone ===== -->
+    <section v-else-if="tab === 'danger'" class="max-w-3xl">
       <!-- Danger zone: actions you can't undo yourself. -->
       <div class="card overflow-hidden ring-1 ring-crit-border">
         <div class="flex items-center gap-2 border-b border-crit-border px-5 py-3">
@@ -1448,6 +1463,8 @@ function switchTab(t: Tab) {
         </div>
       </div>
     </section>
+    </div>
+    </div>
 
     <Confirm
       :open="transferConfirm"

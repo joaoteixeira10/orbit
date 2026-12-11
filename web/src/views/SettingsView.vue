@@ -37,6 +37,7 @@ import { PERSONAL, scopePills, type ScopeLevel } from '@/lib/tokenScope'
 import type { APIToken } from '@/api/types'
 import { GLOBAL_PRIVILEGES, isOwnerOnlyPriv } from '@/lib/privileges'
 import { Button } from '@/components/shadcn/button'
+import SectionNav from '@/components/SectionNav.vue'
 import { Input } from '@/components/shadcn/input'
 import { NativeSelect } from '@/components/shadcn/native-select'
 import { Slider } from '@/components/shadcn/slider'
@@ -71,31 +72,52 @@ function changeLocale(code: LocaleCode) {
 const toast = useToastStore()
 const assistant = useAssistantStore()
 
+// Settings in groups, one group shown at a time, so unrelated cards (security
+// beside appearance) never share the screen.
 const sections = computed(() => [
-  { group: t('settings.personal'), items: [
+  { id: 'personal', group: t('settings.personal'), items: [
     { id: 'account', label: t('settings.account'), icon: User },
-    { id: 'appearance', label: t('settings.appearance'), icon: Palette },
     { id: 'language', label: t('settings.languageTime'), icon: Globe },
+    { id: 'appearance', label: t('settings.appearance'), icon: Palette },
+  ] },
+  { id: 'notifications', group: t('settings.notifications'), items: [
     { id: 'notifications', label: t('settings.notifications'), icon: Bell },
+  ] },
+  { id: 'connections', group: t('settings.connections'), items: [
+    ...(auth.features.connected_apps !== false ? [{ id: 'apps', label: t('connected.title'), icon: Plug }] : []),
     ...(auth.features.git_integration !== false ? [{ id: 'git', label: t('git.settings.title'), icon: GitBranch }] : []),
     ...(auth.features.calendar_feeds !== false ? [{ id: 'feeds', label: t('settings.feeds'), icon: CalendarRange }] : []),
-    ...(auth.features.connected_apps !== false ? [{ id: 'apps', label: t('connected.title'), icon: Plug }] : []),
     ...(assistant.status?.own_allowed ? [{ id: 'assistant', label: t('assistant.title'), icon: Sparkles }] : []),
   ] },
-  { group: t('settings.security'), items: [
+  { id: 'security', group: t('settings.security'), items: [
     { id: 'password', label: t('settings.password'), icon: Lock },
     // TOTP is unusable for SSO accounts (no password login), so hide it for them.
     ...(auth.user?.oidc ? [] : [{ id: 'twofa', label: t('settings.twofa'), icon: ShieldCheck }]),
     ...(passkeysAvailable.value ? [{ id: 'passkeys', label: t('settings.passkeys'), icon: KeyRound }] : []),
     { id: 'lock', label: t('lock.settings.title'), icon: LockKeyhole },
-    { id: 'apitokens', label: t('settings.apitokens'), icon: Terminal },
     ...(auth.features.sessions ? [{ id: 'sessions', label: t('settings.sessions'), icon: MonitorSmartphone }] : []),
   ] },
-])
+  { id: 'developer', group: t('settings.developer'), items: [
+    { id: 'apitokens', label: t('settings.apitokens'), icon: Terminal },
+    { id: 'mcp', label: t('mcp.title'), icon: Bot },
+  ] },
+].filter((g) => g.items.length))
+const navGroups = computed(() => sections.value.map((g) => ({ id: g.id, title: g.group, items: g.items })))
 const active = ref('account')
+const groupOf = (id: string) => sections.value.find((g) => g.items.some((it) => it.id === id) || g.id === id)
+const activeGroup = computed(() => groupOf(active.value) ?? sections.value[0])
+const shown = (id: string) => activeGroup.value?.items.some((it) => it.id === id) ?? false
+// An item of another group swaps the group in (and starts at its top); one of
+// the group on screen scrolls to it.
 function go(id: string) {
-  active.value = id
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const g = groupOf(id)
+  if (!g) return
+  const switching = g.id !== activeGroup.value?.id
+  active.value = g.id === id ? g.items[0].id : id
+  void nextTick(() => {
+    if (switching && active.value === g.items[0].id) window.scrollTo({ top: 0, behavior: 'smooth' })
+    else document.getElementById(active.value)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
 }
 // /settings#git opens at that section (links from elsewhere in the app).
 const route = useRoute()
@@ -503,28 +525,14 @@ onMounted(loadSessions)
     </header>
 
     <div class="flex gap-8">
-      <!-- Left sub-nav -->
-      <nav class="sticky top-0 hidden w-48 shrink-0 flex-col gap-4 self-start md:flex">
-        <div v-for="grp in sections" :key="grp.group">
-          <div class="mb-1.5 px-2 text-[12px] font-medium text-text-2">{{ grp.group }}</div>
-          <div class="flex flex-col gap-1">
-            <button
-              v-for="it in grp.items"
-              :key="it.id"
-              class="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition"
-              :class="active === it.id ? 'border-border-2 bg-surface text-text' : 'border-transparent text-text-2 hover:bg-surface-2 hover:text-text'"
-              @click="go(it.id)"
-            >
-              <component :is="it.icon" class="h-[18px] w-[18px]" />
-              {{ it.label }}
-            </button>
-          </div>
-        </div>
-      </nav>
+      <SectionNav :label="t('nav.settings')" :groups="navGroups" :active="active" @select="go" />
 
-      <div class="sections min-w-0 flex-1">
+      <div class="min-w-0 flex-1">
+      <SectionNav variant="row" row="groups" :label="t('nav.settings')" :groups="navGroups" :active="active" @select="go" />
+      <h2 class="mb-4 hidden text-[20px] font-semibold md:block" data-testid="settings-group-title">{{ activeGroup?.group }}</h2>
+      <div class="sections">
         <!-- Account -->
-        <section id="account" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('account')" id="account" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><User class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.account') }}</h2></div>
           <div class="flex flex-col gap-5 p-5">
             <div class="flex items-center justify-between gap-3">
@@ -556,8 +564,50 @@ onMounted(loadSessions)
           </div>
         </section>
 
+        <!-- Language & time -->
+        <section v-show="shown('language')" id="language" class="card overflow-hidden scroll-mt-4">
+          <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Globe class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.languageTime') }}</h2></div>
+          <div class="flex flex-col gap-5 p-5">
+            <div>
+              <div class="text-[13px] font-semibold">{{ t('settings.language') }}</div>
+              <div class="mb-2 text-[12px] text-text-3">{{ t('settings.languageHint') }}</div>
+              <NativeSelect :model-value="locale" class="w-full" @change="changeLocale(($event.target as HTMLSelectElement).value as LocaleCode)">
+                <option v-for="l in SUPPORTED_LOCALES" :key="l.code" :value="l.code">{{ l.label }}</option>
+              </NativeSelect>
+            </div>
+            <div class="border-t border-border pt-5">
+              <div class="text-[13px] font-semibold">{{ t('settings.timezone') }}</div>
+              <div class="mb-2 text-[12px] text-text-3">{{ t('settings.timezoneHint') }}</div>
+              <NativeSelect :model-value="prefs.timezone" class="w-full" @change="prefs.setTimezone(($event.target as HTMLSelectElement).value)">
+                <option value="local">{{ t('settings.tzDevice', { tz: deviceTZ }) }}</option>
+                <option v-for="tz in explicitZones" :key="tz" :value="tz">{{ tz }}</option>
+              </NativeSelect>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+              <div><div class="text-[13px] font-semibold">{{ t('settings.weekStart') }}</div><div class="text-[12px] text-text-3">{{ t('settings.weekStartHint') }}</div></div>
+              <div class="seg">
+                <button :class="{ on: prefs.weekStart === 1 }" @click="prefs.setWeekStart(1)">{{ t('settings.monday') }}</button>
+                <button :class="{ on: prefs.weekStart === 0 }" @click="prefs.setWeekStart(0)">{{ t('settings.sunday') }}</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+              <div><div class="text-[13px] font-semibold">{{ t('settings.timeFormat') }}</div><div class="text-[12px] text-text-3">{{ t('settings.timeFormatHint') }}</div></div>
+              <div class="seg">
+                <button :class="{ on: prefs.timeFormat === '24h' }" @click="prefs.setTimeFormat('24h')">13:00</button>
+                <button :class="{ on: prefs.timeFormat === '12h' }" @click="prefs.setTimeFormat('12h')">1:00 PM</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+              <div><div class="text-[13px] font-semibold">{{ t('acct.pageEditor.label') }}</div><div class="text-[12px] text-text-3">{{ t('acct.pageEditor.hint') }}</div></div>
+              <div class="seg">
+                <button :class="{ on: prefs.pageEditor === 'visual' }" @click="prefs.setPageEditor('visual')">{{ t('acct.pageEditor.visual') }}</button>
+                <button :class="{ on: prefs.pageEditor === 'markdown' }" @click="prefs.setPageEditor('markdown')">{{ t('acct.pageEditor.markdown') }}</button>
+              </div>
+            </div>
+          </div>
+        </section>
         <!-- Appearance -->
-        <section id="appearance" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('appearance')" id="appearance" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Palette class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.appearance') }}</h2></div>
           <div class="flex flex-col gap-5 p-5">
             <!-- On a phone the four choices don't fit in a row: under the words, two by two. -->
@@ -706,75 +756,33 @@ onMounted(loadSessions)
           </div>
         </section>
 
-        <!-- Language & time -->
-        <section id="language" class="card overflow-hidden scroll-mt-4">
-          <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Globe class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.languageTime') }}</h2></div>
-          <div class="flex flex-col gap-5 p-5">
-            <div>
-              <div class="text-[13px] font-semibold">{{ t('settings.language') }}</div>
-              <div class="mb-2 text-[12px] text-text-3">{{ t('settings.languageHint') }}</div>
-              <NativeSelect :model-value="locale" class="w-full" @change="changeLocale(($event.target as HTMLSelectElement).value as LocaleCode)">
-                <option v-for="l in SUPPORTED_LOCALES" :key="l.code" :value="l.code">{{ l.label }}</option>
-              </NativeSelect>
-            </div>
-            <div class="border-t border-border pt-5">
-              <div class="text-[13px] font-semibold">{{ t('settings.timezone') }}</div>
-              <div class="mb-2 text-[12px] text-text-3">{{ t('settings.timezoneHint') }}</div>
-              <NativeSelect :model-value="prefs.timezone" class="w-full" @change="prefs.setTimezone(($event.target as HTMLSelectElement).value)">
-                <option value="local">{{ t('settings.tzDevice', { tz: deviceTZ }) }}</option>
-                <option v-for="tz in explicitZones" :key="tz" :value="tz">{{ tz }}</option>
-              </NativeSelect>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-              <div><div class="text-[13px] font-semibold">{{ t('settings.weekStart') }}</div><div class="text-[12px] text-text-3">{{ t('settings.weekStartHint') }}</div></div>
-              <div class="seg">
-                <button :class="{ on: prefs.weekStart === 1 }" @click="prefs.setWeekStart(1)">{{ t('settings.monday') }}</button>
-                <button :class="{ on: prefs.weekStart === 0 }" @click="prefs.setWeekStart(0)">{{ t('settings.sunday') }}</button>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-              <div><div class="text-[13px] font-semibold">{{ t('settings.timeFormat') }}</div><div class="text-[12px] text-text-3">{{ t('settings.timeFormatHint') }}</div></div>
-              <div class="seg">
-                <button :class="{ on: prefs.timeFormat === '24h' }" @click="prefs.setTimeFormat('24h')">13:00</button>
-                <button :class="{ on: prefs.timeFormat === '12h' }" @click="prefs.setTimeFormat('12h')">1:00 PM</button>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-              <div><div class="text-[13px] font-semibold">{{ t('acct.pageEditor.label') }}</div><div class="text-[12px] text-text-3">{{ t('acct.pageEditor.hint') }}</div></div>
-              <div class="seg">
-                <button :class="{ on: prefs.pageEditor === 'visual' }" @click="prefs.setPageEditor('visual')">{{ t('acct.pageEditor.visual') }}</button>
-                <button :class="{ on: prefs.pageEditor === 'markdown' }" @click="prefs.setPageEditor('markdown')">{{ t('acct.pageEditor.markdown') }}</button>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <!-- Notifications -->
-        <section id="notifications" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('notifications')" id="notifications" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Bell class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.notifications') }}</h2></div>
           <div class="p-5"><NotificationSettings /></div>
         </section>
 
         <!-- Connected apps -->
-        <section v-if="auth.features.connected_apps !== false" id="apps" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('apps')" v-if="auth.features.connected_apps !== false" id="apps" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Plug class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('connected.title') }}</h2></div>
           <div class="p-5"><ConnectedApps /></div>
         </section>
 
         <!-- Git accounts -->
-        <section v-if="auth.features.git_integration !== false" id="git" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('git')" v-if="auth.features.git_integration !== false" id="git" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><GitBranch class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('git.settings.title') }}</h2></div>
           <div class="p-5"><GitSettings /></div>
         </section>
 
         <!-- My own model for the assistant, when the owner allows it -->
-        <section v-if="assistant.status?.own_allowed" id="assistant" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('assistant')" v-if="assistant.status?.own_allowed" id="assistant" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Sparkles class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('assistant.title') }}</h2></div>
           <div class="p-5"><AssistantOwnSettings /></div>
         </section>
 
         <!-- Calendar feeds -->
-        <section v-if="auth.features.calendar_feeds !== false" id="feeds" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('feeds')" v-if="auth.features.calendar_feeds !== false" id="feeds" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><CalendarRange class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.feeds') }}</h2></div>
           <div class="flex flex-col gap-4 p-5">
             <div class="flex items-center justify-between gap-4">
@@ -795,7 +803,7 @@ onMounted(loadSessions)
         </section>
 
         <!-- Password -->
-        <section id="password" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('password')" id="password" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Lock class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.password') }}</h2></div>
           <div v-if="auth.user?.oidc" class="p-5 text-[13px] text-text-2">
             {{ t('acct.password.ssoManaged') }}
@@ -831,7 +839,7 @@ onMounted(loadSessions)
         </section>
 
         <!-- Two-factor -->
-        <section v-if="!auth.user?.oidc" id="twofa" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('twofa')" v-if="!auth.user?.oidc" id="twofa" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><ShieldCheck class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.twofaFull') }}</h2></div>
           <div class="flex flex-col gap-4 p-5">
             <div class="flex items-center justify-between gap-4">
@@ -874,7 +882,7 @@ onMounted(loadSessions)
         </section>
 
         <!-- Passkeys -->
-        <section v-if="passkeysAvailable" id="passkeys" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('passkeys')" v-if="passkeysAvailable" id="passkeys" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><KeyRound class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.passkeys') }}</h2></div>
           <div class="flex flex-col gap-4 p-5">
             <div class="flex items-center justify-between gap-4">
@@ -910,12 +918,12 @@ onMounted(loadSessions)
 
         <!-- API tokens -->
         <!-- Locked notes and pages: the lock PIN -->
-        <section id="lock" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('lock')" id="lock" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><LockKeyhole class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('lock.settings.title') }}</h2></div>
           <div class="p-5"><LockSettings /></div>
         </section>
 
-        <section id="apitokens" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('apitokens')" id="apitokens" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Terminal class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('settings.apitokens') }}</h2></div>
           <div class="flex flex-col gap-4 p-5">
             <div class="flex items-center justify-between gap-4">
@@ -957,7 +965,7 @@ onMounted(loadSessions)
         </section>
 
         <!-- Assistants (MCP) -->
-        <section id="mcp" class="card overflow-hidden scroll-mt-4" data-testid="mcp-card">
+        <section v-show="shown('mcp')" id="mcp" class="card overflow-hidden scroll-mt-4" data-testid="mcp-card">
           <div class="flex items-center gap-2 border-b border-border px-5 py-3"><Bot class="h-[18px] w-[18px] text-text-2" /><h2 class="text-[14px] font-semibold">{{ t('mcp.title') }}</h2></div>
           <div class="flex flex-col gap-3 p-5 text-[13px]">
             <p class="text-text-2">{{ t('mcp.lead') }}</p>
@@ -976,7 +984,7 @@ onMounted(loadSessions)
         </section>
 
         <!-- Active sessions (feature-flagged) -->
-        <section v-if="auth.features.sessions" id="sessions" class="card overflow-hidden scroll-mt-4">
+        <section v-show="shown('sessions')" v-if="auth.features.sessions" id="sessions" class="card overflow-hidden scroll-mt-4">
           <div class="flex items-center justify-between border-b border-border px-5 py-3">
             <div class="flex items-center gap-2">
               <MonitorSmartphone class="h-[18px] w-[18px] text-text-2" />
@@ -1012,6 +1020,7 @@ onMounted(loadSessions)
             </div>
           </div>
         </section>
+      </div>
       </div>
     </div>
 

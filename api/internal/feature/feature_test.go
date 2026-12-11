@@ -70,3 +70,32 @@ func TestUnknownStoredFlagsIgnored(t *testing.T) {
 		t.Errorf("bogus should not be a known flag")
 	}
 }
+
+// A new instance starts lean; KeepLegacy gives an older one the defaults it
+// had, and leaves flags its owner saved alone.
+func TestLeanDefaultsAndKeepLegacy(t *testing.T) {
+	db := testDB(t)
+	if Enabled(db, GitIntegration) || Enabled(db, ConnectedApps) || !Enabled(db, WorkspaceInvites) {
+		t.Fatalf("new instance: %v", All(db))
+	}
+	if len(LegacyDefaults) != len(Defaults) {
+		t.Fatalf("legacy has %d flags, defaults %d", len(LegacyDefaults), len(Defaults))
+	}
+	if err := KeepLegacy(db); err != nil {
+		t.Fatal(err)
+	}
+	if !Enabled(db, GitIntegration) || !Enabled(db, ConnectedApps) || Enabled(db, Sessions) {
+		t.Fatalf("after KeepLegacy: %v", All(db))
+	}
+
+	saved := testDB(t)
+	if err := Set(saved, GitIntegration, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := KeepLegacy(saved); err != nil {
+		t.Fatal(err)
+	}
+	if Enabled(saved, GitIntegration) {
+		t.Fatal("KeepLegacy changed a flag the owner saved")
+	}
+}

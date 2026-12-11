@@ -187,7 +187,7 @@ store by themselves on the first start.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `DRAWIO_URL` | – | `https://embed.diagrams.net` | Where the Diagrams module loads the draw.io editor from (in a frame). The owner can override it in **Owner → Owner → Diagrams (draw.io)**; empty there goes back to this. It is also the one outside address the Content-Security-Policy lets be framed. |
+| `DRAWIO_URL` | – | `https://embed.diagrams.net` | Where the Diagrams module loads the draw.io editor from (in a frame). The owner can override it in **Owner → Integrations → Diagrams (draw.io)**; empty there goes back to this. It is also the one outside address the Content-Security-Policy lets be framed. |
 
 draw.io's own editor needs the browser to reach the internet; the diagram is
 handed to it inside the browser (`postMessage`) and saved only in Orbit. To
@@ -200,7 +200,7 @@ won't frame `http://` in an `https://` page).
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `EMBED_SITES` | – | – | The sites the Web tabs module may show in a frame: a comma list of origins (`https://gitea.example.org,http://grafana:3000,https://*.example.org`). The owner sets them in **Owner → Owner → Web tabs**; once saved there, that list wins (even empty). They are added to the Content-Security-Policy's `frame-src`, and a tab's address must be on one. |
+| `EMBED_SITES` | – | – | The sites the Web tabs module may show in a frame: a comma list of origins (`https://gitea.example.org,http://grafana:3000,https://*.example.org`). The owner sets them in **Owner → Integrations → Web tabs**; once saved there, that list wins (even empty). They are added to the Content-Security-Policy's `frame-src`, and a tab's address must be on one. |
 
 Each site must also let Orbit show it: its `Content-Security-Policy:
 frame-ancestors` must name Orbit's address, and its `X-Frame-Options` must
@@ -336,7 +336,7 @@ purpose. Never reuse them.
 
 | Variable | Req | Default | Notes |
 |---|---|---|---|
-| `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | for S3 | – | The keys for automatic backups to S3 (Owner → Owner → Backups). Read through `SECRETS_BACKEND` (env, file or vault), never stored on the page. |
+| `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | for S3 | – | The keys for automatic backups to S3 (Owner → Backups). Read through `SECRETS_BACKEND` (env, file or vault), never stored on the page. |
 | `BACKUP_PASSPHRASE` / `BACKUP_PASSPHRASE_FILE` | for restore | – | Only for `orbit restore-backup` of a passphrase archive (Owner → Backups asks for it instead). |
 | `TMPDIR` | – | `/tmp`; the compose files: `/data/tmp` | Where temporary files go (a backup being made or restored). The compose files run Orbit with a read-only root filesystem, so they point it into the data volume; Orbit makes the folder. |
 
@@ -368,14 +368,14 @@ the `step_up_auth` feature flag is on.
 | **Sign-in providers** (one login button each): Google, OpenID Connect or SAML 2.0 — each on/off, a name and id, issuer or SAML metadata (URL or pasted), client id and secret (stored sealed, never shown again), redirect URL, extra scopes, allowed email domains, groups claim (or attribute), role claim, default role for new users, whether the identity provider may grant admin. The single provider from before is the first (id `default`) | Owner → SSO | Owner (step-up) | none; default role `none` |
 | **Provisioning (SCIM)**: on/off, the role of a new account, its token (made here, shown once, kept as a hash); the base URL is `<PUBLIC_URL>/scim/v2` | Owner → SSO → Provisioning | Owner (step-up) | off |
 | **Groups**: name, description, roles; people (made here, or kept by the identity provider) | Admin → Groups | `users.manage` (a group with an admin role: the owner only) | none |
-| **Feature flags**: `sessions` (users see and end their sessions), `impersonation`, `step_up_auth`, `calendar_subscriptions` (workspaces subscribe to ICS calendars), `calendar_feeds` (users publish private ICS feeds), `git_integration` (GitHub, Gitea and Forgejo accounts, linked lists and issues), `caldav_sync` (two-way sync of workspace calendars with CalDAV calendars), `workspace_invites` (owners make invite links; people join through them, making an account if needed), `personal_channels` (each person adds their own Discord / Slack / Teams / Telegram / ntfy / Gotify channel) | Owner → Owner | Owner (step-up) | off, off, off, **on**, **on**, **on**, **on**, **on**, **on** |
-| **Security alerts**: which events alert (impersonation, owner transfer, admin role granted, security/SSO config changed, session token reuse), which channels, which email | Owner → Owner, **Security alerts** | Owner | all off |
-| **Owner transfer** | Owner → Owner, danger zone | Owner (step-up) | the first admin |
+| **Feature flags**: `sessions` (users see and end their sessions), `impersonation`, `step_up_auth`, `calendar_subscriptions` (workspaces subscribe to ICS calendars), `calendar_feeds` (users publish private ICS feeds), `git_integration` (GitHub, Gitea and Forgejo accounts, linked lists and issues), `caldav_sync` (two-way sync of workspace calendars with CalDAV calendars), `workspace_invites` (owners make invite links; people join through them, making an account if needed), `personal_channels` (each person adds their own Discord / Slack / Teams / Telegram / ntfy / Gotify channel), `guest_links` (pages open to anyone with their link), `public_forms` (a database's form open to anyone with its link), `public_sites` (pages published as a website), `connected_apps` (each person's other apps: cards on Home, notifications in the bell) | Owner → Feature flags | Owner (step-up) | off, off, off, **on**, off, off, off, **on**, off, **on**, off, off, off. Before 0.16 all but the first three were on: an Orbit from then keeps the flags it had |
+| **Security alerts**: which events alert (impersonation, owner transfer, admin role granted, security/SSO config changed, session token reuse), which channels, which email | Owner → Security alerts | Owner | all off |
+| **Owner transfer** | Owner → Danger zone | Owner (step-up) | the first admin |
 | **Branding**: app name, accent colour, logo, favicon, show name, show logo, sign-in message | Owner → Branding | Owner, or a role with `settings.branding` | "Orbit" |
 | **Developer themes**: `developer_themes_enabled`, `developer_theme` (`blue`, `gold`, `red`, `ink`, `green`; anything else is stored as `blue`), per asset `asset_source_logo` / `_wordmark` / `_favicon` (`theme` or `keep`), and `developer_themes_personal` (each person may pick their own) | Owner → Branding | Owner, or a role with `settings.branding` | off; `blue`; `theme`; off |
 | Per user: **developer theme** (as the instance, none, or one of the five) — when the owner allows it | Settings → Appearance | the user | as the instance |
 | **Notification channels**: email, Discord, Telegram, ntfy, Gotify, Microsoft Teams, Slack, signed webhook (stored sealed) | Owner → Notifications | Owner, or a role with `settings.notifications` | none |
-| **Automatic backups**: on / off, every N hours, keep N, a directory or an S3 bucket (prefix, endpoint, region) | Owner → Owner → Backups | Owner (step-up) | off |
+| **Automatic backups**: on / off, every N hours, keep N, a directory or an S3 bucket (prefix, endpoint, region) | Owner → Backups | Owner (step-up) | off |
 | Per user: **require two-factor**, unlock, reset password or two-factor | Admin → Users | `users.manage` | off |
 | Per user: theme, personal accent, time zone (for reminders), week start, time format, language (kept in the browser; the server keeps the last one for push and channel messages) | Settings | the user | automatic; device zone; by language |
 | Per user: **notifications** — per kind (reminders, assigned, workspaces, activity, summary) to devices (Web Push) and/or channels; which channels; the daily summary and its time; push devices | Settings → Notifications | the user | about you → devices; activity → bell only; summary off |

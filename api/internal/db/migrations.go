@@ -6,6 +6,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/joaoteixeira10/orbit/api/internal/feature"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 
 	"gorm.io/gorm"
@@ -35,6 +36,7 @@ var migrations = []migration{
 	{4, "Board, Timeline and Charts become views of Tasks", migrateTaskViews},
 	{5, "members from before groups: their role is their own", directRoles},
 	{6, "files from before versions: each its own first", fileLineage},
+	{7, "feature flags: an instance from before keeps the integrations it had on", keepFeatureDefaults},
 }
 
 // ErrNewerDatabase: the database has a migration this version doesn't know,
@@ -94,4 +96,20 @@ func directRoles(tx *gorm.DB) error {
 // fileLineage: files from before versions; each is its own first.
 func fileLineage(tx *gorm.DB) error {
 	return tx.Exec("UPDATE uploads SET lineage = id WHERE lineage IS NULL OR lineage = ''").Error
+}
+
+// keepFeatureDefaults: since 0.16 the integrations that shipped on (Git,
+// calendar feeds, CalDAV sync, personal channels, public forms and sites,
+// connected apps) start off. An instance from before — it has users — whose
+// owner never saved a flag keeps them on; a new one (no users yet: the admin
+// is made after the migrations) starts from the new defaults.
+func keepFeatureDefaults(tx *gorm.DB) error {
+	var users int64
+	if err := tx.Model(&models.User{}).Count(&users).Error; err != nil {
+		return err
+	}
+	if users == 0 {
+		return nil
+	}
+	return feature.KeepLegacy(tx)
 }

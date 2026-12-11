@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/joaoteixeira10/orbit/api/internal/feature"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 
 	"github.com/glebarez/sqlite"
@@ -87,5 +88,30 @@ func TestMigrateRecordsAll(t *testing.T) {
 	g.Model(&models.SchemaMigration{}).Count(&n)
 	if int(n) != len(migrations) {
 		t.Fatalf("%d recorded, want %d", n, len(migrations))
+	}
+}
+
+// Migration 7: an instance with users and no saved flags keeps the old
+// defaults (the integrations on); an empty one (a new install) gets none
+// stored, so the lean defaults apply.
+func TestKeepFeatureDefaults(t *testing.T) {
+	g := emptyDB(t)
+	if err := g.AutoMigrate(&models.User{}, &models.Setting{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := keepFeatureDefaults(g); err != nil {
+		t.Fatal(err)
+	}
+	if feature.Enabled(g, feature.GitIntegration) {
+		t.Fatal("a new install got the old defaults")
+	}
+	if err := g.Create(&models.User{ID: "u1", Username: "old"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := keepFeatureDefaults(g); err != nil {
+		t.Fatal(err)
+	}
+	if !feature.Enabled(g, feature.GitIntegration) || !feature.Enabled(g, feature.ConnectedApps) {
+		t.Fatalf("an older instance lost its integrations: %v", feature.All(g))
 	}
 }

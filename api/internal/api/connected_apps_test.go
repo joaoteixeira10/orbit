@@ -11,6 +11,7 @@ import (
 
 	"github.com/joaoteixeira10/orbit/api/internal/auth"
 	"github.com/joaoteixeira10/orbit/api/internal/config"
+	"github.com/joaoteixeira10/orbit/api/internal/feature"
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 	"github.com/joaoteixeira10/orbit/api/internal/rbac"
 
@@ -59,6 +60,7 @@ func TestConnectedApps(t *testing.T) {
 	_ = rbac.SeedBuiltins(db)
 	_ = auth.Bootstrap(db, zap.NewNop(), "admin", "adminpass")
 	db.Model(&models.User{}).Where("username = ?", "admin").Update("must_change_password", false)
+	_ = feature.Set(db, feature.ConnectedApps, true) // off by default since 0.16
 	cfg := &config.Config{GinMode: "test", AuthRateBurst: 100, AuthRatePerMinute: 6000, AppServers: []string{app.URL}}
 	r := routerOn(t, db, cfg, nil)
 	owner := loginTok(t, r, "admin", "adminpass")

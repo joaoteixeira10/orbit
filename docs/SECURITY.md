@@ -525,7 +525,7 @@ user. Release mode refuses either secret under 32 characters.
 - [ ] `JWT_SECRET` and `ORBIT_MASTER_KEY`: 32+ random characters each
       (`openssl rand -hex 32`), kept out of git.
 - [ ] **Back up `ORBIT_MASTER_KEY`**, and back up the database (`/data/orbit.db`)
-      separately (Owner → Owner → Backups). Test a restore.
+      separately (Owner → Backups). Test a restore.
 - [ ] HTTPS in front of Orbit, with HSTS at the proxy; `PUBLIC_URL` set.
 - [ ] `TRUSTED_PROXIES` set to your proxy's address.
 - [ ] `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` set to the public host name

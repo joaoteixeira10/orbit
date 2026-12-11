@@ -118,7 +118,7 @@ type TemplateList struct {
 var Templates = []Template{
 	{
 		Kind: "school", Icon: "graduation-cap", Color: "#007AFF",
-		Modules: []string{ModHome, ModCourses, ModCalendar, ModTasks, ModGrades, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModCourses, ModCalendar, ModTasks, ModGrades, ModNotes, ModPages},
 		Lists: []TemplateList{
 			{Name: "Assignments", Color: "#007AFF", Icon: "pencil", Columns: Columns("To do", "Doing", "Handed in")},
 			{Name: "Exams", Color: "#FF3B30", Icon: "file-check", Columns: Columns("Upcoming", "Studying", "Done")},
@@ -127,7 +127,7 @@ var Templates = []Template{
 	},
 	{
 		Kind: "work", Icon: "briefcase", Color: "#5856D6",
-		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages},
 		Lists: []TemplateList{
 			{Name: "Projects", Color: "#5856D6", Icon: "folder-kanban", Columns: Columns("Backlog", "In progress", "Review", "Done")},
 		},
@@ -135,7 +135,7 @@ var Templates = []Template{
 	},
 	{
 		Kind: "personal", Icon: "heart", Color: "#FF2D55",
-		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages},
 		Lists: []TemplateList{
 			{Name: "Reminders", Color: "#FF9500", Icon: "bell", Columns: Columns("To do", "Done")},
 		},
@@ -143,7 +143,7 @@ var Templates = []Template{
 	},
 	{
 		Kind: "shared", Icon: "users", Color: "#34C759",
-		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModTasks, ModCalendar, ModNotes, ModPages},
 		Lists: []TemplateList{
 			{Name: "Shopping", Color: "#34C759", Icon: "shopping-cart", Columns: Columns("To buy", "Bought")},
 			{Name: "Chores", Color: "#FF9500", Icon: "sparkles", Columns: Columns("To do", "Doing", "Done")},
@@ -152,7 +152,7 @@ var Templates = []Template{
 	},
 	{
 		Kind: "custom", Icon: "sparkles", Color: "#AF52DE",
-		Modules: []string{ModHome, ModNotes, ModPages, ModFiles},
+		Modules: []string{ModHome, ModTasks, ModNotes},
 	},
 }
 

@@ -1,9 +1,9 @@
 # Roadmap
 
-What Orbit could do next, roughly in the order it would pay off. The
-"Coming soon" modules in the New workspace sheet come from the module catalog
-(`api/internal/planner/modules.go`): turning one on is adding its key to
-`Catalog` without `Soon`, plus its views.
+What Orbit could do next, roughly in the order it would pay off. Every
+module in the catalog (`api/internal/planner/modules.go`) has shipped; a new
+one can be listed there with `Soon` first, and the New workspace sheet then
+shows it as "Coming soon" until it's ready.
 
 ## Next
 

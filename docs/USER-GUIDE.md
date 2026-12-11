@@ -162,8 +162,10 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   to a workspace, or run an action (new page, new task, new note, new
   sketch, new workspace, light or dark appearance, settings). Arrows move, Enter opens, Esc closes.
 - **Today** and **Calendar**: across every workspace.
-- **Quick Notes** and **Quick Draw**: your own notes and sketches, in no
-  workspace (see [Notes](#6-notes)); each has a **+** to start one at once.
+- **Quick Notes**: your own notes, in no workspace (see [Notes](#6-notes));
+  its **+** starts one at once. **More** under it shows **Quick Draw** (your
+  own sketches, with a **+** too) and **My files**; **Show less** folds them
+  away again, and Orbit remembers which you chose.
 - A **focus session** running shows under them, with the time left.
 - **Favorites**: pages you starred.
 - **Workspaces**: each with its icon and colour. The chevron shows its modules
@@ -203,9 +205,13 @@ it without reloading.
    (projects on a board, meetings), **Personal** (reminders, appointments, a
    journal), **Shared** (shopping, chores, a common calendar) or **Blank**.
 2. Name it, pick a **colour** and an **icon**.
-3. Choose its **modules**: **Overview**, **Notes**, **Pages**, **Tasks** (as
-   a list, a board or a timeline, with charts — see Tasks), **Calendar**. Modules marked **Coming soon** (habits, journal, goals,
-   courses, grades, bookmarks, focus timer) are on the [roadmap](ROADMAP.md).
+3. Choose its **modules**: each template starts with a few (Blank with
+   **Overview**, **Tasks** and **Notes**), and the rest are one switch away —
+   **Pages**, **Tasks** (as a list, a board or a timeline, with charts — see
+   Tasks), **Calendar**, **Courses**, **Grades**, **Whiteboards**, **Sheets**,
+   **Diagrams**, **Files**, **Habits**, **Journal**, **Goals**, **Bookmarks**,
+   **Web tabs** and the **Focus** timer. You can change them any time
+   (`⋯` → **Modules**).
 4. **Start with examples** creates the template's lists (with their board
    columns, e.g. *To do / Doing / Handed in*), a welcome page and a first
    pinned note, in the language you use Orbit in.
@@ -591,7 +597,7 @@ Markdown (`…/api/v1/shared/<link>/markdown`; with the pages inside, all of
 them in one document) — a sheet as a Markdown table, a Mermaid diagram as
 its code, links to the shared pages leading to their Markdown — for an
 assistant or a script to read without an account.
-The owner can turn guest links off for the whole Orbit (Owner → Features).
+The owner can turn guest links off for the whole Orbit (Owner → Feature flags).
 
 **Publish as a website.** A workspace's owners can publish some of its pages
 as a read-only website anyone can read, without an account: workspace
@@ -613,7 +619,7 @@ what's inside them. Optionally:
   and `/robots.txt` on its own domain).
 
 Turn **Published** off and it stops answering at once (the settings stay). The
-owner can turn websites off for the whole Orbit (Owner → Features).
+owner can turn websites off for the whole Orbit (Owner → Feature flags).
 
 **Pages in a Git repository.** Workspace settings → **Publish** → *Pages in a
 Git repository* copies the workspace's pages into a folder of a repository on
@@ -812,7 +818,7 @@ belongs, `⋯` → **Move to…** a workspace you edit (or back to Quick Notes),
 
 ### Quick Draw (your own)
 
-**Quick Draw** (under Quick Notes in the sidebar) is the same for drawing:
+**Quick Draw** (under **More** in the sidebar) is the same for drawing:
 your own sketches, in no workspace, that only you see. Its **+** opens a new
 one straight away (or ⌘K → **New sketch**). Sketches have a canvas of their
 own, made for drawing by hand (whiteboards stay on Excalidraw, for diagrams;
@@ -1334,7 +1340,7 @@ doesn't keep — another app's alerts, invitees, an occurrence moved on its own
 **Stop syncing** leaves the events in both places.
 
 **Sync both ways with Google Calendar** (owners; once the instance's owner
-has set up signing in with Google — Owner → **Google Calendar**):
+has set up signing in with Google — Owner → Integrations → **Google Calendar**):
 **Calendars** → **Sync with Google Calendar** takes you to Google to sign in
 and allow access to your calendars; back in Orbit, pick which of your Google
 calendars becomes this workspace's, and **Sync**. It then works exactly as
@@ -1537,7 +1543,7 @@ shows its picture there, and a double click opens it over the page (see
 
 **Where the editor comes from.** The draw.io editor loads from draw.io's own
 address (`embed.diagrams.net`) unless the instance owner sets another in
-**Owner → Owner → Diagrams (draw.io)** — for example their own draw.io
+**Owner → Integrations → Diagrams (draw.io)** — for example their own draw.io
 container, so nothing is loaded from outside (see
 [Configuration](CONFIGURATION.md)). With draw.io's own, the diagram is still
 handed to the editor inside your browser and saved only in Orbit.
@@ -1636,7 +1642,7 @@ A file in the trash, or on a page you can't see, isn't found.
   workspace's files take, and the whole Orbit's (of its limit). The same
   file kept in several places counts once.
 
-**My files** (under Quick Draw in the sidebar) is your own drive, in no
+**My files** (under **More** in the sidebar) is your own drive, in no
 workspace, that only you see: your Quick Draw sketches, files you upload
 there, and your Quick Notes' attachments (at the top) — in folders of your
 own, with the same versions, trash, Unfiled and moving as a workspace's
@@ -1736,7 +1742,7 @@ and nobody reads anyone else's (search finds yours for you only).
 
 **Web tabs** (a module; formerly *Apps*) shows your other tools —
 a Gitea, a Grafana, a wiki — inside the workspace, one **tab** each,
-full-size. Only on the **sites Orbit's owner allows** (Owner → Owner → Web
+full-size. Only on the **sites Orbit's owner allows** (Owner → Integrations → Web
 tabs). Not to be confused with [connected apps](#connected-apps), which are
 yours alone and send Orbit a card and notifications.
 
@@ -1875,7 +1881,14 @@ language you last used Orbit in. The bell keeps 90 days.
 
 ## 25. Your settings
 
-Your name at the bottom of the sidebar → **Settings**. Sections:
+Your name at the bottom of the sidebar → **Settings**. Its sections come in
+groups, and one group shows at a time — pick it in the list on the left (on
+a phone, in the row at the top): **Personal** (Account, Language & time,
+Appearance), **Notifications**, **Connections** (Connected apps, Git,
+Calendar feeds, Assistant — those the owner turned on), **Security**
+(Password, Two-factor, Passkeys, Locked notes and pages, Active sessions) and
+**For developers** (API tokens, Assistants (MCP)). A link such as
+`/settings#git` opens at that section. The sections:
 
 - **Account** — photo, display name, email. A photo you pick opens to be
   framed first: drag it into place (or the arrow keys), zoom with the slider,
@@ -2034,8 +2047,9 @@ set a daily number of messages (the window says how many are left).
 
 ## 26. Administration
 
-Your name → **Admin** appears when you hold an admin privilege. Tabs:
-**Users** and **API tokens** (need **Manage users**), **Roles** (**Manage
+Your name → **Admin** appears when you hold an admin privilege. Its pages
+are in the list on the left (a row at the top on narrower screens):
+**Users**, **Groups** and **API tokens** (need **Manage users**), **Roles** (**Manage
 roles**), **Audit log** (**View audit log**), and **Branding** /
 **Notifications** when the owner delegated them. Admin screens update live.
 
@@ -2158,10 +2172,38 @@ icon **Revoke**s one; anything using it stops at once.
 ## 27. Owner controls
 
 The instance **owner** is one account with the final say: the first admin,
-until they transfer it. Your name → **Owner** has these tabs: **Owner**,
-**Branding**, **Notifications**, **Security**, **SSO**.
+until they transfer it. Your name → **Owner** has its pages in the list on
+the left (a row at the top on narrower screens), by topic:
 
-### Owner tab
+- **Instance**: **Feature flags**, **Branding**.
+- **Sign-in & security**: **Security**, **SSO**, **Security alerts**.
+- **Connections**: **Notifications**, **Assistant**, **Integrations**
+  (Google Calendar, draw.io, Web tabs).
+- **Data**: **Backups**, **Danger zone**.
+
+### Feature flags
+
+Only the owner changes them. A new Orbit starts lean — the integrations
+off, for you to turn on; an Orbit from before 0.16 keeps the flags it had
+(the integrations on).
+
+| Flag | Default | What it turns on |
+|---|---|---|
+| **Active sessions** | off | **Settings → Active sessions** for every user. |
+| **User impersonation** | off | **Impersonate** for holders of **Impersonate users** — which shows that user's workspaces. |
+| **Calendar subscriptions** | on | Subscribing workspaces to outside calendars. |
+| **Calendar feeds** | off | Private ICS feeds in Settings. |
+| **Git integration** | off | GitHub, GitLab, Gitea and Forgejo accounts in Settings, lists made from repositories, tasks linked to issues. Under it, **Sign in with GitHub, GitLab, Gitea or Forgejo**: for each server, Orbit's OAuth2 application (its kind is told from the address — github.com, gitlab.com — or chosen) — on Gitea / Forgejo create one in Site administration → Applications (or Settings → Applications), *confidential*; on GitHub (server `https://github.com`) an *OAuth App* in Settings → Developer settings; on GitLab an application in Preferences → Applications (or Admin → Applications) with the *api* and *read_user* scopes — with the **redirect URI** shown here as its callback, and paste its client ID and secret. People then connect with one click. |
+| **Personal notification channels** | off | Each person adds their own Discord / Slack / Teams / Telegram / ntfy / Gotify channel. Under it, tick **which kinds** people may add — whether or not you set up a shared one; a channel of a kind you untick is kept but gets nothing. |
+| **Invite links** | on | Owners make links to their workspaces; people join through them, making an account if they need one. Off: existing links stop working. |
+| **Two-way calendar sync** | off | Workspace owners keep the workspace's calendar in step with a CalDAV calendar (iCloud, Nextcloud, Fastmail…) or Google Calendar. |
+| **Guest links** | on | Editors open a page (and what's under it) to anyone with its link, without an account. |
+| **Public forms** | off | Editors give a database's form a public link: anyone with it can add a row. |
+| **Websites** | off | A workspace's owners publish some of its pages as a read-only website. |
+| **Connected apps** | off | Each person connects other apps: their cards on Home, their notifications in the bell. |
+| **Step-up re-authentication** | off | **Confirm it's you** before security and SSO changes, feature flags, backups, owner transfer and impersonation. |
+
+### Integrations
 
 **Google Calendar**: lets workspace owners sync with their Google calendars.
 In Google Cloud, create a project, turn on the **Google Calendar API** and
@@ -2171,7 +2213,23 @@ the card shows; paste its client ID and secret, **Save**. The secret is kept
 sealed with the master key. **Remove** turns it off (syncs already linked
 stop at their next run).
 
-**Assistant**: the model behind the built-in assistant (off by default).
+**Diagrams (draw.io)**: the address the Diagrams module loads the draw.io
+editor from — draw.io's own (`embed.diagrams.net`, the default), or your
+own draw.io container. **Use the default** goes back to `DRAWIO_URL` (or
+draw.io's own).
+
+**Web tabs (other sites)**: the sites workspaces with the [Web tabs](#23-web-tabs)
+module may show inside Orbit, one per line — `https://gitea.example.org`,
+`http://grafana:3000` (with its port), or `https://*.example.org` for all
+its subdomains. Only these may be framed (Orbit's Content-Security-Policy
+names exactly them), and a tab's address must be on one. Until you save
+the list, `EMBED_SITES` gives it. Each site must also let Orbit show it (see
+[Web tabs](#23-web-tabs)). Orbit tabs already open show a newly allowed site after a
+reload.
+
+### Assistant
+
+The model behind the built-in assistant (off by default).
 **Claude (Anthropic)** with an API key (the model starts as
 `claude-opus-5-5`), **Gemini (Google AI Studio)** with a key made at
 aistudio.google.com → Get API key (the model starts as
@@ -2195,34 +2253,9 @@ only one, with the assistant itself off. Your daily limit doesn't apply to
 theirs. Their address must be public and use https, unless it's on a server
 listed in `AI_SERVERS` (see [Configuration](CONFIGURATION.md)).
 
-**Diagrams (draw.io)**: the address the Diagrams module loads the draw.io
-editor from — draw.io's own (`embed.diagrams.net`, the default), or your
-own draw.io container. **Use the default** goes back to `DRAWIO_URL` (or
-draw.io's own).
+### Backups
 
-**Web tabs (other sites)**: the sites workspaces with the [Web tabs](#23-web-tabs)
-module may show inside Orbit, one per line — `https://gitea.example.org`,
-`http://grafana:3000` (with its port), or `https://*.example.org` for all
-its subdomains. Only these may be framed (Orbit's Content-Security-Policy
-names exactly them), and a tab's address must be on one. Until you save
-the list, `EMBED_SITES` gives it. Each site must also let Orbit show it (see
-[Web tabs](#23-web-tabs)). Orbit tabs already open show a newly allowed site after a
-reload.
-
-**Feature flags** (only the owner changes them):
-
-| Flag | Default | What it turns on |
-|---|---|---|
-| **Active sessions** | off | **Settings → Active sessions** for every user. |
-| **User impersonation** | off | **Impersonate** for holders of **Impersonate users** — which shows that user's workspaces. |
-| **Calendar subscriptions** | on | Subscribing workspaces to outside calendars. |
-| **Calendar feeds** | on | Private ICS feeds in Settings. |
-| **Git integration** | on | GitHub, GitLab, Gitea and Forgejo accounts in Settings, lists made from repositories, tasks linked to issues. Under it, **Sign in with GitHub, GitLab, Gitea or Forgejo**: for each server, Orbit's OAuth2 application (its kind is told from the address — github.com, gitlab.com — or chosen) — on Gitea / Forgejo create one in Site administration → Applications (or Settings → Applications), *confidential*; on GitHub (server `https://github.com`) an *OAuth App* in Settings → Developer settings; on GitLab an application in Preferences → Applications (or Admin → Applications) with the *api* and *read_user* scopes — with the **redirect URI** shown here as its callback, and paste its client ID and secret. People then connect with one click. |
-| **Personal notification channels** | on | Each person adds their own Discord / Slack / Teams / Telegram / ntfy / Gotify channel. Under it, tick **which kinds** people may add — whether or not you set up a shared one; a channel of a kind you untick is kept but gets nothing. |
-| **Invite links** | on | Owners make links to their workspaces; people join through them, making an account if they need one. Off: existing links stop working. |
-| **Step-up re-authentication** | off | **Confirm it's you** before security and SSO changes, feature flags, backups, owner transfer and impersonation. |
-
-**Backups.** One encrypted archive of the whole database — accounts, roles,
+One encrypted archive of the whole database — accounts, roles,
 every workspace and its content, settings and the audit log.
 
 - **Download a backup now**: sealed with `ORBIT_MASTER_KEY` (restore it with the
@@ -2251,7 +2284,9 @@ every workspace and its content, settings and the audit log.
   kept in S3, back the bucket up there. The card says which applies (see
   [Configuration → Uploads](CONFIGURATION.md#uploads)).
 
-**Security alerts.** Get a message when one of these happens:
+### Security alerts
+
+Get a message when one of these happens:
 
 - **Impersonation started**
 - **Ownership transferred**
@@ -2262,7 +2297,9 @@ every workspace and its content, settings and the audit log.
 Under **Notify via**, tick the channels (set them up in **Notifications**
 first). With email, **Alert email recipient** defaults to the owner's email.
 
-**Danger zone: Transfer ownership.**
+### Danger zone
+
+**Transfer ownership**:
 
 1. Pick an active user in **Select a user…**.
 2. Click **Transfer ownership**.
@@ -2283,7 +2320,7 @@ keeps, the accounts people connect, Google's Limited Use statement), in each
 reader's language — **Start from Orbit's text** puts it in the box to adapt
 (e.g. to add who to contact); empty terms mean no terms page. Google asks
 for the privacy policy's address (and `PUBLIC_URL` as the home page) before
-it lets people sync their Google Calendar (Owner → Google Calendar).
+it lets people sync their Google Calendar (Owner → Integrations → Google Calendar).
 
 **Developer themes** (off by default): turn on **Enable developer themes** and
 pick one of seven — **Steel Blue**, **Gold Leaf**, **Blood Red**, **Ink**,

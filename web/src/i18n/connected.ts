@@ -25,7 +25,7 @@ export const connectedEn = {
     removeBody: 'Its card leaves Orbit and its notification address stops working. Nothing changes in the app itself.',
     lastError: 'Last try: {error}',
     cardFailed: 'Couldn’t load the card: {error}',
-    feature: 'Connected apps (on by default)',
+    feature: 'Connected apps',
     featureHint: 'Each person can link other apps (Settings → Connected apps): their cards on a page of their own (and on Today), their notifications in the bell. Off: no cards, and apps’ notification addresses stop working.',
     page: {
       sub: 'Your other apps’ cards, in one place. Only you see them.',
@@ -67,7 +67,7 @@ export const connectedPt: typeof connectedEn = {
     removeBody: 'O cartão sai do Orbit e o endereço de notificações deixa de funcionar. Nada muda na própria app.',
     lastError: 'Última tentativa: {error}',
     cardFailed: 'Não foi possível carregar o cartão: {error}',
-    feature: 'Apps ligadas (ligado por omissão)',
+    feature: 'Apps ligadas',
     featureHint: 'Cada pessoa pode ligar outras apps (Definições → Apps ligadas): os cartões delas numa página própria (e em Hoje), as notificações no sino. Desligado: sem cartões, e os endereços de notificações das apps deixam de funcionar.',
     page: {
       sub: 'Os cartões das suas outras apps, num só sítio. Só você os vê.',

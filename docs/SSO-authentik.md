@@ -24,8 +24,8 @@ Replace these throughout:
 
 - Only the **owner** can change SSO settings. The **SSO** tab is under
   **Owner**, not **Admin**.
-- If the owner turned on **Step-up re-authentication** (**Owner → Owner →
-  Feature flags**), saving SSO settings asks you to confirm with your password
+- If the owner turned on **Step-up re-authentication** (**Owner → Feature
+  flags**), saving SSO settings asks you to confirm with your password
   or a passkey first. **Check the issuer** does not.
 - Orbit must run on its public host name with HTTPS. See
   [reverse-proxies.md](reverse-proxies.md).

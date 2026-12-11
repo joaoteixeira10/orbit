@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +71,7 @@ func createWS(t *testing.T, r *gin.Engine, tok, body string) wsResp {
 func TestWorkspaceFromTemplate(t *testing.T) {
 	r, _, alice, _ := plannerSetup(t)
 	ws := createWS(t, r, alice, `{"name":"Escola","kind":"school","locale":"pt-PT"}`)
-	if ws.Role != "owner" || ws.Kind != "school" || len(ws.Modules) != 8 || ws.Modules[7] != "files" {
+	if ws.Role != "owner" || ws.Kind != "school" || len(ws.Modules) != 7 || slices.Contains(ws.Modules, "files") {
 		t.Fatalf("workspace: %+v", ws)
 	}
 	var lists []struct {

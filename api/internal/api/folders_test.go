@@ -106,12 +106,13 @@ func TestFolders(t *testing.T) {
 // TestListFolders: every list gets its own folder (made with it: by hand,
 // from a template); a rename follows while the folder kept the list's name;
 // a folder of the same name with no list is joined instead of a second one;
-// deleting the list keeps the folder; templates turn Files on.
+// deleting the list keeps the folder. Templates leave Files off (it's one
+// switch away); the folders are made all the same.
 func TestListFolders(t *testing.T) {
 	r, _, _, alice, _ := plannerSetupDB(t)
 	ws := createWS(t, r, alice, `{"name":"Studio","kind":"work"}`) // the template's Projects list
-	if !slices.Contains(ws.Modules, "files") {
-		t.Fatalf("a template without Files: %v", ws.Modules)
+	if slices.Contains(ws.Modules, "files") {
+		t.Fatalf("a template with Files: %v", ws.Modules)
 	}
 	base := "/api/v1/workspaces/" + ws.ID
 	type folder struct {

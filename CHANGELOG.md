@@ -6,6 +6,32 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Changed
+
+- **A new Orbit starts lean**: calendar feeds, two-way calendar sync, Git,
+  personal notification channels, public forms, websites and connected apps
+  start off, for the owner to turn on (Owner → Feature flags). An Orbit
+  that ran an earlier version keeps the flags it had, so upgrading turns
+  nothing off.
+- **Workspace templates start smaller**: none turns Files on (it's one switch
+  away), and Blank starts with Overview, Tasks and Notes.
+- **Quick Draw and My files sit under More** in the sidebar, below Quick
+  Notes; Orbit remembers whether you keep it open.
+- **Settings in groups, one on screen at a time**: Personal, Notifications,
+  Connections, Security and For developers, so security no longer sits
+  beside appearance. On a phone, a row of the groups at the top.
+- **Admin and Owner look like Settings**: their pages in a list on the left
+  (a row at the top on narrower screens) instead of tabs on top.
+- **Owner's settings by topic**: the one long Owner page is now Feature
+  flags, Security alerts, Assistant, Integrations (Google Calendar, draw.io,
+  Web tabs), Backups and Danger zone, beside Branding, Security, SSO and
+  Notifications.
+
+### Fixed
+
+- The user guide no longer calls habits, the journal, goals, courses,
+  grades, bookmarks and the focus timer "Coming soon": they all shipped.
+
 ## [0.15.1] - 2026-12-10
 
 ### Security

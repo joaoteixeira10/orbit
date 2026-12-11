@@ -52,6 +52,8 @@ import CommandPalette from '@/components/CommandPalette.vue'
 import NewWorkspaceSheet from '@/components/NewWorkspaceSheet.vue'
 import WorkspaceSettingsSheet from '@/components/WorkspaceSettingsSheet.vue'
 import { Button } from '@/components/shadcn/button'
+import KeyboardShortcuts from './KeyboardShortcuts.vue'
+import { blocked, keysOn, shortcutsOpen, touchOnly, typing } from '@/lib/taskKeys'
 
 const auth = useAuthStore()
 const prefs = usePrefsStore()
@@ -411,6 +413,10 @@ function onKey(e: KeyboardEvent) {
     // ⌥N / Alt+N: a quick note from anywhere.
     e.preventDefault()
     quickNoteOpen.value = true
+  } else if (e.key === '?' && !mod && !e.altKey && keysOn.value && !touchOnly() && !typing(e.target) && !blocked()) {
+    // ?: every shortcut (single keys can be turned off there).
+    e.preventDefault()
+    shortcutsOpen.value = true
   } else if (e.key === 'Escape' && drawerOpen.value) drawerOpen.value = false
 }
 // A quick note from anywhere: ⌥N, the + on Quick Notes, ⌘K, or a page
@@ -782,6 +788,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
     <GlassScene v-if="holiday.look && !holiday.event && !holiday.background && prefs.glass > 0" />
     <AssistantPanel />
     <LockPinDialog />
+    <KeyboardShortcuts />
     <CommandPalette :open="paletteOpen" @close="paletteOpen = false" @new-workspace="newWsOpen = true" @new-task="onNewTask" @quick-note="quickNoteOpen = true" />
     <QuickNoteSheet :open="quickNoteOpen" @close="quickNoteOpen = false" />
     <NewWorkspaceSheet :open="newWsOpen" @close="newWsOpen = false" />

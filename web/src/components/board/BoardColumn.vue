@@ -153,6 +153,7 @@ async function addCard() {
     composer.value?.focus()
   }
 }
+defineExpose({ startAdd })
 function onComposerBlur() {
   if (!draft.value.trim()) stopAdd()
 }

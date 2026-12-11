@@ -779,7 +779,8 @@ export interface TaskComment {
 // A line of a task's activity (created, renamed, assigned, moved, done…).
 export interface TaskActivity {
   id: string
-  kind: 'created' | 'renamed' | 'due' | 'priority' | 'assigned' | 'unassigned' | 'moved' | 'status' | 'completed' | 'reopened' | 'notes'
+  kind: 'created' | 'renamed' | 'due' | 'start' | 'priority' | 'estimate' | 'tags' | 'sprint' | 'parent' | 'assigned' | 'unassigned' | 'moved' | 'status' | 'completed' | 'reopened' | 'notes'
+    | 'subtask_added' | 'subtask_done' | 'subtask_reopened'
   actor_id: string
   actor_name: string
   params: Record<string, any>

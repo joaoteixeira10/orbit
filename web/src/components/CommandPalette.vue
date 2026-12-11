@@ -2,7 +2,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Search, FileText, CheckCircle2, Circle, CalendarDays, Plus, Settings, Moon, Sun, House, CornerDownLeft, StickyNote, NotebookPen, Brush, Bookmark, Sheet, Workflow, Waypoints, Paperclip, Plug } from '@lucide/vue'
+import { Search, FileText, CheckCircle2, Circle, CalendarDays, Plus, Settings, Moon, Sun, House, CornerDownLeft, StickyNote, NotebookPen, Brush, Bookmark, Sheet, Workflow, Waypoints, Paperclip, Plug, Keyboard } from '@lucide/vue'
 import { myApps } from '@/lib/connectedApps'
 import { openFile } from '@/lib/fileView'
 import WsIcon from './ui/WsIcon.vue'
@@ -13,6 +13,7 @@ import { usePrefsStore } from '@/stores/prefs'
 import { useToastStore } from '@/stores/toast'
 import { relDay, fmtDate, parseDate } from '@/lib/dates'
 import { drawingsApi } from '@/components/draw/drawing'
+import { TASK_KEYS, taskPage, shortcutsOpen, touchOnly } from '@/lib/taskKeys'
 
 // ⌘K / Ctrl+K: search pages, tasks, notes and events in every workspace, jump to a
 // workspace, or run a quick action. Arrows move, Enter opens, Esc closes.
@@ -71,8 +72,19 @@ interface Item {
   icon?: unknown
   ws?: string
   done?: boolean
+  kbd?: string[] // its keyboard shortcut
   run: () => void
 }
+// On the board or a task list, the shortcuts for the task in hand (taken
+// when ⌘K opens: the palette takes the focus).
+const keyed = ref<ReturnType<NonNullable<typeof taskPage.value>['target']>>(null)
+watch(
+  () => props.open,
+  (o) => {
+    if (o) keyed.value = taskPage.value?.target() ?? null
+  },
+)
+const keyLabel = (k: string[]) => (touchOnly() ? undefined : k)
 const actions = computed<Item[]>(() => {
   const ql = q.value.trim().toLowerCase()
   const out: Item[] = [
@@ -82,7 +94,14 @@ const actions = computed<Item[]>(() => {
   if (myApps.value?.length) out.push({ key: 'a-apps', label: t('connected.title'), icon: Plug, run: () => router.push({ name: 'connected-apps' }) })
   if (currentWs.value) {
     out.push({ key: 'a-page', label: t('cmd.newPage'), icon: Plus, run: newPage })
-    out.push({ key: 'a-task', label: t('cmd.newTask'), icon: Plus, run: () => emit('newTask', currentWs.value) })
+    const pg = taskPage.value
+    out.push({ key: 'a-task', label: t('cmd.newTask'), icon: Plus, kbd: pg ? keyLabel(['N']) : undefined, run: () => (pg ? pg.run('new') : emit('newTask', currentWs.value)) })
+    const tk = keyed.value
+    if (pg && tk)
+      for (const k of TASK_KEYS) {
+        if (k.action === 'new') continue
+        out.push({ key: 'k-' + k.action, label: t(`keys.act.${k.action}`), sub: tk.title, icon: Keyboard, kbd: keyLabel(k.keys), run: () => pg.run(k.action, tk.id) })
+      }
     if (wss.byId(currentWs.value)?.modules.includes('notes'))
       out.push({ key: 'a-note', label: t('cmd.newNote'), icon: Plus, run: () => router.push({ name: 'ws-notes', params: { ws: currentWs.value }, query: { new: '1' } }) })
     out.push({ key: 'a-graph', label: t('graph.title'), sub: wss.byId(currentWs.value)?.name, icon: Waypoints, run: () => router.push({ name: 'ws-graph', params: { ws: currentWs.value } }) })
@@ -91,6 +110,7 @@ const actions = computed<Item[]>(() => {
   out.push({ key: 'a-draw', label: t('draw.newSketch'), sub: t('draw.quick'), icon: Brush, run: () => void newSketch() })
   out.push({ key: 'a-ws', label: t('ws.new'), icon: Plus, run: () => emit('newWorkspace') })
   out.push({ key: 'a-theme', label: prefs.isDark() ? t('cmd.lightMode') : t('cmd.darkMode'), icon: prefs.isDark() ? Sun : Moon, run: () => prefs.setTheme(prefs.isDark() ? 'light' : 'dark') })
+  out.push({ key: 'a-keys', label: t('keys.open'), icon: Keyboard, kbd: keyLabel(['?']), run: () => (shortcutsOpen.value = true) })
   out.push({ key: 'a-settings', label: t('nav.settings'), icon: Settings, run: () => router.push({ name: 'settings' }) })
   for (const w of wss.active) out.push({ key: 'w-' + w.id, label: w.name, sub: t('cmd.workspace'), ws: w.id, run: () => router.push({ name: 'ws', params: { ws: w.id } }) })
   return ql ? out.filter((i) => i.label.toLowerCase().includes(ql)) : out
@@ -206,6 +226,7 @@ watch(sel, async () => {
                 <span class="block truncate text-[14px]" :class="{ 'text-text-3 line-through': i.done }">{{ i.label }}</span>
                 <span v-if="i.sub" class="block truncate text-[12px] text-text-3">{{ i.sub }}</span>
               </span>
+              <span v-if="i.kbd" class="flex shrink-0 gap-1" :aria-label="i.kbd.join(' ')"><kbd v-for="k in i.kbd" :key="k" class="rounded-md bg-fill px-1.5 py-0.5 text-[11px] text-text-3">{{ k }}</kbd></span>
               <CornerDownLeft v-if="n === sel" class="h-4 w-4 shrink-0 text-text-3" />
             </button>
             <div v-if="q.trim().length >= 2 && !all.length" class="py-8 text-center text-[13px] text-text-3">{{ t('cmd.nothing') }}</div>
@@ -228,5 +249,9 @@ watch(sel, async () => {
 .cmd-item.on span,
 .cmd-item.on svg {
   color: var(--accent-fg) !important;
+}
+.cmd-item.on kbd {
+  background: color-mix(in srgb, var(--accent-fg) 22%, transparent);
+  color: var(--accent-fg);
 }
 </style>

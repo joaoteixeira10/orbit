@@ -30,7 +30,7 @@ const hasMeta = computed(() => !!props.task.git_number || !!due.value || !!props
 </script>
 
 <template>
-  <div class="board-card card" :class="{ done }" :data-id="task.id" :style="{ '--list': color }" role="button" tabindex="0" :aria-label="task.title">
+  <div class="board-card card" :class="{ done }" :data-id="task.id" :data-task-id="task.id" :style="{ '--list': color }" role="button" tabindex="0" :aria-label="task.title">
     <div class="flex items-start gap-2">
       <span v-if="done" class="done-mark" :title="t('board.completed')"><Check class="h-2.5 w-2.5" :stroke-width="3.6" /></span>
       <p class="title">

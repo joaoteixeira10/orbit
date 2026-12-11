@@ -4031,10 +4031,17 @@ test('task sheet: how its date stands, a status from its menu, any estimate, a f
   const task = await (await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Biology lab report', list_id: list.id, due, notes: ['1500 words, two sources', ...Array.from({ length: 60 }, (_, i) => `line ${i}`)].join('\n') } })).json()
   const get = async () => ((await (await request.get(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H })).json()) as { id: string; due: string; estimate: number; column_id: string }[]).find((x) => x.id === task.id)!
 
+  // A notes edit keeps the text it replaced.
+  await request.put(`/api/v1/tasks/${task.id}`, { headers: H, data: { notes: task.notes.replace('1500 words, two sources', '2000 words, three sources') } })
+
   await signIn(page, NEW_PASSWORD)
   await page.setViewportSize({ width: 1300, height: 900 })
   await page.goto(`/w/${ws.id}/tasks`)
   await page.getByText('Biology lab report').click()
+  await page.getByTestId('activity-diff-toggle').click()
+  await expect(page.getByTestId('activity-diff').locator('.del')).toHaveText('− 1500 words, two sources')
+  await expect(page.getByTestId('activity-diff').locator('.add')).toHaveText('+ 2000 words, three sources')
+  await page.getByTestId('activity-diff-toggle').click()
   const sheet = page.getByTestId('task-sheet')
   await expect(sheet).toContainText('Assignments')
   await expect(page.getByTestId('task-due-bar')).toContainText('Overdue by 4 days')
@@ -4062,6 +4069,9 @@ test('task sheet: how its date stands, a status from its menu, any estimate, a f
   await est.getByRole('button', { name: 'Set' }).click()
   await expect(page.getByTestId('task-estimate')).toHaveText('2h 40m')
   await expect.poll(async () => [(await get()).column_id, (await get()).estimate]).toEqual([doing.id, 160])
+  // The history says what each was before.
+  await expect(page.getByTestId('activity-line').filter({ hasText: 'changed the status' })).toContainText(`${list.columns[0].name} → ${doing.name}`)
+  await expect(page.getByTestId('activity-line').filter({ hasText: 'changed the estimate' })).toContainText('none → 2h 40m')
   // The date from its chip; removed there too.
   await page.getByTestId('task-due').click()
   await page.getByTestId('task-date-pop').getByRole('button', { name: 'Remove the date' }).click()
@@ -4082,6 +4092,72 @@ test('task sheet: how its date stands, a status from its menu, any estimate, a f
   await page.waitForURL(/\/focus/)
   await expect(page.getByTestId('focus-pill')).toContainText('Biology lab report')
   await page.getByTestId('focus-stop').click()
+})
+
+test('keyboard shortcuts: a card moved, done, its priority, assigned, renamed; the ? sheet turns them off; ⌘K shows them', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Keys', kind: 'work', starter: false, modules: ['home', 'tasks'] } })).json()
+  const list = await (await request.post(`/api/v1/workspaces/${ws.id}/lists`, { headers: H, data: { name: 'Launch', color: '#007AFF' } })).json()
+  const task = await (await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Write the brief', list_id: list.id } })).json()
+  const get = async () => ((await (await request.get(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H })).json()) as { id: string; title: string; column_id: string; done: boolean; priority: number; assignee_ids: string[] }[]).find((x) => x.id === task.id)!
+
+  await signIn(page, NEW_PASSWORD)
+  await page.setViewportSize({ width: 1300, height: 900 })
+  await page.goto(`/w/${ws.id}/board/${list.id}`)
+  const card = page.locator(`[data-task-id="${task.id}"]`)
+  await card.focus()
+  // ⇧→ moves it a column right (and it keeps the focus there, under the mouse or not).
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(async () => (await get()).column_id).toBe(list.columns[1].id)
+  await expect(page.getByTestId('shortcut-said')).toContainText(`is in ${list.columns[1].name}`)
+  await card.hover()
+  await page.keyboard.press('3')
+  await expect.poll(async () => (await get()).priority).toBe(3)
+  await page.keyboard.press('i')
+  await expect.poll(async () => (await get()).assignee_ids.length).toBe(1)
+  await page.keyboard.press('x')
+  await expect.poll(async () => (await get()).done).toBe(true)
+  // R: the panel, with the title to type over.
+  await page.keyboard.press('r')
+  await expect(page.locator('#task-title')).toBeFocused()
+  await page.keyboard.type('Write the launch brief')
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await get()).title).toBe('Write the launch brief')
+  // Typing in a field isn't a shortcut.
+  await page.locator('#task-title').focus()
+  await page.keyboard.press('End')
+  await page.keyboard.type('x')
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await get()).title).toBe('Write the launch briefx')
+  expect((await get()).done).toBe(true)
+  // O closes the panel (Enter left the title field).
+  await page.keyboard.press('o')
+  await expect(page.getByTestId('task-sheet')).toBeHidden()
+
+  // ⌘K: the commands for the card in hand, with their keys.
+  await card.hover()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('Mark done')
+  const cmd = page.locator('.cmd-item', { hasText: 'Mark done or not done' })
+  await expect(cmd).toContainText('Write the launch briefx')
+  await expect(cmd.locator('kbd')).toHaveText('X')
+  await cmd.click()
+  await expect.poll(async () => (await get()).done).toBe(false)
+  await expect(page.locator('.cmd')).toBeHidden()
+
+  // ?: every shortcut; off there, X does nothing.
+  await page.keyboard.press('?')
+  const sheet = page.getByTestId('shortcuts-sheet')
+  await expect(sheet).toContainText('Move to the column on the right')
+  await sheet.getByTestId('shortcuts-on').click()
+  await page.screenshot({ path: 'test-results/shortcuts.png' })
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await card.hover()
+  await page.keyboard.press('x')
+  await page.waitForTimeout(300)
+  expect((await get()).done).toBe(false)
 })
 
 test('lists: a finished project archived — out of the lists, Today and the calendar, its tasks kept — then restored', async ({ page, request }) => {

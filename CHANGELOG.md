@@ -6,6 +6,19 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **A task's history says what it was**: *Priority: low → high*, the old
+  and new name, date, start, estimate, status and list; the tags added and
+  taken off; sprint and parent changes; and on the parent, its sub-tasks
+  added, done and reopened. A notes edit has **show the change**, the old
+  and new text line by line.
+- **Keyboard shortcuts on the Board and in Tasks**: **N** new task, **O**
+  open or close it, **⇧← ⇧→** move it a column, **X** done, **0–3**
+  priority, **I** assign to me, **R** rename. Each is a ⌘K command too, with
+  its key; **?** lists every shortcut and turns the single keys off. Nothing
+  while typing or on a phone; screen readers hear what a key did.
+
 ### Changed
 
 - **A new Orbit starts lean**: calendar feeds, two-way calendar sync, Git,

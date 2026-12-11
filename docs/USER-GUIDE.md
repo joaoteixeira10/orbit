@@ -160,7 +160,9 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   too) — the best matches first; accents don't matter and the start of
   a word is enough ("orc" finds "Orçamento") — jump
   to a workspace, or run an action (new page, new task, new note, new
-  sketch, new workspace, light or dark appearance, settings). Arrows move, Enter opens, Esc closes.
+  sketch, new workspace, light or dark appearance, settings, keyboard
+  shortcuts; on the Board and in Tasks, the [task shortcuts](#keyboard-shortcuts)
+  for the task in hand). Arrows move, Enter opens, Esc closes.
 - **Today** and **Calendar**: across every workspace.
 - **Quick Notes**: your own notes, in no workspace (see [Notes](#6-notes));
   its **+** starts one at once. **More** under it shows **Quick Draw** (your
@@ -194,6 +196,8 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   between guides stay on the page.
 
 ⌘\ (Ctrl+\) hides the sidebar; the panel button at the top brings it back.
+**?** lists every keyboard shortcut (also ⌘K → **Keyboard shortcuts**);
+the board's and the task lists' are in [Boards](#keyboard-shortcuts).
 Everything updates live: when someone else changes a shared workspace, you see
 it without reloading.
 
@@ -947,8 +951,10 @@ ones you open stay open (in that browser).
 
 **Activity** (beside the details on a wide window, as in Planner — it stays
 in view while the details scroll; under them when narrow) is the task's
-story, oldest first: who created it, what changed (**Hide changes** leaves
-only comments and files), the **files** put on it (images as thumbnails;
+story, oldest first: who created it, what changed and what it was before
+(*Priority: low → high*, *moved: To do → Doing*, the tags added and taken
+off, the estimate, the sprint, the parent task; **Hide changes** leaves
+only comments and files), its sub-tasks added, done and reopened, the **files** put on it (images as thumbnails;
 click one to open it, **✕** removes it) and the **comments**. The box at the
 bottom writes a comment — any member, viewers too — in Markdown; type **@**
 to mention someone (pick them from the list); **⌘↩** or **Send** sends it.
@@ -957,6 +963,11 @@ commented before are told of a new comment; someone you @mention is told
 they were mentioned. **✎** changes your own comment (it says *edited*); **🗑**
 deletes it — owners can delete anyone's. The notification kind **Comments
 and mentions** is in Settings → Notifications.
+
+An edit of the notes says **show the change**: it opens the old and the new
+text line by line, what went in green and what came out struck through.
+Edits by the same person within ten minutes count as one. (Changes made
+before 0.16.0 say only what the task became.)
 
 **Notes** are Markdown, as pages are: **bold**, lists, `- [ ]` checklists,
 links, code, quotes. They read rendered — tick a checklist's boxes right
@@ -1142,6 +1153,30 @@ changes the list; **New list** adds one.
 
 A list needs at least one open and one done column. The Board and Tasks show
 the same tasks: completing a task in one moves it in the other.
+
+### Keyboard shortcuts
+
+On the Board and in Tasks, single keys act on a task: the one open in its
+panel, else the card or row with the keyboard focus (**Tab** to it), else
+the one under the mouse.
+
+| Key | Does |
+| --- | --- |
+| **N** | New task (on the Board, a card in the first column) |
+| **O** | Open or close its panel (**Enter** opens a focused card too) |
+| **⇧←** / **⇧→** | Move it to the column (status) on the left or right |
+| **X** | Mark it done, or not done |
+| **0** – **3** | Its priority: none, low, medium, high |
+| **I** | Assign it to you, or take you off |
+| **R** | Rename it (its panel opens with the title to type over) |
+
+They do nothing while you type in a field, while another sheet or menu is
+open, or on a phone. Each one is also a command in ⌘K, with its key beside
+it (the task it acts on is shown under it). A card moved keeps the focus, so
+**⇧→ ⇧→** walks it across the board; what each key did is read out to screen
+readers. **?** shows them all, with a switch to turn the single keys off in
+this browser (for a screen reader or voice control that sends keys of its own;
+⌘K → **Keyboard shortcuts** turns them back on).
 
 ### Sprints
 

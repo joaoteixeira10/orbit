@@ -50,7 +50,7 @@ const dueToday = computed(() => !overdue.value && !props.task.done && props.task
 </script>
 
 <template>
-  <div class="task-row group/task" :class="{ done: task.done, compact, 'has-chips': !!members && !compact }" @click="emit('open')">
+  <div class="task-row group/task" :class="{ done: task.done, compact, 'has-chips': !!members && !compact }" :data-task-id="task.id" @click="emit('open')">
     <button
       class="check mt-px"
       :class="{ on: task.done }"

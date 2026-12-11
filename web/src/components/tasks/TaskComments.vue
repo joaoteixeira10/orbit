@@ -12,6 +12,8 @@ import { useToastStore } from '@/stores/toast'
 import { onLiveEvent } from '@/lib/live'
 import { CLIENT_ID } from '@/lib/api'
 import { dueLabel, locale } from '@/lib/dates'
+import { estimateText } from '@/lib/weekPlan'
+import { lineDiff } from '@/lib/lineDiff'
 import { fileSize, uploadBlobUrl, uploadFile, uploadsApi, type Upload } from '@/lib/uploads'
 import { openFile } from '@/lib/fileView'
 import { Button } from '@/components/shadcn/button'
@@ -130,21 +132,59 @@ function onDragOver(e: DragEvent) {
   e.preventDefault()
   over.value = true
 }
+// One line of activity. Lines from 0.16 on keep what it was ("from"), and
+// say "Priority: Low → High"; older ones only what it became.
 function describe(a: TaskActivity): string {
   const actor = a.actor_name || nameOf(a.actor_id)
   const p = a.params ?? {}
+  const none = t('comments.act.none')
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(p, k)
+  const prio = (n: number) => t(`tasks.prio.${n ?? 0}`).toLowerCase()
   switch (a.kind) {
+    case 'renamed':
+      return has('from') ? t('comments.act.renamedFrom', { actor, from: p.from, to: p.to }) : t('comments.act.renamed', { actor, to: p.to ?? '' })
     case 'due':
-      return p.date ? t('comments.act.due', { actor, when: dueLabel(p.date, p.time || null) }) : t('comments.act.dueNone', { actor })
+      if (!p.date) return t('comments.act.dueNone', { actor })
+      return p.from_date
+        ? t('comments.act.dueFrom', { actor, from: dueLabel(p.from_date, p.from_time || null), to: dueLabel(p.date, p.time || null) })
+        : t('comments.act.due', { actor, when: dueLabel(p.date, p.time || null) })
+    case 'start':
+      if (!p.to) return t('comments.act.startNone', { actor })
+      return p.from ? t('comments.act.startFrom', { actor, from: dueLabel(p.from, null), to: dueLabel(p.to, null) }) : t('comments.act.start', { actor, when: dueLabel(p.to, null) })
     case 'priority':
-      return t('comments.act.priority', { actor, p: t(`tasks.prio.${p.to ?? 0}`).toLowerCase() })
+      return has('from') ? t('comments.act.priorityFrom', { actor, from: prio(p.from), to: prio(p.to) }) : t('comments.act.priority', { actor, p: prio(p.to) })
+    case 'estimate':
+      return t('comments.act.estimate', { actor, from: estimateText(p.from) || none, to: estimateText(p.to) || none })
+    case 'tags':
+      return t('comments.act.tags', { actor, changes: [...(p.added ?? []).map((x: string) => `+${x}`), ...(p.removed ?? []).map((x: string) => `−${x}`)].join(', ') })
+    case 'sprint':
+      return t('comments.act.sprint', { actor, from: p.from || t('comments.act.backlog'), to: p.to || t('comments.act.backlog') })
+    case 'parent':
+      return t('comments.act.parent', { actor, from: p.from || none, to: p.to || none })
+    case 'subtask_added':
+    case 'subtask_done':
+    case 'subtask_reopened':
+      return t(`comments.act.${a.kind}`, { actor, title: p.title ?? '' })
     case 'assigned':
     case 'unassigned':
       return t(`comments.act.${a.kind}`, { actor, names: (p.names ?? []).join(', ') })
+    case 'moved':
+      return p.from ? t('comments.act.movedFrom', { actor, from: p.from, list: p.list ?? '' }) : t('comments.act.moved', { actor, list: p.list ?? '' })
+    case 'status':
+      return p.from ? t('comments.act.statusFrom', { actor, from: p.from, to: p.to ?? '' }) : t('comments.act.status', { actor, to: p.to ?? '' })
     default:
       return t(`comments.act.${a.kind}`, { actor, to: p.to ?? '', list: p.list ?? '' })
   }
 }
+// A notes edit's change, line by line (lines from 0.16 on keep the text).
+const openDiffs = ref(new Set<string>())
+function toggleDiff(id: string) {
+  const s = new Set(openDiffs.value)
+  if (s.has(id)) s.delete(id)
+  else s.add(id)
+  openDiffs.value = s
+}
+const hasDiff = (a: TaskActivity) => a.kind === 'notes' && a.params && 'from' in a.params
 
 async function load() {
   const [c, a] = await Promise.all([commentsApi.list(props.taskId).catch(() => []), commentsApi.activity(props.taskId).catch(() => []), loadFiles()])
@@ -287,7 +327,14 @@ function onKey(e: KeyboardEvent) {
       <li v-for="it in timeline" :key="keyOf(it)" :class="it.a ? 'act' : 'post'" :data-testid="it.a ? 'activity-line' : it.f ? 'activity-file' : undefined">
         <template v-if="it.a">
           <span class="act-dot" aria-hidden="true" />
-          <span class="min-w-0 flex-1">{{ describe(it.a) }} · <span :title="new Date(it.a.created_at).toLocaleString()">{{ when(it.a.created_at) }}</span></span>
+          <span class="min-w-0 flex-1">
+            {{ describe(it.a) }} · <span :title="new Date(it.a.created_at).toLocaleString()">{{ when(it.a.created_at) }}</span>
+            <template v-if="hasDiff(it.a)">
+              · <button type="button" class="text-accent-text hover:underline" :aria-expanded="openDiffs.has(it.a.id)" data-testid="activity-diff-toggle" @click="toggleDiff(it.a.id)">{{ openDiffs.has(it.a.id) ? t('comments.act.hideChange') : t('comments.act.showChange') }}</button>
+              <pre v-if="openDiffs.has(it.a.id)" class="notes-diff" data-testid="activity-diff"><span v-for="(d, i) in lineDiff(it.a.params.from ?? '', it.a.params.to ?? '')" :key="i" :class="d.op">{{ d.op === 'add' ? '+ ' : d.op === 'del' ? '− ' : '  ' }}{{ d.text }}
+</span></pre>
+            </template>
+          </span>
         </template>
         <template v-else-if="it.f">
           <Avatar :name="nameOf(it.f.owner_id)" :src="avatarOf(it.f.owner_id)" :size="26" class="mt-0.5 shrink-0" />
@@ -384,6 +431,29 @@ function onKey(e: KeyboardEvent) {
   align-items: center;
   gap: 10px;
   padding: 18px 20px 10px;
+}
+.notes-diff {
+  margin: 6px 0 2px;
+  max-height: 240px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-2);
+}
+.notes-diff .add {
+  color: var(--ok-text);
+  background: var(--ok-bg);
+}
+.notes-diff .del {
+  color: var(--crit-text);
+  background: var(--crit-bg);
+  text-decoration: line-through;
 }
 .act-list {
   display: flex;

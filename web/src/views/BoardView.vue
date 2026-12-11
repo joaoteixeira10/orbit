@@ -23,6 +23,7 @@ import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
 import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
 import { SMART_VIEWABLE } from '@/lib/taskViews'
 import { todayStr } from '@/lib/dates'
+import { useTaskKeys } from '@/lib/taskKeys'
 
 // The Board: one list's tasks as kanban columns (its statuses). The lists
 // are a segmented strip at the top; the active one is in the URL. Cards are
@@ -322,6 +323,22 @@ function onSaved(l: TaskList) {
 }
 const openTask = ref('')
 
+// Keyboard shortcuts (N, O, ⇧←/→, X, 0–3, I, R). N adds a card to the
+// first column; in lanes or a smart board, a task in Tasks.
+const columnEls = ref<InstanceType<typeof BoardColumn>[]>([])
+useTaskKeys({
+  ws,
+  openId: openTask,
+  open: (id) => (openTask.value = id),
+  close: () => (openTask.value = ''),
+  newTask: () => {
+    if (readonly.value && !smartKey.value) return
+    const first = columnEls.value[0]
+    if (list.value && !laneBy.value && !smartKey.value && first) void first.startAdd()
+    else void router.push({ name: 'ws-tasks', params: { ws: ws.value, list: list.value?.id ?? '' }, query: { new: '1' } })
+  },
+})
+
 // ---- Layout ----
 // The board fills the window below the header; its columns scroll inside
 // it (sideways for the board, down for a long column), so the page doesn't.
@@ -469,6 +486,7 @@ watch(
     <!-- Columns -->
     <div v-else ref="trackEl" class="track board mt-5" :class="{ dragging }" :style="{ height: `calc(100dvh - ${top}px - var(--board-bottom))` }">
       <BoardColumn
+        ref="columnEls"
         v-for="(c, i) in list.columns"
         :sprint-id="newSprint"
         :key="`${list.id}:${c.id}:${readonly ? 'ro' : 'rw'}`"

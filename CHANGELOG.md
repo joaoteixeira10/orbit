@@ -22,6 +22,14 @@ merge, not at release time.
 - **Settings, Admin and Owner's side list:** a group with one item keeps its
   heading when the item's name differs (Admin's System group lost it for
   someone who isn't the owner).
+- **⌘K opens the task you pick**, in every view: a list last shown as a Board
+  or a Timeline opened without the task's panel (the Board and the Timeline
+  didn't read `?task=`, so `/t/KEY-N` links, Courses, a page's backlinks and
+  a file's task did the same). On the task's own list it now opens right there.
+- **The task you're on from the keyboard is plain to see:** an accent ring and
+  tint on the card, or the whole row in Tasks (the row's focus was on its
+  small checkbox); going up or down, it stops clear of the event banner or
+  the top bar instead of under it.
 
 ## [0.16.1] - 2026-12-11
 

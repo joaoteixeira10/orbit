@@ -26,7 +26,7 @@ import { Button } from '@/components/shadcn/button'
 import SprintPicker from '@/components/tasks/SprintPicker.vue'
 import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
 import { usePrefsStore } from '@/stores/prefs'
-import { TASK_VIEW_ROUTE, viewsFor } from '@/lib/taskViews'
+import { TASK_VIEW_ROUTE, viewsFor, useOpenTask } from '@/lib/taskViews'
 import SprintSheet from '@/components/tasks/SprintSheet.vue'
 import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
 import { useTaskKeys } from '@/lib/taskKeys'
@@ -406,12 +406,7 @@ function subCount(x: Task) {
 const memberById = computed(() => new Map(members.value.map((m) => [m.user_id, m])))
 
 // Detail sheet (?task= opens one, e.g. from search).
-const openTask = ref('')
-watch(() => route.query.task, (id) => { if (typeof id === 'string') openTask.value = id }, { immediate: true })
-function closeTask() {
-  openTask.value = ''
-  if (route.query.task) router.replace({ query: { ...route.query, task: undefined } })
-}
+const { openTask, closeTask } = useOpenTask()
 // Keyboard shortcuts (N, O, ⇧←/→, X, 0–3, I, R). N adds one at the end of
 // the first section.
 useTaskKeys({

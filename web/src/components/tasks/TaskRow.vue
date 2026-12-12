@@ -63,7 +63,7 @@ const dueToday = computed(() => !overdue.value && !props.task.done && props.task
     >
       <Check class="h-3 w-3" :stroke-width="3.4" />
     </button>
-    <button type="button" class="main min-w-0 flex-1 text-left" :title="t('tasks.details')" @click.stop="emit('open')">
+    <button type="button" class="main min-w-0 flex-1 text-left" data-task-focus :title="t('tasks.details')" @click.stop="emit('open')">
       <div class="title">
         <span v-if="prio" class="prio-mark mr-1 font-semibold" :data-p="task.priority" :style="{ color }">{{ prio }}</span>{{ task.title }}
       </div>
@@ -169,14 +169,22 @@ const dueToday = computed(() => !overdue.value && !props.task.done && props.task
   cursor: pointer;
   border-radius: 10px;
   transition: background var(--speed);
+  /* Gone to with the keyboard, it stops clear of what's pinned on top (the
+     event banner, the slim top bar). */
+  scroll-margin: 72px 0 16px;
 }
 .task-row:hover {
   background: var(--fill-2);
 }
 .main:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-  border-radius: 6px;
+  box-shadow: none;
+}
+/* The task in hand from the keyboard (J K, the arrows, Tab): the whole row,
+   in the accent, so it can be told from a row under the mouse. */
+.task-row:has(.main:focus-visible) {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .row-chips {
   display: none;

@@ -162,7 +162,10 @@ The **sidebar** on the left (a drawer behind the ☰ button on narrow screens):
   to a workspace, or run an action (new page, new task, new note, new
   sketch, new workspace, light or dark appearance, settings, keyboard
   shortcuts; on the Board and in Tasks, the [task shortcuts](#keyboard-shortcuts)
-  for the task in hand). Arrows move, Enter opens, Esc closes.
+  for the task in hand). Arrows move, Enter opens, Esc closes. A task opens
+  in its panel: right where you are if its list is on screen (List, Board or
+  Timeline), else its list opens, in the view it was last shown in, with the
+  task open.
 - **Today** and **Calendar**: across every workspace.
 - **Quick Notes**: your own notes, in no workspace (see [Notes](#6-notes));
   its **+** starts one at once. **More** under it shows **Quick Draw** (your
@@ -1192,7 +1195,10 @@ the one under the mouse.
 | **I** | Assign it to you, or take you off |
 | **R** | Rename it (its panel opens with the title to type over) |
 
-With nothing in hand, **J** starts at the first task. With a task open,
+With nothing in hand, **J** starts at the first task. The task you're on
+from the keyboard is lit in the accent colour (a ring and a tint on the card
+or the whole row), and the page scrolls it clear of the bar on top. With a
+task open,
 **J** / **K** (and **H** / **L**) open the next one in its place, so you can
 read down a column without closing it; when the panel closes, the keyboard
 focus is back on the card you were on.

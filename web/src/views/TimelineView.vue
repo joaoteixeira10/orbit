@@ -7,6 +7,7 @@ import TimelineChart from '@/components/timeline/TimelineChart.vue'
 import TaskFilter from '@/components/tasks/TaskFilter.vue'
 import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
 import TaskDetailSheet from '@/components/tasks/TaskDetailSheet.vue'
+import { useOpenTask } from '@/lib/taskViews'
 import { useFillHeight } from '@/components/calendar/useFillHeight'
 import { useTasksStore } from '@/stores/tasks'
 import { useWorkspacesStore } from '@/stores/workspaces'
@@ -235,7 +236,7 @@ async function create(listId: string, title: string) {
   }
 }
 
-const openTask = ref('')
+const { openTask, closeTask } = useOpenTask()
 
 // ---- Layout: the chart fills the window below the header ----
 const frame = ref<HTMLElement | null>(null)
@@ -321,7 +322,7 @@ useFillHeight(frame, 320)
       />
     </div>
 
-    <TaskDetailSheet :open="!!openTask" :ws="ws" :task-id="openTask" @close="openTask = ''" />
+    <TaskDetailSheet :open="!!openTask" :ws="ws" :task-id="openTask" @close="closeTask" />
   </div>
 </template>
 

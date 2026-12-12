@@ -115,6 +115,14 @@ const actions = computed<Item[]>(() => {
   for (const w of wss.active) out.push({ key: 'w-' + w.id, label: w.name, sub: t('cmd.workspace'), ws: w.id, run: () => router.push({ name: 'ws', params: { ws: w.id } }) })
   return ql ? out.filter((i) => i.label.toLowerCase().includes(ql)) : out
 })
+// A task opens in its list's panel. Already on that list (its List, Board or
+// Timeline), it opens right there; else the list opens, in the view it was
+// last shown in, with the task open (?task=, lib/taskViews).
+function openTaskHit(ws: string, list: string | undefined, id: string) {
+  const here = !!list && ['ws-tasks', 'ws-board', 'ws-timeline'].includes(String(route.name)) && route.params.ws === ws && route.params.list === list
+  if (here) void router.push({ query: { ...route.query, task: id } })
+  else void router.push({ name: 'ws-tasks', params: { ws, list }, query: { task: id } })
+}
 const results = computed<Item[]>(() =>
   hits.value.map((h) => {
     const w = wss.byId(h.workspace_id)
@@ -122,7 +130,7 @@ const results = computed<Item[]>(() =>
     if (h.kind === 'page')
       return { key: 'p-' + h.id, label: h.title || t('pages.untitled'), sub: h.snippet ? `${where} · ${h.snippet}` : where, icon: h.icon || FileText, run: () => router.push({ name: 'ws-page', params: { ws: h.workspace_id, page: h.id } }) }
     if (h.kind === 'task')
-      return { key: 't-' + h.id, label: h.title, sub: [h.number && w?.task_key ? `${w.task_key}-${h.number}` : '', where, h.due ? relDay(h.due) : ''].filter(Boolean).join(' · '), icon: h.done ? CheckCircle2 : Circle, done: h.done, run: () => router.push({ name: 'ws-tasks', params: { ws: h.workspace_id, list: h.list_id }, query: { task: h.id } }) }
+      return { key: 't-' + h.id, label: h.title, sub: [h.number && w?.task_key ? `${w.task_key}-${h.number}` : '', where, h.due ? relDay(h.due) : ''].filter(Boolean).join(' · '), icon: h.done ? CheckCircle2 : Circle, done: h.done, run: () => openTaskHit(h.workspace_id, h.list_id, h.id) }
     if (h.kind === 'note') {
       // A personal note (no workspace) is in Quick Notes.
       const at = h.workspace_id ? where : t('notes.mine.title')

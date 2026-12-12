@@ -21,7 +21,7 @@ import SprintPicker from '@/components/tasks/SprintPicker.vue'
 import SprintSheet from '@/components/tasks/SprintSheet.vue'
 import { inPick, sprintForNew, sprintPick } from '@/lib/sprints'
 import TaskViewSwitch from '@/components/tasks/TaskViewSwitch.vue'
-import { SMART_VIEWABLE } from '@/lib/taskViews'
+import { SMART_VIEWABLE, useOpenTask } from '@/lib/taskViews'
 import { todayStr } from '@/lib/dates'
 import { useTaskKeys } from '@/lib/taskKeys'
 
@@ -321,7 +321,7 @@ function openSheet(id: string) {
 function onSaved(l: TaskList) {
   if (!sheetList.value) switchTo(l.id)
 }
-const openTask = ref('')
+const { openTask, closeTask } = useOpenTask()
 
 // Keyboard shortcuts (N, O, ⇧←/→, X, 0–3, I, R). N adds a card to the
 // first column; in lanes or a smart board, a task in Tasks.
@@ -331,7 +331,7 @@ useTaskKeys({
   flow: 'columns',
   openId: openTask,
   open: (id) => (openTask.value = id),
-  close: () => (openTask.value = ''),
+  close: closeTask,
   newTask: () => {
     if (readonly.value && !smartKey.value) return
     const first = columnEls.value[0]
@@ -536,7 +536,7 @@ watch(
     </div>
 
     <ListSheet :open="sheetOpen" :ws="ws" :list-id="sheetList" @close="sheetOpen = false" @saved="onSaved" />
-    <TaskDetailSheet :open="!!openTask" :ws="ws" :task-id="openTask" @close="openTask = ''" />
+    <TaskDetailSheet :open="!!openTask" :ws="ws" :task-id="openTask" @close="closeTask" />
     <SprintSheet v-if="list" :open="sprintSheet" :ws="ws" :list-id="list.id" :editable="!readonly" :git="!!list.git" @close="sprintSheet = false" />
     <Confirm
       :open="!!toDelete"

@@ -76,6 +76,9 @@ const hasMeta = computed(() => !!ref.value || !!props.task.git_number || !!due.v
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   transition: transform 0.22s var(--spring), box-shadow 0.22s var(--ease);
+  /* Gone to with the keyboard, it stops clear of what's pinned on top (the
+     event banner, the slim top bar). */
+  scroll-margin: 72px 16px 16px;
 }
 @media (hover: hover) {
   .board-card:hover {
@@ -88,6 +91,14 @@ const hasMeta = computed(() => !!ref.value || !!props.task.git_number || !!due.v
 }
 .board-card:active {
   transform: scale(0.985);
+}
+/* The task in hand from the keyboard (J K H L, the arrows, Tab): an accent
+   ring and tint, plainer than the faint focus ring elsewhere. */
+.board-card:focus-visible {
+  outline: none;
+  border-radius: 12px;
+  background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
+  box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.1);
 }
 .title {
   min-width: 0;

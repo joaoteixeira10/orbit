@@ -110,6 +110,14 @@ export function blocked() {
   return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((d) => !d.querySelector('[data-testid="task-sheet"]'))
 }
 
+// focusable: what takes the keyboard focus for a card or row — the card
+// itself, a row's own button (data-task-focus; not its checkbox), else its
+// first button.
+function focusable(el: HTMLElement): HTMLElement | null {
+  if (el.matches('[tabindex]')) return el
+  return el.querySelector<HTMLElement>('[data-task-focus]') ?? el.querySelector<HTMLElement>('button, [tabindex]')
+}
+
 // ---- The page's handlers (the board or the list), for ⌘K ----
 export interface TaskKeysPage {
   target: () => Task | null
@@ -186,7 +194,7 @@ export function useTaskKeys(o: TaskKeysOptions) {
   }
   function focusCard(el: HTMLElement | undefined | null) {
     if (!el) return
-    const f = el.matches('[tabindex]') ? el : el.querySelector<HTMLElement>('button, [tabindex]')
+    const f = focusable(el)
     f?.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
@@ -296,8 +304,8 @@ export function useTaskKeys(o: TaskKeysOptions) {
       // Only if the focus went with the old card (not if the next key took it).
       await nextTick()
       if (focused && (!document.activeElement || document.activeElement === document.body)) {
-        const el = document.querySelector<HTMLElement>(`[data-task-id="${tk.id}"]`)
-        ;(el?.matches('[tabindex]') ? el : el?.querySelector<HTMLElement>('button, [tabindex]'))?.focus()
+        const el = document.querySelector<HTMLElement>(`[data-task-group] [data-task-id="${tk.id}"]`)
+        if (el) focusable(el)?.focus()
       }
     } catch (e: any) {
       toast.error(e.message)

@@ -4179,6 +4179,15 @@ test('keyboard: J K H L and the arrows go from task to task; with one open, to t
   await page.mouse.move(5, 890) // over no card
   await page.keyboard.press('j') // nothing in hand: the first card
   await expect.poll(focusedId).toBe(a)
+  // The card in hand shows it: the accent's ring and tint, not the faint
+  // focus ring.
+  const lit = (sel: string) =>
+    page.evaluate((s) => {
+      const el = document.querySelector<HTMLElement>(s)
+      return !!el && getComputedStyle(el).backgroundImage.includes('gradient')
+    }, sel)
+  await expect.poll(() => lit(`[data-task-id="${a}"]`)).toBe(true)
+  expect(await lit(`[data-task-id="${b}"]`)).toBe(false)
   await page.keyboard.press('j')
   await expect.poll(focusedId).toBe(b)
   await page.keyboard.press('j') // the column's end: it stays
@@ -4204,6 +4213,15 @@ test('keyboard: J K H L and the arrows go from task to task; with one open, to t
   await page.mouse.move(5, 890)
   await page.keyboard.press('j')
   const first = await focusedId()
+  // A row in hand: its own button has the focus (not its checkbox), and
+  // the whole row is lit.
+  expect(await page.evaluate(() => document.activeElement?.matches('[data-task-focus]'))).toBe(true)
+  const rowLit = () =>
+    page.evaluate(() => {
+      const row = document.activeElement?.closest<HTMLElement>('.task-row')
+      return !!row && getComputedStyle(row).boxShadow !== 'none'
+    })
+  await expect.poll(rowLit).toBe(true)
   for (let i = 0; i < 2; i++) await page.keyboard.press('j')
   expect(new Set([first, await focusedId()]).size).toBe(2)
   // The ? sheet lists them.
@@ -4230,6 +4248,20 @@ test('short task ids: on the card and in the panel, found by ⌘K, opened by /t/
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type(ref.toLowerCase())
   await expect(page.locator('.cmd-item').first()).toContainText('Weather go/no-go')
+  // Enter opens it, right there on the board.
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#task-title')).toHaveValue('Weather go/no-go')
+  expect(page.url()).toContain(`/board/${list.id}`)
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('task-sheet')).toBeHidden()
+  // From elsewhere too, with the list last shown as a board.
+  await page.goto(`/w/${ws.id}`)
+  await expect(page.getByRole('heading', { name: 'Rocket Launch' })).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type(ref.toLowerCase())
+  await expect(page.locator('.cmd-item').first()).toContainText('Weather go/no-go')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#task-title')).toHaveValue('Weather go/no-go')
   await page.keyboard.press('Escape')
   // /t/KEY-N opens it, with its id in the panel.
   await page.goto(`/t/${ref}`)

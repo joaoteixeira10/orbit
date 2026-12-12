@@ -25,6 +25,9 @@ services:
       TMPDIR: /data/tmp
     volumes:
       - orbit-data:/data
+      # The audit copy over TLS (SYSLOG_ADDR=tls://…): its CA and client certificate
+      # (SYSLOG_CA_FILE / _CERT_FILE / _KEY_FILE in .env; readable by uid 65532):
+      # - ./syslog:/syslog:ro
     restart: unless-stopped
     # Hardening (as the theme shelf): the root filesystem is read-only, only
     # /data (the volume) and /tmp are written; no new privileges, no Linux

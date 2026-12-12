@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-13
+
 ### Added
 
 - **The audit copy to syslog over TLS** (`SYSLOG_ADDR=tls://host`, port 6514,

@@ -162,3 +162,22 @@ func TestMetricsToken(t *testing.T) {
 		t.Fatalf("with a token: %v", err)
 	}
 }
+
+// TestSyslogNote: the start says so when the audit copy crosses the network
+// in clear; a socket or tls:// needs no note.
+func TestSyslogNote(t *testing.T) {
+	for addr, want := range map[string]string{
+		"":                       "",
+		"/dev/log":               "",
+		"tls://logs.example.org": "",
+		"TLS://logs.example.org": "",
+		"tcp://logs.example.org": "TCP",
+		"logs.example.org:514":   "UDP",
+		"udp://logs.example.org": "UDP",
+	} {
+		got := SyslogNote(addr)
+		if (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Errorf("SyslogNote(%q) = %q", addr, got)
+		}
+	}
+}

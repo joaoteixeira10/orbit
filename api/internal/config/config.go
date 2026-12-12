@@ -118,8 +118,14 @@ type Config struct {
 	MetricsToken string // METRICS_TOKEN (secrets backend)
 
 	// SyslogAddr, when set, also forwards every audit entry as JSON to syslog:
-	// "host:514" (UDP; the port defaults to 514) or a socket path like /dev/log.
+	// a socket path like /dev/log, "host:514" or udp://… (UDP), tcp://host
+	// (TCP, 514) or tls://host (TLS, 6514). See internal/audit/syslog.go.
 	SyslogAddr string // SYSLOG_ADDR
+	// With tls://: the CA the server's certificate must chain to (empty: the
+	// system's), and a client certificate and key for a server that asks.
+	SyslogCAFile   string // SYSLOG_CA_FILE
+	SyslogCertFile string // SYSLOG_CERT_FILE
+	SyslogKeyFile  string // SYSLOG_KEY_FILE
 
 	// PublicURL is the address people use to reach Orbit (scheme + host, no
 	// trailing slash). Used to build calendar-feed addresses; empty = taken
@@ -268,6 +274,9 @@ func Load() (*Config, error) {
 		MetricsEnabled: envBool("METRICS_ENABLED", false),
 		MetricsToken:   strings.TrimSpace(metricsToken),
 		SyslogAddr:     env("SYSLOG_ADDR", ""),
+		SyslogCAFile:   env("SYSLOG_CA_FILE", ""),
+		SyslogCertFile: env("SYSLOG_CERT_FILE", ""),
+		SyslogKeyFile:  env("SYSLOG_KEY_FILE", ""),
 		PublicURL:      strings.TrimRight(env("PUBLIC_URL", ""), "/"),
 
 		TLSCertFile: env("TLS_CERT_FILE", ""),
@@ -366,10 +375,27 @@ func Load() (*Config, error) {
 	if c.MetricsEnabled && c.MetricsToken == "" {
 		c.Warnings = append(c.Warnings, MetricsWarning)
 	}
+	if n := SyslogNote(c.SyslogAddr); n != "" {
+		c.Notes = append(c.Notes, n)
+	}
 	if c.MetricsToken != "" && len(c.MetricsToken) < minMetricsToken {
 		return nil, fmt.Errorf("METRICS_TOKEN must be at least %d characters (openssl rand -hex 32)", minMetricsToken)
 	}
 	return c, nil
+}
+
+// SyslogNote is said at start when the audit copy crosses the network in
+// clear: over UDP entries can also be lost on the way. Empty for a socket
+// path or tls://.
+func SyslogNote(addr string) string {
+	a := strings.ToLower(strings.TrimSpace(addr))
+	if a == "" || strings.HasPrefix(a, "/") || strings.HasPrefix(a, "tls://") {
+		return ""
+	}
+	if strings.HasPrefix(a, "tcp://") {
+		return "SYSLOG_ADDR: the audit copy goes over TCP in clear; tls:// encrypts it"
+	}
+	return "SYSLOG_ADDR: the audit copy goes over UDP, in clear and without a delivery guarantee; tls:// encrypts it and notices a lost connection"
 }
 
 // minMetricsToken: /metrics isn't rate-limited, so its token can't be a word.

@@ -27,6 +27,9 @@ services:
       - orbit-data:/data
       # Automatic backups to a directory (Owner → Owner → Backups → /backups):
       # - ./backups:/backups
+      # The audit copy over TLS (SYSLOG_ADDR=tls://…): its CA and client certificate
+      # (SYSLOG_CA_FILE / _CERT_FILE / _KEY_FILE in .env; readable by uid 65532):
+      # - ./syslog:/syslog:ro
     # Upgrading? BACKUP_BEFORE_MIGRATE=true in .env copies the SQLite database
     # (orbit.db.before-<version>, in the volume) before a new version changes it.
     restart: unless-stopped

@@ -6,6 +6,23 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **The audit copy to syslog over TLS** (`SYSLOG_ADDR=tls://host`, port 6514,
+  RFC 5425): encrypted, the log server's certificate checked
+  (`SYSLOG_CA_FILE`, else the system's CAs), a client certificate when the
+  server asks (`SYSLOG_CERT_FILE` / `SYSLOG_KEY_FILE`). Plain TCP too
+  (`tcp://`). Over TCP and TLS a dropped connection is dialled again, so a log
+  server's restart loses nothing; a server that refuses the certificate stops
+  the start instead of swallowing every entry. UDP and the local socket work
+  as before; the start notes an address in clear.
+
+### Fixed
+
+- **Settings, Admin and Owner's side list:** a group with one item keeps its
+  heading when the item's name differs (Admin's System group lost it for
+  someone who isn't the owner).
+
 ## [0.16.1] - 2026-12-11
 
 ### Added

@@ -2,10 +2,7 @@ package audit
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
-	"log/syslog"
-	"strings"
 
 	"github.com/joaoteixeira10/orbit/api/internal/models"
 
@@ -34,21 +31,17 @@ func (r *Recorder) ForwardTo(sink io.Writer) {
 	}()
 }
 
-// ForwardToSyslog connects to addr — "host:port" (UDP) or a Unix socket path
-// such as /dev/log — and forwards every entry there (facility AUTH, INFO).
-func (r *Recorder) ForwardToSyslog(addr string) error {
-	network := "udp"
-	if strings.HasPrefix(addr, "/") {
-		network = "unixgram"
-	} else if !strings.Contains(addr, ":") {
-		addr += ":514"
-	}
-	w, err := syslog.Dial(network, addr, syslog.LOG_INFO|syslog.LOG_AUTH, "orbit")
+// ForwardToSyslog sends every entry to the syslog SyslogOptions.Addr names
+// (syslog.go: a socket, UDP, TCP or TLS), tagged orbit. It returns the address
+// as used, for the start's log line.
+func (r *Recorder) ForwardToSyslog(o SyslogOptions) (string, error) {
+	o.Tag = "orbit"
+	w, where, err := DialSyslog(o)
 	if err != nil {
-		return fmt.Errorf("syslog %s: %w", addr, err)
+		return "", err
 	}
 	r.ForwardTo(w)
-	return nil
+	return where, nil
 }
 
 func (r *Recorder) enqueueForward(e models.AuditLog) {

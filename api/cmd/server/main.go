@@ -359,10 +359,11 @@ func main() {
 	authMgr := auth.NewManager(gdb, cfg.JWTSecret, cfg.LoginLockoutThreshold, cfg.LoginLockoutWindow)
 	auditRec := audit.New(gdb, log)
 	if cfg.SyslogAddr != "" {
-		if err := auditRec.ForwardToSyslog(cfg.SyslogAddr); err != nil {
+		where, err := auditRec.ForwardToSyslog(audit.SyslogOptions{Addr: cfg.SyslogAddr, CAFile: cfg.SyslogCAFile, CertFile: cfg.SyslogCertFile, KeyFile: cfg.SyslogKeyFile})
+		if err != nil {
 			log.Fatal("audit forwarding", zap.Error(err))
 		}
-		log.Info("audit entries also go to syslog", zap.String("addr", cfg.SyslogAddr))
+		log.Info("audit entries also go to syslog", zap.String("addr", where))
 	}
 	// Establish the tamper-evidence hash chain over any pre-chain audit rows
 	// (one-time on upgrade; idempotent).

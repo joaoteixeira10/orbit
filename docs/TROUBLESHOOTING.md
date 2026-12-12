@@ -233,6 +233,19 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
 
 ## The app
 
+- **The start stops at "audit forwarding … syslog …".** `SYSLOG_ADDR` can't
+  be used. `the server refused the connection: … certificate required`: the log
+  server wants a client certificate (`SYSLOG_CERT_FILE` / `SYSLOG_KEY_FILE`).
+  `certificate signed by unknown authority`: set `SYSLOG_CA_FILE` to the CA
+  that signed the log server's certificate. `certificate is valid for …, not
+  …`: use the name the certificate carries in `SYSLOG_ADDR`. `connection
+  refused` / `i/o timeout`: the address or port (TLS 6514, TCP and UDP 514),
+  or a firewall. Files not found: mount them (`compose.yml` has a commented
+  `./syslog:/syslog:ro`) and make them readable by uid 65532.
+- **Audit entries missing at the log server.** Orbit's log says `audit forward
+  failed` (the server was gone through every retry) or `audit forward queue
+  full`; the entries are in the database either way (Admin → Audit log →
+  Export). Over UDP nothing is told: use `tls://`.
 - **It looks stale; changes by others don't appear.** The live stream
   (Server-Sent Events on `/api/v1/auth/events`) is being blocked or buffered,
   usually by a reverse proxy — see [reverse-proxies.md](reverse-proxies.md).

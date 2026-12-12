@@ -24,7 +24,7 @@ each line is a JSON object; with `GIN_MODE=debug` they are readable text.
 request's query string (where the live-update ticket rides), and secrets
 that are part of an address (calendar feeds and invite links are logged as `/ical/…`, `/join/…`). The audit
 trail is kept apart, in the database (Admin → Audit log), and can also go to
-syslog: `SYSLOG_ADDR` in [CONFIGURATION.md](CONFIGURATION.md).
+syslog (over TLS with `tls://`): `SYSLOG_ADDR` in [CONFIGURATION.md](CONFIGURATION.md).
 
 ## Settings
 

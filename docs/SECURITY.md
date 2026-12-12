@@ -385,7 +385,10 @@ user. Release mode refuses either secret under 32 characters.
   log → Verify) walks the whole chain and reports the first entry that was
   changed, inserted or removed.
 - **Syslog:** with `SYSLOG_ADDR`, every entry also goes out as JSON, with its
-  chain hash, to syslog or your SIEM.
+  chain hash, to syslog or your SIEM. Across a network use `tls://` (TLS,
+  RFC 5425: encrypted, the server's certificate checked, a client certificate
+  if it asks, a dropped connection dialled again); UDP and plain TCP go in
+  clear, and over UDP an entry can be lost.
 
 > The chain makes after-the-fact edits **detectable**, not impossible. The hash
 > has no secret key, so someone who can write the database can rewrite the
@@ -531,7 +534,7 @@ user. Release mode refuses either secret under 32 characters.
 - [ ] `WEBAUTHN_RP_ID` / `WEBAUTHN_RP_ORIGINS` set to the public host name
       if you want passkeys.
 - [ ] `/metrics` (if enabled) with a `METRICS_TOKEN`, and blocked at the proxy.
-- [ ] `SYSLOG_ADDR` pointing at a log store Orbit's host can't edit.
+- [ ] `SYSLOG_ADDR` pointing at a log store Orbit's host can't edit, over `tls://`.
 - [ ] First sign-in done, password changed, two-factor set up for the owner.
 - [ ] Consider `otp_enforced`, and step-up (`step_up_auth`).
 - [ ] Owner security alerts on, with a notification channel.

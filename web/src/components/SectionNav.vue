@@ -32,7 +32,7 @@ const items = computed(() => props.groups.flatMap((g) => g.items))
   <nav v-if="variant === 'side'" class="sticky top-0 hidden w-48 shrink-0 flex-col gap-4 self-start" :class="wide ? 'xl:flex' : 'md:flex'" :aria-label="label" data-testid="section-nav">
     <div v-for="grp in groups" :key="grp.id">
       <!-- A group of one needs no heading over its only item. -->
-      <div v-if="grp.items.length > 1" class="mb-1.5 px-2 text-[12px] font-medium text-text-2">{{ grp.title }}</div>
+      <div v-if="grp.items.length > 1 || grp.items[0]?.label !== grp.title" class="mb-1.5 px-2 text-[12px] font-medium text-text-2">{{ grp.title }}</div>
       <div class="flex flex-col gap-1">
         <button
           v-for="it in grp.items"

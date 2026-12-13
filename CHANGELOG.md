@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-13
+
 ### Changed
 
 - **A season or holiday theme brings its colour to the buttons and links**

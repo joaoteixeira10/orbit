@@ -1968,7 +1968,9 @@ Calendar feeds, Assistant — those the owner turned on), **Security**
 - **Appearance** — **Light**, **Dark**, **Automatic** (as the device) or
   **Day & night** (light by day, dark by night, from the times you set —
   07:00 and 20:00 by default — by this device's clock); a personal **accent
-  colour**. **Background**: what's behind the page — **Plain**, **Glow** (soft
+  colour** (without one, a developer theme's colour, else the season's or
+  holiday's — Autumn's amber, Halloween's orange — else the organisation's,
+  else Orbit's blue). **Background**: what's behind the page — **Plain**, **Glow** (soft
   light of your accent's colours from the corners), **Dots** or **Grid** (the
   glow over a faint dot or line grid that fades toward the edges) or
   **Aurora** (wider, stronger bands of colour); it stays still as you scroll,

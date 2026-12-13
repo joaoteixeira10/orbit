@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hexOf, hexToHsv, hsvToHex, lightness, onColor } from './colors'
+import { hexOf, hexToHsv, hsvToHex, lightness } from './colors'
 
 describe('colors', () => {
   it('reads typed colours', () => {
@@ -15,15 +15,5 @@ describe('colors', () => {
   it('knows light from dark', () => {
     expect(lightness('#ffffff')).toBe(1)
     expect(lightness('#000000')).toBe(0)
-  })
-})
-
-describe('onColor', () => {
-  it('picks the label that reads better on a colour', () => {
-    expect(onColor('#b14d14')).toBe('#ffffff') // Autumn's amber, light
-    expect(onColor('#2a72ad')).toBe('#ffffff') // Winter's blue, light
-    expect(onColor('#7cc4ff')).toBe('#14110d') // Winter's ice, dark
-    expect(onColor('#ffd27a')).toBe('#14110d')
-    expect(onColor('nope')).toBe('#ffffff')
   })
 })

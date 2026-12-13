@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { useEventThemeStore } from '@/stores/eventTheme'
 import { useHolidayStore } from '@/stores/holiday'
-import { onColor } from '@/lib/colors'
+import { onColor } from '@/lib/onColor'
 import { settingsApi } from '@/api'
 import type { Branding } from '@/api/types'
 import type { HolidaySetting } from '@/lib/holidayThemes'

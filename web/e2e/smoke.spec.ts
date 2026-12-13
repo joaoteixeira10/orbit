@@ -4106,6 +4106,8 @@ test('keyboard shortcuts: a card moved, done, its priority, assigned, renamed; t
   await page.setViewportSize({ width: 1300, height: 900 })
   await page.goto(`/w/${ws.id}/board/${list.id}`)
   const card = page.locator(`[data-task-id="${task.id}"]`)
+  // The workspaces are loaded (a key before that can't tell it may edit).
+  await expect(page.locator('#sidebar').getByText('Keys', { exact: true })).toBeVisible()
   await card.focus()
   // ⇧→ moves it a column right (and it keeps the focus there, under the mouse or not).
   await page.keyboard.press('Shift+ArrowRight')

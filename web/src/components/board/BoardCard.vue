@@ -79,6 +79,7 @@ const hasMeta = computed(() => !!ref.value || !!props.task.git_number || !!due.v
   /* Gone to with the keyboard, it stops clear of what's pinned on top (the
      event banner, the slim top bar). */
   scroll-margin: 72px 16px 16px;
+  position: relative; /* the keyboard tint's layer (and a holiday's corner art) */
 }
 @media (hover: hover) {
   .board-card:hover {
@@ -93,12 +94,21 @@ const hasMeta = computed(() => !!ref.value || !!props.task.git_number || !!due.v
   transform: scale(0.985);
 }
 /* The task in hand from the keyboard (J K H L, the arrows, Tab): an accent
-   ring and tint, plainer than the faint focus ring elsewhere. */
+   ring and tint, plainer than the faint focus ring elsewhere. An outline and
+   a layer on top, not the card's own background and shadow: those are the
+   themes' (the glass over a season's landscape paints both). */
 .board-card:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
   border-radius: 12px;
-  background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
-  box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.1);
+}
+.board-card:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-soft);
+  pointer-events: none;
 }
 .title {
   min-width: 0;

@@ -6,6 +6,13 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The keyboard's card highlight with the glass on a season's landscape**
+  (Autumn and the others, with liquid glass): the glass painted over the
+  card's ring and tint, so the card in hand didn't show. It's now an outline
+  and a layer of its own, whatever the theme.
+
 ## [0.17.0] - 2026-12-13
 
 ### Added

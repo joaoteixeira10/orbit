@@ -4184,10 +4184,15 @@ test('keyboard: J K H L and the arrows go from task to task; with one open, to t
   const lit = (sel: string) =>
     page.evaluate((s) => {
       const el = document.querySelector<HTMLElement>(s)
-      return !!el && getComputedStyle(el).backgroundImage.includes('gradient')
+      return !!el && getComputedStyle(el).outlineStyle === 'solid' && getComputedStyle(el, '::after').content !== 'none'
     }, sel)
   await expect.poll(() => lit(`[data-task-id="${a}"]`)).toBe(true)
   expect(await lit(`[data-task-id="${b}"]`)).toBe(false)
+  // Still so with the glass over a season's landscape, which paints the
+  // cards' own background and shadow.
+  await page.evaluate(() => document.documentElement.classList.add('glass', 'scene'))
+  expect(await lit(`[data-task-id="${a}"]`)).toBe(true)
+  await page.evaluate(() => document.documentElement.classList.remove('glass', 'scene'))
   await page.keyboard.press('j')
   await expect.poll(focusedId).toBe(b)
   await page.keyboard.press('j') // the column's end: it stays

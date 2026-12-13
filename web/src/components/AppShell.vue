@@ -68,6 +68,9 @@ useEventSecretCode() // the secret code: a pack's word turns it on for this pers
 const assistant = useAssistantStore()
 void assistant.loadStatus()
 watch(() => [holiday.look?.id, holiday.mode, eventTheme.active?.hash], () => holiday.apply(), { immediate: true })
+// A season or holiday starts or ends, or turns light or dark: the accent
+// follows its colour (branding.applyAccent; a developer theme's still wins).
+watch(() => [holiday.look?.id, holiday.mode], () => branding.applyAccent())
 // An event theme starts or ends (its day, a new pack, the owner's preview,
 // this person's switch): its dark or light, accent and tab icon follow.
 watch(

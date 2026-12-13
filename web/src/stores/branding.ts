@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { useEventThemeStore } from '@/stores/eventTheme'
+import { useHolidayStore } from '@/stores/holiday'
+import { onColor } from '@/lib/colors'
 import { settingsApi } from '@/api'
 import type { Branding } from '@/api/types'
 import type { HolidaySetting } from '@/lib/holidayThemes'
@@ -58,6 +60,13 @@ function eventHidesName(): boolean {
 }
 function eventColors() {
   return useEventThemeStore().active?.colors ?? null
+}
+// The season's or holiday's own colour, for its light or dark ("" with none
+// on, or with an event theme, whose colours are applied first).
+function lookAccent(): string {
+  if (useEventThemeStore().active) return ''
+  const h = useHolidayStore()
+  return h.look?.tokens[h.mode]?.primary ?? ''
 }
 
 export const useBrandingStore = defineStore('branding', {
@@ -207,9 +216,10 @@ export const useBrandingStore = defineStore('branding', {
       this.applyFavicon()
     },
 
-    // applyAccent sets the accent CSS variables from the resolved accent: a
-    // personal accent, else a developer theme's, else the org accent, else the
-    // stylesheet defaults.
+    // applyAccent sets the accent CSS variables from the resolved accent: an
+    // event theme's, else (impersonating) amber, else a personal accent, else a
+    // developer theme's, else the season's or holiday's, else the org accent,
+    // else the stylesheet defaults.
     applyAccent() {
       const root = document.documentElement
       this.dark = root.classList.contains('dark')
@@ -242,6 +252,11 @@ export const useBrandingStore = defineStore('branding', {
       } else if (this.theme) {
         const r = resolveThemeAccent(this.theme, this.dark)
         setRamp(r.accent, r.accentStrong, r.onAccent, r.text)
+      } else if (lookAccent()) {
+        // A season or a holiday: its colour, as the rest of its look (Autumn's
+        // amber, Halloween's orange…), unless a developer theme is on.
+        const a = lookAccent()
+        setRamp(a, `color-mix(in srgb, ${a} 80%, #000)`, onColor(a))
       } else if (this.accentColor) {
         setRamp(this.accentColor, `color-mix(in srgb, ${this.accentColor} 78%, #000)`, '#fff')
       } else {

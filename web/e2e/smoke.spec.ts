@@ -4470,6 +4470,15 @@ test('holiday themes: the owner picks one; every page dresses up, the overviews 
   await page.getByTestId('holiday-christmas').click()
   await expect(page.getByText('Holiday theme saved')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-holiday', 'christmas')
+  // Its colour is the accent (buttons, links, the keyboard's highlight),
+  // unless a developer theme or a person's own accent is on.
+  const accents = () =>
+    page.evaluate(() => {
+      const st = document.documentElement.style
+      return { dev: document.documentElement.classList.contains('dev-theme'), accent: st.getPropertyValue('--accent').trim().toLowerCase(), look: st.getPropertyValue('--h-primary').trim().toLowerCase() }
+    })
+  const a = await accents()
+  if (!a.dev) expect(a.accent).toBe(a.look)
 
   // Home: the logo, the countdown, the capture box's line, snow on every card.
   await page.goto('/')

@@ -6,6 +6,14 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Changed
+
+- **A season or holiday theme brings its colour to the buttons and links**
+  (and the keyboard's highlight): Autumn's amber, Halloween's orange,
+  Winter's ice blue… instead of Orbit's blue under them. A developer theme's
+  colour and your own accent still come first; an event theme's over all.
+  The label on a button turns dark where the colour is light.
+
 ### Fixed
 
 - **The keyboard's card highlight with the glass on a season's landscape**

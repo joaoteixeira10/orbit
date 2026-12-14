@@ -245,7 +245,7 @@ sync every 3 minutes; the `git_integration` feature flag turns all of it off.
 | Variable | Req | Default | Notes |
 |---|---|---|---|
 | `THEME_SHELF_URL` | – | | The **theme shelf** Orbit takes **event themes** from: a day's or a few days' look (a premiere, a launch) made without a new version of Orbit (see Owner → Branding → Event themes in the [user guide](USER-GUIDE.md#branding)). E.g. `http://theme-shelf:8080` on the same Docker network. Orbit asks it every 2 minutes (backing off to 15 while it doesn't answer, with one warning in the log), checks every pack again and keeps them, so a shelf that's down changes nothing. Empty: off — nothing is asked and nothing shows. |
-| `THEME_SHELF_TOKEN` | – | ✓ | The shelf's `SHELF_TOKEN`, if it has one (a secret: through `SECRETS_BACKEND` like the others). |
+| `THEME_SHELF_TOKEN` | – | ✓ | The app's key, made on the shelf's page (Keys → New key): it decides which packs this app gets (a secret: through `SECRETS_BACKEND` like the others). Since shelf v0.2.0 every app needs one (the dev shelf's `SHELF_DEV_OPEN` aside). |
 | `EVENT_THEMES_DIR` | – | `<data>/event-themes` | Where the packs are kept: next to the database with SQLite, else `/data/event-themes`. |
 
 ## Secrets backends (file and vault)

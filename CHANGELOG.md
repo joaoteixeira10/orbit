@@ -6,6 +6,18 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Changed
+
+- **Updated libraries:** the page editor (Tiptap 3.35.1), the Markdown source
+  editor, the icons and the interface components.
+- **Built with Node 26.15.0**, a security release (the image itself has no Node).
+
+### Fixed
+
+- **"Sign in with a passkey" pressed right after the page opened** could
+  cancel itself: the username field's own passkey offer, still loading, came
+  back and ended it.
+
 ## [0.17.1] - 2026-12-13
 
 ### Changed

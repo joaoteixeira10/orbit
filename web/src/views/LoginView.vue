@@ -79,12 +79,13 @@ function signInWithSSO(provider = '', kind = '') {
 
 // Conditional-UI passkey autofill: armed on mount, cancelled on submit/unmount.
 const autofillArmed = ref(false)
+let autofillStopped = false // another way in was taken, maybe before it was armed
 async function armPasskeyAutofill() {
   if (!showLocal.value || !branding.passwordlessEnabled) return
-  if (!(await webauthnAutofillSupported())) return
+  if (!(await webauthnAutofillSupported()) || autofillStopped) return
   autofillArmed.value = true
   try {
-    await auth.loginWithPasskeyAutofill()
+    await auth.loginWithPasskeyAutofill(() => autofillStopped)
     done()
   } catch {
     // Aborted (user took another path) or cancelled — silent; buttons remain.
@@ -93,6 +94,7 @@ async function armPasskeyAutofill() {
   }
 }
 function cancelAutofill() {
+  autofillStopped = true
   if (autofillArmed.value) cancelWebauthnCeremony()
 }
 onBeforeUnmount(cancelAutofill)

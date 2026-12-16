@@ -443,7 +443,7 @@ func target(link models.GitLink, cm ColumnMap, cs columns, is Issue, projectCol 
 		}
 		// None of the column labels: the column without one (Open).
 		for _, c := range cs.all {
-			if cm[c.ID] == "" && !c.Done {
+			if cm[c.ID] == "" && !c.Done && !c.Archived {
 				return c
 			}
 		}

@@ -25,9 +25,9 @@ and season themes.
   tomorrow 14:30 !! #maths" and "Bins every other Tuesday"; keyboard
   shortcuts move, finish, prioritise and assign tasks (**?** lists them).
 - **Board, Timeline, Charts** — Tasks' other views, a switch away (each
-  list opens as you last showed it): the same tasks as kanban columns (with
-  sprints: a board shows the current one, the backlog or everything), as bars on
-  a Gantt chart (with dependencies: move one and what waits on it moves
+  list opens as you last showed it): the same tasks as kanban columns (drag
+  them into order, archive the ones you're done with; with sprints, a board
+  shows the current one, the backlog or everything), as bars on a Gantt chart (with dependencies: move one and what waits on it moves
   too), and as charts (a workload view; each downloads as PNG or CSV).
 - **Calendar** — month, week and day (drag to move and resize); events with
   repeats, reminders and their own time zone; public holidays; tasks on

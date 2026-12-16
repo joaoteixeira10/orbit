@@ -394,6 +394,8 @@ const column = computed(() => {
   const i = cols.findIndex((c) => c.id === task.value?.column_id)
   return i < 0 ? null : { c: cols[i], i }
 })
+// To pick from: not the archived ones, unless it's in one.
+const statuses = computed(() => (list.value?.columns ?? []).map((c, i) => ({ c, i })).filter((x) => !x.c.archived || x.c.id === task.value?.column_id))
 function setStatus(id: string) {
   if (id !== task.value?.column_id) void save({ column_id: id })
 }
@@ -593,7 +595,7 @@ async function startFocus() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" class="w-52" data-testid="task-status-menu">
                     <DropdownMenuRadioGroup :model-value="task.column_id" @update:model-value="(v) => setStatus(String(v))">
-                      <DropdownMenuRadioItem v-for="(c, i) in list.columns" :key="c.id" :value="c.id">
+                      <DropdownMenuRadioItem v-for="{ c, i } in statuses" :key="c.id" :value="c.id">
                         <span class="size-2 rounded-full" :style="{ background: colDot(c, i) }" />{{ c.name }}
                       </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>

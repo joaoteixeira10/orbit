@@ -355,3 +355,27 @@ func TestMergedModules(t *testing.T) {
 		}
 	}
 }
+
+// TestArchivedColumns: an archived column is kept, past the twelve, but a
+// list still needs an open and a done one in use, and no task is sent there.
+func TestArchivedColumns(t *testing.T) {
+	cols := append([]Column{{Name: "Old", Archived: true}, {Name: "Done 2025", Done: true, Archived: true}}, DefaultColumns()...)
+	out, err := CleanColumns(cols)
+	if err != nil || len(out) != 5 || !out[1].Archived {
+		t.Fatalf("got %+v %v", out, err)
+	}
+	if a, b := FirstOpen(out).Name, FirstDone(out).Name; a != "To do" || b != "Done" {
+		t.Errorf("a task would go to %q and %q", a, b)
+	}
+	out[4].Archived = true
+	if _, err := CleanColumns(out); err == nil {
+		t.Error("the only done column in use was archived")
+	}
+	many := Columns("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12")
+	if _, err := CleanColumns(append(many, Column{Name: "Old", Archived: true})); err != nil {
+		t.Errorf("twelve and an archived one: %v", err)
+	}
+	if strings.Contains(EncodeColumns(many), "archived") {
+		t.Error("archived in JSON only when set")
+	}
+}

@@ -857,6 +857,92 @@ test('board: swimlanes by priority and by person, and a column limit', async ({ 
   expect(lists[0].columns[0].limit).toBe(2)
 })
 
+test('board: a column dragged by its header, archived, shown and restored', async ({ page, request }) => {
+  const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
+  const H = { Authorization: `Bearer ${login.access_token}` }
+  const ws = await (await request.post('/api/v1/workspaces', { headers: H, data: { name: 'Years', kind: 'work', modules: ['home', 'tasks', 'board'], starter: false } })).json()
+  const list = await (
+    await request.post(`/api/v1/workspaces/${ws.id}/lists`, {
+      headers: H,
+      data: { name: 'Work', columns: [{ name: 'To do', limit: 5 }, { name: 'Doing' }, { name: 'Done 2025', done: true }, { name: 'Done', done: true }] },
+    })
+  ).json()
+  const old = await (await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'Last year’s report', list_id: list.id, column_id: list.columns[2].id } })).json()
+  await request.post(`/api/v1/workspaces/${ws.id}/tasks`, { headers: H, data: { title: 'This week’s report', list_id: list.id } })
+  const saved = async () => (await (await request.get(`/api/v1/workspaces/${ws.id}/lists`, { headers: H })).json())[0].columns as { name: string; archived?: boolean; limit?: number }[]
+  const order = async () => (await saved()).map((c) => c.name)
+
+  await signIn(page, NEW_PASSWORD)
+  // Wide enough for every column: at the edge the board scrolls as one drags.
+  await page.setViewportSize({ width: 2000, height: 900 })
+  await page.goto(`/w/${ws.id}/board/${list.id}`)
+  const names = page.locator('.track > section.col h2')
+  const col = (name: string) => page.locator('.track > section.col', { has: page.getByRole('heading', { name, exact: true }) })
+  await expect(names).toHaveText(['To do', 'Doing', 'Done 2025', 'Done'])
+
+  // Doing dragged by its header, past Done 2025.
+  const a = (await col('Doing').locator('.col-head').boundingBox())!
+  const b = (await col('Done 2025').boundingBox())!
+  await page.mouse.move(a.x + 120, a.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(a.x + 140, a.y + 24, { steps: 4 })
+  await page.mouse.move(b.x + b.width - 30, a.y + 24, { steps: 14 })
+  await page.waitForTimeout(150)
+  await page.mouse.move(b.x + b.width - 26, a.y + 24, { steps: 2 })
+  await page.waitForTimeout(250)
+  await page.mouse.up()
+  await expect(names).toHaveText(['To do', 'Done 2025', 'Doing', 'Done'])
+  await expect.poll(order).toEqual(['To do', 'Done 2025', 'Doing', 'Done'])
+
+  // And back with the keyboard: Shift and an arrow on the header, which keeps
+  // the focus.
+  await col('Doing').locator('.col-head').focus()
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(names).toHaveText(['To do', 'Doing', 'Done 2025', 'Done'])
+  await expect(col('Doing').locator('.col-head')).toBeFocused()
+  await expect.poll(order).toEqual(['To do', 'Doing', 'Done 2025', 'Done'])
+
+  // Last year's put away: off the board, its card too.
+  const menu = async (name: string) => {
+    await col(name).getByRole('button', { name: 'Column options' }).click()
+    return page.getByTestId('column-archive')
+  }
+  await (await menu('Done 2025')).click()
+  await expect(names).toHaveText(['To do', 'Doing', 'Done'])
+  await expect(page.getByText('Last year’s report')).toHaveCount(0)
+  expect((await saved())[2].archived).toBe(true)
+
+  // The only done column left can't go.
+  await expect(await menu('Done')).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  // Done dragged to the front passes over it: it keeps its place.
+  await col('Done').locator('.col-head').focus()
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(names).toHaveText(['To do', 'Done', 'Doing'])
+  await expect.poll(order).toEqual(['To do', 'Done', 'Doing', 'Done 2025'])
+
+  // Edit list keeps it archived, and the limit set on the board.
+  await page.getByRole('button', { name: 'Edit list' }).click()
+  await expect(page.getByTestId('column-restore')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('column-restore')).toHaveCount(0)
+  expect((await saved()).map((c) => [c.limit ?? 0, !!c.archived])).toEqual([[5, false], [0, false], [0, false], [0, true]])
+
+  // Shown for now, then restored.
+  const toggle = page.getByTestId('board-archived')
+  await toggle.click()
+  await expect(names).toHaveText(['To do', 'Done', 'Doing', 'Done 2025'])
+  await expect(col('Done 2025').locator(`[data-id="${old.id}"]`)).toBeVisible()
+  await toggle.click()
+  await expect(names).toHaveCount(3)
+  await toggle.click()
+  await (await menu('Done 2025')).click()
+  await expect(toggle).toHaveCount(0)
+  await expect(names).toHaveText(['To do', 'Done', 'Doing', 'Done 2025'])
+  expect((await saved()).some((c) => c.archived)).toBe(false)
+})
+
 test('time estimates and the week planner: tasks fitted into free working hours as time blocks', async ({ page, request }) => {
   const login = await (await request.post('/api/v1/auth/login', { data: { username: ADMIN_USER, password: NEW_PASSWORD } })).json()
   const H = { Authorization: `Bearer ${login.access_token}` }

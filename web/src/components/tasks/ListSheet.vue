@@ -46,6 +46,8 @@ interface DraftColumn {
   name: string
   color: string
   done: boolean
+  limit: number // set on the board; kept as it is
+  archived: boolean
 }
 
 const list = computed(() => (props.listId ? tasks.allListsOf(props.ws).find((l) => l.id === props.listId) : undefined))
@@ -84,6 +86,8 @@ const draft = (c: Partial<Column> & { name: string }): DraftColumn => ({
   name: c.name,
   color: c.color ?? '',
   done: !!c.done,
+  limit: c.limit ?? 0,
+  archived: !!c.archived,
 })
 
 watch(
@@ -116,11 +120,14 @@ watch(
   { immediate: true },
 )
 
+// The columns on the board (the archived ones don't count for the rules).
+const inUse = computed(() => columns.value.filter((c) => !c.archived))
+
 // What stops a save, shown under the columns (the server checks it too).
 const problem = computed(() => {
   if (columns.value.some((c) => !c.name.trim())) return t('lists.needColumnName')
-  if (!columns.value.some((c) => !c.done) || !columns.value.some((c) => c.done)) return t('lists.needOpenDone')
-  if (columns.value.length > MAX_COLUMNS) return t('lists.maxColumns')
+  if (!inUse.value.some((c) => !c.done) || !inUse.value.some((c) => c.done)) return t('lists.needOpenDone')
+  if (inUse.value.length > MAX_COLUMNS) return t('lists.maxColumns')
   return ''
 })
 const canSave = computed(() => editable.value && !busy.value && !!name.value.trim() && !problem.value)
@@ -142,7 +149,7 @@ useSortable(
 )
 
 async function addColumn() {
-  if (columns.value.length >= MAX_COLUMNS) return
+  if (inUse.value.length >= MAX_COLUMNS) return
   const c = draft({ name: '' })
   columns.value.push(c)
   await nextTick()
@@ -180,7 +187,7 @@ async function save() {
     name: name.value.trim(),
     color: color.value,
     icon: icon.value,
-    columns: columns.value.map((c) => ({ id: c.id, name: c.name.trim(), color: c.color, done: c.done })),
+    columns: columns.value.map((c) => ({ id: c.id, name: c.name.trim(), color: c.color, done: c.done, limit: c.limit, archived: c.archived })),
   }
   try {
     const before = list.value?.columns.map((c) => c.id) ?? []
@@ -418,7 +425,7 @@ async function destroy() {
       <section>
         <h3 class="cap mb-1.5 px-1">{{ t('lists.columns') }}</h3>
         <div ref="colsEl" class="group">
-          <div v-for="c in columns" :key="c.key" :data-id="c.key" class="col-row group-row gap-2! py-1.5! pl-1.5! pr-2!">
+          <div v-for="c in columns" :key="c.key" :data-id="c.key" class="col-row group-row gap-2! py-1.5! pl-1.5! pr-2!" :class="{ archived: c.archived }">
             <span v-if="editable" class="drag grid h-8 w-6 shrink-0 cursor-grab place-items-center text-text-faint active:cursor-grabbing" :title="t('lists.reorder')">
               <GripVertical class="h-4 w-4" />
             </span>
@@ -442,7 +449,11 @@ async function destroy() {
               maxlength="60"
               @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
             />
+            <button v-if="c.archived" type="button" class="done-pill" :title="t('board.archivedColumn')" :disabled="!editable" data-testid="column-restore" @click="c.archived = false">
+              <ArchiveRestore class="h-3 w-3" />{{ t('lists.restore') }}
+            </button>
             <button
+              v-else
               type="button"
               class="done-pill"
               :class="{ on: c.done }"
@@ -466,7 +477,7 @@ async function destroy() {
             </Button>
           </div>
         </div>
-        <Button variant="link" v-if="editable" type="button" class="mt-1.5" :disabled="columns.length >= MAX_COLUMNS" @click="addColumn">
+        <Button variant="link" v-if="editable" type="button" class="mt-1.5" :disabled="inUse.length >= MAX_COLUMNS" @click="addColumn">
           <Plus class="h-4 w-4" />{{ t('lists.addColumn') }}
         </Button>
         <p v-if="problem" class="mt-1 px-1 text-[12.5px] text-crit-text">{{ problem }}</p>
@@ -523,6 +534,9 @@ async function destroy() {
 .col-row {
   min-height: 44px;
   background: var(--surface);
+}
+.col-row.archived input {
+  color: var(--text-3);
 }
 .done-pill {
   display: inline-flex;

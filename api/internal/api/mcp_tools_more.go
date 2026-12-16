@@ -325,7 +325,7 @@ var moreTools = []mcpTool{
 	},
 	{
 		Name: "set_task_status", Title: "Move a task on the board",
-		Description: "Puts a task in a column of its list's board (its status: To do, Doing, Done… — the list's columns are in list_task_lists), at the end or after another task; list_id moves it to another list's column.",
+		Description: "Puts a task in a column of its list's board (its status: To do, Doing, Done… — the list's columns are in list_task_lists; one with archived is put away, off the board), at the end or after another task; list_id moves it to another list's column.",
 		Props: map[string]mcpProp{
 			"task_id": pTask, "column_id": {Type: "string", Description: "The column's id (from list_task_lists' columns)"},
 			"list_id": {Type: "string", Description: "Another list it goes to"}, "after_id": {Type: "string", Description: "The task it goes after (\"^\" first; empty: last)"},

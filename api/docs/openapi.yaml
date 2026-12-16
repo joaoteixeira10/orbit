@@ -15129,6 +15129,12 @@ components:
       type: object
     planner.Column:
       properties:
+        archived:
+          description: |-
+            Archived: put away, with its cards (last year's done ones). It's off
+            the board and the list until shown or restored, and no task goes there
+            unless it's put there.
+          type: boolean
         color:
           type: string
         done:

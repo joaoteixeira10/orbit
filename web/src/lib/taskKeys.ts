@@ -284,7 +284,7 @@ export function useTaskKeys(o: TaskKeysOptions) {
     const focused = idIn(document.activeElement) === tk.id
     try {
       if (a === 'left' || a === 'right') {
-        const cols = tasks.listsOf(o.ws.value).find((l) => l.id === tk.list_id)?.columns ?? []
+        const cols = tasks.listsOf(o.ws.value).find((l) => l.id === tk.list_id)?.columns.filter((c) => !c.archived || c.id === tk.column_id) ?? []
         const at = cols.findIndex((c) => c.id === tk.column_id)
         const to = cols[at + (a === 'left' ? -1 : 1)]
         if (at < 0 || !to) return

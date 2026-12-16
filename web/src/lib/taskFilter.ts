@@ -34,7 +34,7 @@ export function activeCount(f: TaskFilter): number {
 // column haven't started; open ones further along are in progress.
 export function progressOf(t: Task, list?: TaskList): Progress {
   if (t.done) return 'done'
-  const firstOpen = list?.columns.find((c) => !c.done)
+  const firstOpen = list?.columns.find((c) => !c.done && !c.archived)
   return !firstOpen || t.column_id === firstOpen.id ? 'notStarted' : 'inProgress'
 }
 

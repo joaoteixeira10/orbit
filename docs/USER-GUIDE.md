@@ -1164,8 +1164,19 @@ changes the list; **New list** adds one.
 - **Add a card** at the bottom of a column.
 - A column's `⋯`: rename, **Limit** (how many cards it should hold; the
   count shows *4/3* in red when it's over — it doesn't stop you), colour,
-  mark as done / open, move left or right, delete (its cards move to another
-  column; you're asked first).
+  mark as done / open, archive, delete (its cards move to another column;
+  you're asked first).
+- **Drag a column** by its header to move it (a long press on touch screens;
+  at the edge the board scrolls along). With the keyboard: **Tab** to the
+  header, then **⇧←** / **⇧→**.
+- **Archive a column** you don't need every day, like last year's done: `⋯` →
+  **Archive column**. It leaves the board and the list for everyone, with its
+  cards in it. **Archived**, above the board, shows the archived columns again
+  for you, until you press it once more or leave the list; `⋯` → **Restore
+  column** (or **Edit list**) brings one back for good, where it was. Nothing
+  goes into an archived column by itself: what you complete goes to the done
+  column in use. Open tasks in one are still open, so they stay in Today, the
+  calendar and reminders.
 - **Swimlanes** (the lanes menu by **Filter**, remembered in this browser):
   **by person** — a lane for each member (a card with two people shows in
   both) and *No one* — or **by priority**. Drag a card into another lane to
@@ -1174,7 +1185,7 @@ changes the list; **New list** adds one.
 - **Add column** at the end.
 - Click a card for its details (same as in Tasks).
 
-A list needs at least one open and one done column. The Board and Tasks show
+A list needs at least one open and one done column that aren't archived. The Board and Tasks show
 the same tasks: completing a task in one moves it in the other.
 
 ### Keyboard shortcuts

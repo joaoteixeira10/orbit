@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MoreHorizontal, Plus, X, Pencil, CircleCheck, Circle, ArrowLeft, ArrowRight, Trash2 } from '@lucide/vue'
+import { MoreHorizontal, Plus, X, Pencil, CircleCheck, Circle, Archive, ArchiveRestore, Trash2 } from '@lucide/vue'
 import Popover from '@/components/ui/Popover.vue'
 import BoardCard from './BoardCard.vue'
 import ColorDots from './ColorDots.vue'
@@ -16,13 +16,14 @@ import { Input } from '@/components/shadcn/input'
 // One column of the board: its header (colour, name, count and a ⋯ menu to
 // change the column), its cards — a drop target shared with every other
 // column (group "board-cards") — and an inline composer to add cards.
-// Changes to the column itself are emitted; the board saves the list.
+// Changes to the column itself are emitted; the board saves the list. The
+// header is also what the column is dragged by (the board's own sortable);
+// with the keyboard on it, Shift and an arrow move it.
 const props = defineProps<{
   ws: string
   listId: string
   column: Column
-  index: number
-  count: number // columns in the list
+  last?: boolean // the only open (or done) column in use: it can't go
   cards: Task[]
   color: string // the list's colour
   members: Record<string, Member>
@@ -37,6 +38,7 @@ const emit = defineEmits<{
   recolor: [color: string]
   toggleDone: []
   shift: [by: -1 | 1]
+  archive: [on: boolean]
   remove: []
   limit: [n: number]
 }>()
@@ -153,15 +155,23 @@ async function addCard() {
     composer.value?.focus()
   }
 }
-defineExpose({ startAdd })
+defineExpose({ startAdd, id: props.column.id })
 function onComposerBlur() {
   if (!draft.value.trim()) stopAdd()
 }
 </script>
 
 <template>
-  <section class="col" :aria-label="column.name">
-    <header class="col-head">
+  <section class="col" :class="{ archived: column.archived }" :aria-label="column.name">
+    <header
+      class="col-head"
+      :class="{ movable: !readonly }"
+      :role="readonly ? undefined : 'group'"
+      :tabindex="readonly ? undefined : 0"
+      :aria-label="readonly ? undefined : t('board.moveColumn', { name: column.name })"
+      @keydown.shift.left.self.prevent.stop="!readonly && emit('shift', -1)"
+      @keydown.shift.right.self.prevent.stop="!readonly && emit('shift', 1)"
+    >
       <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: dot }" />
       <input
         v-if="renaming"
@@ -176,6 +186,7 @@ function onComposerBlur() {
       />
       <h2 v-else class="col-name" :title="column.name" @dblclick="startRename">{{ column.name }}</h2>
       <span v-if="column.done && !renaming" class="grid shrink-0 place-items-center text-ok" :title="t('board.doneColumn')"><CircleCheck class="h-3.5 w-3.5" /></span>
+      <span v-if="column.archived && !renaming" class="grid shrink-0 place-items-center text-text-3" :title="t('board.archivedColumn')"><Archive class="h-3.5 w-3.5" /></span>
       <span v-if="!renaming" class="count" :class="{ over }" :title="column.limit ? t('board.limitOf', { n: column.limit }) : ''" data-testid="column-count">{{ cards.length }}<template v-if="column.limit">/{{ column.limit }}</template></span>
       <Button variant="ghost" size="icon"
         v-if="!readonly"
@@ -232,14 +243,14 @@ function onComposerBlur() {
       </div>
     </div>
 
-    <button v-if="!readonly && !adding" class="add-card" @click="startAdd"><Plus class="h-4 w-4" />{{ t('board.addCard') }}</button>
+    <button v-if="!readonly && !adding && !column.archived" class="add-card" @click="startAdd"><Plus class="h-4 w-4" />{{ t('board.addCard') }}</button>
 
     <Popover v-if="menu" :anchor="menuBtn" placement="bottom-end" :width="236" @close="menu = false">
       <button class="menu-item" @click="startRename"><Pencil class="h-4 w-4 text-text-2" />{{ t('common.rename') }}</button>
-      <button class="menu-item" @click="act(() => emit('toggleDone'))">
+      <button v-if="!column.archived" class="menu-item" @click="act(() => emit('toggleDone'))">
         <component :is="column.done ? Circle : CircleCheck" class="h-4 w-4 text-text-2" />{{ column.done ? t('board.markOpen') : t('board.markDone') }}
       </button>
-      <form class="flex items-center gap-2 px-2.5 py-1.5" @submit.prevent="setLimit">
+      <form v-if="!column.archived" class="flex items-center gap-2 px-2.5 py-1.5" @submit.prevent="setLimit">
         <span class="text-[13px] text-text-2">{{ t('board.limit') }}</span>
         <Input v-model="limitDraft" class="ml-auto w-16! py-1! text-[13px]" type="number" min="0" max="999" :placeholder="t('board.noLimit')" :aria-label="t('board.limit')" data-testid="column-limit" @focus="limitDraft = column.limit ? String(column.limit) : ''" @keydown.enter.prevent="setLimit" />
       </form>
@@ -247,14 +258,10 @@ function onComposerBlur() {
       <p class="cap px-2.5 pb-0.5 pt-1">{{ t('board.colour') }}</p>
       <ColorDots :model-value="column.color ?? ''" @update:model-value="(v) => act(() => emit('recolor', v))" />
       <div class="menu-sep" />
-      <button class="menu-item disabled:pointer-events-none disabled:opacity-40" :disabled="index === 0" @click="act(() => emit('shift', -1))">
-        <ArrowLeft class="h-4 w-4 text-text-2" />{{ t('board.moveLeft') }}
+      <button class="menu-item disabled:opacity-40" :disabled="last" :title="last ? t('lists.needOpenDone') : column.archived ? undefined : t('board.archiveHint')" data-testid="column-archive" @click="act(() => emit('archive', !column.archived))">
+        <component :is="column.archived ? ArchiveRestore : Archive" class="h-4 w-4 text-text-2" />{{ column.archived ? t('board.restoreColumn') : t('board.archiveColumn') }}
       </button>
-      <button class="menu-item disabled:pointer-events-none disabled:opacity-40" :disabled="index >= count - 1" @click="act(() => emit('shift', 1))">
-        <ArrowRight class="h-4 w-4 text-text-2" />{{ t('board.moveRight') }}
-      </button>
-      <div class="menu-sep" />
-      <button class="menu-item danger disabled:pointer-events-none disabled:opacity-40" :disabled="count <= 1" @click="act(() => emit('remove'))">
+      <button class="menu-item danger disabled:opacity-40" :disabled="last" :title="last ? t('lists.needOpenDone') : undefined" @click="act(() => emit('remove'))">
         <Trash2 class="h-4 w-4" />{{ t('board.deleteColumn') }}
       </button>
     </Popover>
@@ -287,6 +294,52 @@ html.dark .col {
   gap: 7px;
   min-height: 44px;
   padding: 8px 8px 4px 13px;
+}
+.col-head.movable {
+  cursor: grab;
+  border-radius: 12px;
+  /* A long press picks the column up, not the text. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.col-head.movable input {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.col-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* An archived column, shown for now: there, but set back. */
+.col.archived {
+  outline: 1.5px dashed var(--border-2);
+  outline-offset: -1.5px;
+}
+.col.archived .col-body,
+.col.archived .col-name {
+  opacity: 0.65;
+}
+/* Dragged: a dashed slot where it would go, the column itself under the
+   pointer (as the cards: BoardCard.vue). */
+.col.sortable-ghost {
+  background: var(--fill-2);
+  outline: 1.5px dashed var(--border-2);
+  outline-offset: -1.5px;
+}
+.col.sortable-ghost > * {
+  visibility: hidden;
+}
+.col.sortable-drag,
+.col.sortable-fallback,
+html.dark .col.sortable-fallback {
+  opacity: 1 !important;
+  rotate: 1.2deg;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 18px 40px rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.1);
+  cursor: grabbing;
+  transition: none;
 }
 .col-name {
   min-width: 0;

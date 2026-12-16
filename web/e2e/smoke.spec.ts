@@ -4487,7 +4487,12 @@ test('holiday themes: the owner picks one; every page dresses up, the overviews 
   await expect(page.getByTestId('holiday-logo')).toBeVisible()
   await expect(page.getByTestId('holiday-chip')).toHaveText(/\d+ days? to Christmas|Merry Christmas/)
   await expect(page.getByText('Jot something down… making a list, checking it twice')).toBeVisible()
-  await expect(page.getByTestId('holiday-corner')).toHaveCount(await page.locator('.widgets > .widget').count())
+  // (Counted again until they agree: the cards come in as the page loads.)
+  await expect(async () => {
+    const cards = await page.locator('.widgets > .widget').count()
+    expect(cards).toBeGreaterThan(0)
+    expect(await page.getByTestId('holiday-corner').count()).toBe(cards)
+  }).toPass({ timeout: 10_000 })
   // What hangs and what falls: hidden from screen readers, never a click.
   const hang = page.getByTestId('holiday-hang')
   await expect(hang).toHaveAttribute('aria-hidden', 'true')

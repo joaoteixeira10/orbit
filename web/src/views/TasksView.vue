@@ -231,7 +231,9 @@ const grouped = computed<Section[]>(() => {
   const byRank = (a: Task, b: Task) => a.rank - b.rank
   const byDue = (a: Task, b: Task) => (a.due ?? '').localeCompare(b.due ?? '') || (a.due_time ?? '').localeCompare(b.due_time ?? '') || a.rank - b.rank
   if (grouping.value !== 'default') {
-    const pool = all.value.filter((x) => visible(x) && (!list.value || x.list_id === list.value.id))
+    // What's in a list's archived columns is off its page, however it's grouped.
+    const away = new Set(list.value?.columns.filter((c) => c.archived).map((c) => c.id))
+    const pool = all.value.filter((x) => visible(x) && (!list.value || (x.list_id === list.value.id && !away.has(x.column_id))))
     const base = { listId: list.value?.id }
     switch (grouping.value) {
       case 'due': {
@@ -257,21 +259,22 @@ const grouped = computed<Section[]>(() => {
     }
   }
   const byList = (preset?: TaskInput) =>
-    lists.value.map((l) => ({ key: l.id, title: l.name, color: l.color, listId: l.id, columnId: l.columns.find((c) => !c.done)?.id, preset, tasks: all.value.filter((x) => x.list_id === l.id && visible(x)).sort(byRank) })).filter((s) => s.tasks.length)
+    lists.value.map((l) => ({ key: l.id, title: l.name, color: l.color, listId: l.id, columnId: l.columns.find((c) => !c.done && !c.archived)?.id, preset, tasks: all.value.filter((x) => x.list_id === l.id && visible(x)).sort(byRank) })).filter((s) => s.tasks.length)
   if (saved.value) {
     const sl = saved.value
     const s = byList(smartPreset(sl.filter))
     // An empty smart list still offers a place to add a task.
     if (s.length || !lists.value.length) return s
     const l = (sl.filter.lists?.length ? lists.value.find((x) => sl.filter.lists.includes(x.id)) : undefined) ?? lists.value[0]
-    return [{ key: l.id, title: l.name, color: l.color, listId: l.id, columnId: l.columns.find((c) => !c.done)?.id, preset: smartPreset(sl.filter), tasks: [] }]
+    return [{ key: l.id, title: l.name, color: l.color, listId: l.id, columnId: l.columns.find((c) => !c.done && !c.archived)?.id, preset: smartPreset(sl.filter), tasks: [] }]
   }
   if (list.value) {
     const l = list.value
     const mine = all.value.filter((x) => x.list_id === l.id && visible(x))
-    const cols = l.columns.filter((c) => !c.done || showDone.value || mine.some((x) => x.column_id === c.id))
+    const used = l.columns.filter((c) => !c.archived)
+    const cols = used.filter((c) => !c.done || showDone.value || mine.some((x) => x.column_id === c.id))
     return cols.map((c) => ({ key: c.id, title: c.name, color: c.color, columnId: c.id, listId: l.id, tasks: mine.filter((x) => x.column_id === c.id).sort(byRank) }))
-      .filter((s, i) => s.tasks.length || i === 0 || l.columns.filter((c) => !c.done).length > 1)
+      .filter((s, i) => s.tasks.length || i === 0 || used.filter((c) => !c.done).length > 1)
   }
   switch (sel.value) {
     case 'today': {

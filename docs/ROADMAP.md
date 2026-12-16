@@ -53,8 +53,6 @@ shows it as "Coming soon" until it's ready.
 - Git: milestones as a list layout or a filter (they're a field now);
   webhooks for tasks linked by hand.
 - A critical path on the timeline (dependencies are there).
-- WIP limits per board column.
-- Time estimates and a weekly planner view that fits tasks into free time.
 
 ## Instance
 

@@ -6,6 +6,21 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Added
+
+- **Board: drag a column by its header** to move it (a long press on touch
+  screens; **⇧←** / **⇧→** with the keyboard on the header), instead of Move
+  left / Move right in its menu.
+- **Board: archive a column**, like last year's done: it leaves the board and
+  the list with its cards in it. **Archived**, above the board, shows it when
+  you need it; **Restore column** brings it back where it was.
+
+### Fixed
+
+- **Edit list** forgot the columns' limits when saved.
+- **Deleting a done column** said its cards would go to an open column; they go
+  to the other done one, and now it says so.
+
 ## [0.17.3] - 2026-12-16
 
 ### Fixed

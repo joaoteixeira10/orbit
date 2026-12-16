@@ -23,6 +23,7 @@ export interface Column {
   color?: string
   done: boolean
   limit?: number // cards it should hold at most (0 / none: no limit)
+  archived?: boolean // put away with its cards: off the board and the list until shown or restored
 }
 export interface Template {
   kind: WorkspaceKind

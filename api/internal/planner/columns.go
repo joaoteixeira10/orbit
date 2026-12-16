@@ -18,7 +18,17 @@ type Column struct {
 	// Limit is how many cards the column should hold at most (0: no limit);
 	// the board shows when it's over, it doesn't refuse more.
 	Limit int `json:"limit,omitempty"`
+	// Archived: put away, with its cards (last year's done ones). It's off
+	// the board and the list until shown or restored, and no task goes there
+	// unless it's put there.
+	Archived bool `json:"archived,omitempty"`
 }
+
+// How many columns a list may have on its board, and archived besides.
+const (
+	maxColumns  = 12
+	maxArchived = 60
+)
 
 // Columns builds columns from names; the last one is the done column. IDs
 // are assigned by CleanColumns when the list is saved.
@@ -39,11 +49,21 @@ func shortID() string {
 	return hex.EncodeToString(b)
 }
 
-// CleanColumns validates a list's columns: 1–12 of them, named, unique ids
-// (missing ones are assigned), at least one open and one done column.
+// CleanColumns validates a list's columns: 1–12 of them (and archived ones
+// besides), named, unique ids (missing ones are assigned), at least one open
+// and one done column that aren't archived.
 func CleanColumns(cols []Column) ([]Column, error) {
-	if len(cols) == 0 || len(cols) > 12 {
+	archived := 0
+	for _, c := range cols {
+		if c.Archived {
+			archived++
+		}
+	}
+	if n := len(cols) - archived; n == 0 || n > maxColumns {
 		return nil, errors.New("a list needs between 1 and 12 columns")
+	}
+	if archived > maxArchived {
+		return nil, errors.New("a list can have up to 60 archived columns")
 	}
 	seen := map[string]bool{}
 	open, done := false, false
@@ -63,8 +83,8 @@ func CleanColumns(cols []Column) ([]Column, error) {
 			c.ID = shortID()
 		}
 		seen[c.ID] = true
-		open = open || !c.Done
-		done = done || c.Done
+		open = open || (!c.Done && !c.Archived)
+		done = done || (c.Done && !c.Archived)
 		out = append(out, c)
 	}
 	if !open || !done {
@@ -88,10 +108,10 @@ func DecodeColumns(s string) []Column {
 }
 
 // FirstOpen and FirstDone pick where a task goes when it is reopened or
-// completed without a column being named.
+// completed without a column being named: never an archived one.
 func FirstOpen(cols []Column) Column {
 	for _, c := range cols {
-		if !c.Done {
+		if !c.Done && !c.Archived {
 			return c
 		}
 	}
@@ -100,7 +120,7 @@ func FirstOpen(cols []Column) Column {
 
 func FirstDone(cols []Column) Column {
 	for _, c := range cols {
-		if c.Done {
+		if c.Done && !c.Archived {
 			return c
 		}
 	}

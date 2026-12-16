@@ -2,7 +2,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, SlidersHorizontal, Columns3, X, Eye, Rows3 } from '@lucide/vue'
+import { Plus, SlidersHorizontal, Columns3, X, Eye, Rows3, Archive } from '@lucide/vue'
 import BoardColumn from '@/components/board/BoardColumn.vue'
 import BoardLanes, { type Lane } from '@/components/board/BoardLanes.vue'
 import ListSheet from '@/components/tasks/ListSheet.vue'
@@ -14,7 +14,8 @@ import { useWorkspacesStore } from '@/stores/workspaces'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { tasksApi, type Column, type Member, type Task, type TaskList } from '@/api/planner'
-import type { SortMove } from '@/lib/sortable'
+import { useSortable, type SortMove } from '@/lib/sortable'
+import { vFlip } from '@/lib/motion'
 import { useTaskFilter } from '@/lib/taskFilter'
 import { Button } from '@/components/shadcn/button'
 import SprintPicker from '@/components/tasks/SprintPicker.vue'
@@ -29,7 +30,8 @@ import { useTaskKeys } from '@/lib/taskKeys'
 // are a segmented strip at the top; the active one is in the URL. Cards are
 // dragged within and across columns (the server ranks them, and completes
 // or reopens them when they enter or leave a done column); columns are
-// changed from their ⋯ menu or the list sheet.
+// dragged by their header, and changed from their ⋯ menu or the list sheet.
+// An archived column is off the board until "Archived" shows it.
 const route = useRoute()
 const router = useRouter()
 const tasks = useTasksStore()
@@ -103,7 +105,7 @@ const byColumn = computed<Record<string, Task[]>>(() => {
   const l = list.value
   if (!l) return {}
   const out: Record<string, Task[]> = Object.fromEntries(l.columns.map((c) => [c.id, [] as Task[]]))
-  const first = l.columns[0]?.id
+  const first = (l.columns.find((c) => !c.archived) ?? l.columns[0])?.id
   for (const tk of tasks.tasksOf(ws.value)) {
     if (tk.list_id !== l.id || tk.parent_id !== null || !matches(tk) || !inPick(pick.value, tk.sprint_id)) continue
     const col = out[tk.column_id] ? tk.column_id : first
@@ -231,40 +233,80 @@ function upsertList(l: TaskList) {
 // saveColumns shows the new columns at once and saves them; on an error
 // (e.g. no done column left) the old ones come back. reload refetches the
 // tasks the server moved or completed.
-async function saveColumns(next: Column[], reload = false) {
+async function saveColumns(next: Column[], reload = false): Promise<boolean> {
   const l = list.value
-  if (!l) return
+  if (!l) return false
   const prev = l.columns
   l.columns = next
   try {
     upsertList(await tasksApi.updateList(l.id, { columns: next }))
     if (reload) await tasks.load(ws.value)
+    return true
   } catch (e: any) {
     l.columns = prev
     toast.error(e.message)
+    return false
   }
 }
 const cols = computed(() => list.value?.columns ?? [])
-function patchColumn(i: number, patch: Partial<Column>, reload = false) {
-  void saveColumns(
-    cols.value.map((c, j) => (j === i ? { ...c, ...patch } : c)),
+function patchColumn(id: string, patch: Partial<Column>, reload = false) {
+  return saveColumns(
+    cols.value.map((c) => (c.id === id ? { ...c, ...patch } : c)),
     reload,
   )
 }
-function shiftColumn(i: number, by: -1 | 1) {
-  const next = [...cols.value]
-  const j = i + by
-  if (j < 0 || j >= next.length) return
-  ;[next[i], next[j]] = [next[j], next[i]]
-  void saveColumns(next)
+
+// Archived columns keep their cards and their place among the others; they
+// are shown (here, for now) only when asked.
+const archivedCols = computed(() => cols.value.filter((c) => c.archived))
+const inUse = computed(() => cols.value.filter((c) => !c.archived))
+const showArchived = ref(false)
+watch(
+  () => list.value?.id,
+  () => (showArchived.value = false),
+)
+const shownCols = computed(() => (showArchived.value ? cols.value : inUse.value))
+// The only open, or only done, column in use can't be archived or deleted.
+const isLast = (c: Column) => !c.archived && !inUse.value.some((x) => x.id !== c.id && x.done === c.done)
+async function archiveColumn(c: Column, on: boolean) {
+  const open = (byColumn.value[c.id] ?? []).filter((x) => !x.done).length
+  if (!(await patchColumn(c.id, { archived: on }))) return
+  if (!archivedCols.value.length) showArchived.value = false
+  if (!on) toast.success(t('board.columnRestored', { name: c.name }))
+  else if (open) toast.info(t('board.columnArchivedOpen', { name: c.name, n: open }, open))
+  else toast.success(t('board.columnArchived', { name: c.name }))
 }
 
-// Deleting a column: its cards go to the first open column left (else the
-// first one), as the server does; ask first when it has any.
+// placeColumn puts a column after another ("" = first of those shown). The
+// archived ones not shown keep their place.
+function placeColumn(id: string, afterId: string) {
+  const moved = cols.value.find((c) => c.id === id)
+  if (!moved || readonly.value) return
+  const next = cols.value.filter((c) => c.id !== id)
+  const first = shownCols.value.find((c) => c.id !== id)
+  const at = afterId ? next.findIndex((c) => c.id === afterId) + 1 : next.findIndex((c) => c.id === first?.id)
+  next.splice(Math.max(0, at), 0, moved)
+  if (next.some((c, i) => c.id !== cols.value[i].id)) void saveColumns(next)
+}
+// With the keyboard on its header: one place left or right, and the focus
+// stays on it.
+async function shiftColumn(id: string, by: -1 | 1) {
+  const ids = shownCols.value.map((c) => c.id)
+  const i = ids.indexOf(id)
+  if (i < 0 || !ids[i + by]) return
+  placeColumn(id, by > 0 ? ids[i + 1] : (ids[i - 2] ?? ''))
+  await nextTick()
+  const head = trackEl.value?.querySelector<HTMLElement>(`:scope > [data-id="${CSS.escape(id)}"] > .col-head`)
+  head?.focus({ preventScroll: true })
+  head?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+// Deleting a column: its cards go to the first column left of its kind (open
+// or done) in use, as the server does; ask first when it has any.
 const toDelete = ref<Column | null>(null)
 const deleteTarget = computed(() => {
-  const rest = cols.value.filter((c) => c.id !== toDelete.value?.id)
-  return rest.find((c) => !c.done) ?? rest[0]
+  const rest = inUse.value.filter((c) => c.id !== toDelete.value?.id)
+  return rest.find((c) => c.done === toDelete.value?.done) ?? rest[0]
 })
 function askRemove(c: Column) {
   if ((byColumn.value[c.id] ?? []).length) toDelete.value = c
@@ -334,7 +376,7 @@ useTaskKeys({
   close: closeTask,
   newTask: () => {
     if (readonly.value && !smartKey.value) return
-    const first = columnEls.value[0]
+    const first = columnEls.value.find((x) => x.id === inUse.value[0]?.id)
     if (list.value && !laneBy.value && !smartKey.value && first) void first.startAdd()
     else void router.push({ name: 'ws-tasks', params: { ws: ws.value, list: list.value?.id ?? '' }, query: { new: '1' } })
   },
@@ -361,6 +403,28 @@ onBeforeUnmount(() => {
   ro?.disconnect()
 })
 watch(trackEl, () => nextTick(measure))
+
+// Columns are dragged by their header (a long press on touch screens), on
+// the plain board of a list one can change.
+const sortEl = computed(() => (list.value && !laneBy.value && !readonly.value ? trackEl.value : null))
+useSortable(sortEl, (m) => placeColumn(m.id, m.beforeId), {
+  group: 'board-columns',
+  draggable: '.col[data-id]',
+  handle: '.col-head',
+  filter: 'button, input',
+  preventOnFilter: false,
+  direction: 'horizontal',
+  forceFallback: true,
+  fallbackOnBody: true,
+  fallbackTolerance: 4,
+  delay: 220,
+  delayOnTouchOnly: true,
+  touchStartThreshold: 6,
+  scrollSensitivity: 70,
+  scrollSpeed: 16,
+  onStart: () => (dragging.value = true),
+  onUnchoose: () => (dragging.value = false),
+})
 
 // Keep the active list's tab in view in the strip.
 const stripEl = ref<HTMLElement | null>(null)
@@ -400,6 +464,19 @@ watch(
             <SprintPicker :list-id="list.id" :editable="!readonly" @manage="sprintSheet = true" />
             <TaskFilter :ws="ws" />
           </template>
+          <Button
+            v-if="list && archivedCols.length"
+            :variant="showArchived ? 'secondary' : 'outline'"
+            size="sm"
+            class="shrink-0 px-2! sm:px-2.5!"
+            :aria-pressed="showArchived"
+            :title="showArchived ? t('board.hideArchived') : t('board.showArchived')"
+            :aria-label="showArchived ? t('board.hideArchived') : t('board.showArchived')"
+            data-testid="board-archived"
+            @click="showArchived = !showArchived"
+          >
+            <Archive class="h-3.5 w-3.5" /><span class="hidden sm:inline">{{ t('board.archived') }}</span><span class="tabular-nums text-text-3">{{ archivedCols.length }}</span>
+          </Button>
           <span v-if="readonly && !smartKey" class="pill shrink-0"><Eye class="h-3 w-3" />{{ t('board.readOnly') }}</span>
           <template v-else-if="!smartKey">
             <Button variant="secondary" size="sm" v-if="list" class="shrink-0 px-2! sm:px-2.5!" :title="t('board.editList')" :aria-label="t('board.editList')" @click="openSheet(list.id)">
@@ -439,13 +516,11 @@ watch(
     <!-- Today / Scheduled / All: a column per list -->
     <div v-else-if="smartKey" ref="trackEl" class="track board mt-5" :style="{ height: `calc(100dvh - ${top}px - var(--board-bottom))` }" data-testid="board-by-list">
       <BoardColumn
-        v-for="(c, i) in smartCols"
+        v-for="c in smartCols"
         :key="`smart:${c.list.id}`"
         :ws="ws"
         :list-id="c.list.id"
         :column="c.column"
-        :index="i"
-        :count="smartCols.length"
         :cards="c.cards"
         :color="c.list.color"
         :members="members"
@@ -470,7 +545,7 @@ watch(
         :ws="ws"
         :list-id="list.id"
         :sprint-id="newSprint"
-        :columns="list.columns"
+        :columns="shownCols"
         :lanes="lanes"
         :cards="laneCards"
         :totals="totals"
@@ -485,17 +560,17 @@ watch(
     </div>
 
     <!-- Columns -->
-    <div v-else ref="trackEl" class="track board mt-5" :class="{ dragging }" :style="{ height: `calc(100dvh - ${top}px - var(--board-bottom))` }">
+    <div v-else ref="trackEl" v-flip class="track board mt-5" :class="{ dragging }" :style="{ height: `calc(100dvh - ${top}px - var(--board-bottom))` }">
       <BoardColumn
         ref="columnEls"
-        v-for="(c, i) in list.columns"
+        v-for="c in shownCols"
+        :data-id="c.id"
         :sprint-id="newSprint"
         :key="`${list.id}:${c.id}:${readonly ? 'ro' : 'rw'}`"
         :ws="ws"
         :list-id="list.id"
         :column="c"
-        :index="i"
-        :count="list.columns.length"
+        :last="isLast(c)"
         :cards="byColumn[c.id] ?? []"
         :color="list.color"
         :members="members"
@@ -503,15 +578,16 @@ watch(
         @open="openTask = $event"
         @move="onMove"
         @dragging="dragging = $event"
-        @rename="patchColumn(i, { name: $event })"
-        @recolor="patchColumn(i, { color: $event })"
-        @toggle-done="patchColumn(i, { done: !c.done }, true)"
-        @shift="shiftColumn(i, $event)"
-        @limit="patchColumn(i, { limit: $event })"
+        @rename="patchColumn(c.id, { name: $event })"
+        @recolor="patchColumn(c.id, { color: $event })"
+        @toggle-done="patchColumn(c.id, { done: !c.done }, true)"
+        @shift="shiftColumn(c.id, $event)"
+        @limit="patchColumn(c.id, { limit: $event })"
+        @archive="archiveColumn(c, $event)"
         @remove="askRemove(c)"
       />
 
-      <div v-if="!readonly && list.columns.length < 12" class="add-col">
+      <div v-if="!readonly && inUse.length < 12" class="add-col">
         <div v-if="addingCol" class="card p-2">
           <input
             ref="colInput"

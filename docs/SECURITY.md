@@ -383,7 +383,9 @@ user. Release mode refuses either secret under 32 characters.
 - **Hash chain:** each entry stores `sha256(previous hash ‖ entry)`. Writes are
   serialised so the chain is well-defined. **`GET /api/v1/audit/verify`** (Audit
   log → Verify) walks the whole chain and reports the first entry that was
-  changed, inserted or removed.
+  changed, inserted or removed. Times are hashed to the millisecond; up to
+  0.17.2 it was the nanosecond, which PostgreSQL doesn't keep, so for those
+  entries the verifier finds the dropped digits by trying them against the hash.
 - **Syslog:** with `SYSLOG_ADDR`, every entry also goes out as JSON, with its
   chain hash, to syslog or your SIEM. Across a network use `tls://` (TLS,
   RFC 5425: encrypted, the server's certificate checked, a client certificate

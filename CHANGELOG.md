@@ -6,6 +6,13 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Fixed
+
+- **"Verify integrity" on PostgreSQL** (Admin → Audit log) said the first entry
+  was altered when nothing was: PostgreSQL keeps times a little less finely
+  than Orbit hashed them. Entries already in the log verify again too, and one
+  that really was changed is still found.
+
 ## [0.17.2] - 2026-12-16
 
 ### Changed

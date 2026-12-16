@@ -45,13 +45,17 @@ func New(db *gorm.DB, log *zap.Logger) *Recorder {
 // fields hashed into the chain. Changing any field (or the timestamp) breaks
 // verification. Shared by the recorder and the verifier so they agree exactly.
 func chainContent(e *models.AuditLog) string {
+	return chainFields(e) + e.CreatedAt.UTC().Format(time.RFC3339Nano)
+}
+
+// chainFields is chainContent up to the time, which comes last.
+func chainFields(e *models.AuditLog) string {
 	imp := ""
 	if e.ImpersonatorID != nil {
 		imp = *e.ImpersonatorID
 	}
-	return fmt.Sprintf("%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s",
-		e.UserID, imp, e.Action, e.TargetType, e.TargetID, e.IP, e.Detail,
-		e.CreatedAt.UTC().Format(time.RFC3339Nano))
+	return fmt.Sprintf("%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s\x1f",
+		e.UserID, imp, e.Action, e.TargetType, e.TargetID, e.IP, e.Detail)
 }
 
 // chainHash computes Hash = sha256(prevHash || canonical(entry)).
@@ -88,7 +92,7 @@ func (r *Recorder) RecordImpersonated(userID string, impersonatorID *string, act
 	// Serialize so the hash chain links entries deterministically.
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	entry.CreatedAt = time.Now() // fixed before hashing so verify can recompute
+	entry.CreatedAt = time.Now().Truncate(timeKept) // fixed before hashing so verify can recompute
 	var prev models.AuditLog
 	prevHash := ""
 	if err := r.db.Order("id DESC").First(&prev).Error; err == nil {
@@ -138,7 +142,7 @@ func (r *Recorder) Verify() VerifyResult {
 			if e.PrevHash != lastHash {
 				return VerifyResult{Checked: checked, BrokenAt: e.ID, Reason: "broken chain link"}
 			}
-			if chainHash(e.PrevHash, e) != e.Hash {
+			if !intact(e) {
 				return VerifyResult{Checked: checked, BrokenAt: e.ID, Reason: "entry content altered"}
 			}
 			lastHash = e.Hash

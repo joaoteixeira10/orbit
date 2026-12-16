@@ -4,7 +4,7 @@
         "contact": {},
         "description": "Workspaces for school, work and life: pages, tasks, boards and calendars.",
         "title": "Orbit API",
-        "version": "0.17.3"
+        "version": "0.18.0"
     },
     "servers": [
         {

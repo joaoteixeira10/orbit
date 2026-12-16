@@ -197,7 +197,7 @@ Frontend (`web/src/…`):
 
 Libraries: `golang-jwt/jwt/v5`, `coreos/go-oidc/v3`, `golang.org/x/oauth2`,
 `go-webauthn/webauthn`, `pquerna/otp`, `golang.org/x/crypto` (bcrypt, argon2),
-`gin-contrib/cors`; web: `@simplewebauthn/browser` v13.
+`gin-contrib/cors`; web: `@simplewebauthn/browser` v14.
 
 ---
 

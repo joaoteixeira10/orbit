@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-16
+
 ### Added
 
 - **Board: drag a column by its header** to move it (a long press on touch

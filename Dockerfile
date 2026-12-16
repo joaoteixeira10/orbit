@@ -6,7 +6,7 @@
 # ---------- Stage 1: build the Vue SPA ----------
 # Pinned to the build platform: the SPA is arch-independent JS, so build it once
 # natively (never under emulation) regardless of the target image arch.
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine3.24 AS web
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.24 AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 # npm ci: reproducible install from the lockfile (PKI used npm install).

@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-16
+
 ### Changed
 
 - **Updated libraries:** the page editor (Tiptap 3.35.1), the Markdown source

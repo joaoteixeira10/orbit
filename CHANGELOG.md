@@ -6,6 +6,8 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.17.3] - 2026-12-16
+
 ### Fixed
 
 - **"Verify integrity" on PostgreSQL** (Admin → Audit log) said the first entry

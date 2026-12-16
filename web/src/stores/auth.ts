@@ -113,8 +113,8 @@ export const useAuthStore = defineStore('auth', {
 
     // loginWithPasskeyAutofill arms conditional UI (passkey autofill on the
     // username field); resolves once the user picks a credential.
-    async loginWithPasskeyAutofill(): Promise<void> {
-      const res = await passkeysApi.loginAutofill()
+    async loginWithPasskeyAutofill(stopped: () => boolean): Promise<void> {
+      const res = await passkeysApi.loginAutofill(stopped)
       if (!res.access_token) throw new Error('Passkey sign-in failed')
       await this.adopt(res.access_token)
     },

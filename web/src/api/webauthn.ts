@@ -67,9 +67,11 @@ export const passkeysApi = {
   // Conditional-UI login: arms the browser's autofill so a passkey is offered in
   // the username field. The promise resolves only when the user picks a
   // credential from autofill; call cancelWebauthnCeremony() to abort it (e.g.
-  // when the user takes a different sign-in path).
-  async loginAutofill(): Promise<PasskeyTokenResponse> {
+  // when the user takes a different sign-in path). stopped is asked before the
+  // browser is: asking it ends any request already waiting (a button's).
+  async loginAutofill(stopped: () => boolean): Promise<PasskeyTokenResponse> {
     const begin = await api<BeginResponse>('/auth/webauthn/login/begin', { method: 'POST' })
+    if (stopped()) throw new DOMException('another way in was taken', 'AbortError')
     const asr = await startAuthentication({ optionsJSON: begin.options, useBrowserAutofill: true })
     return api<PasskeyTokenResponse>(`/auth/webauthn/login/finish?${qs({ sid: begin.session_id })}`, {
       method: 'POST',

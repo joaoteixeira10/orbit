@@ -6,6 +6,12 @@ merge, not at release time.
 
 ## [Unreleased]
 
+### Fixed
+
+- **"Sign in with a passkey" pressed right after the page opened** could
+  cancel itself: the username field's own passkey offer, still loading, came
+  back and ended it.
+
 ## [0.17.1] - 2026-12-13
 
 ### Changed

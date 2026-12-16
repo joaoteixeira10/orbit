@@ -80,3 +80,18 @@ func TestAuditExport(t *testing.T) {
 		t.Error("export not audited")
 	}
 }
+
+// TestAuditVerify: what was just recorded verifies, on PostgreSQL too (make
+// test-pg), and a changed entry is found.
+func TestAuditVerify(t *testing.T) {
+	r, db := newTestRouterDB(t, false)
+	admin := loginTok(t, r, "admin", "adminpass")
+	createUserVia(t, r, admin, `{"username":"ana","password":"anapassword","role_ids":[]}`)
+	if w := authdo(r, "GET", "/api/v1/audit/verify", "", admin); !strings.Contains(w.Body.String(), `"ok":true`) {
+		t.Fatalf("a fresh log: %s", w.Body)
+	}
+	db.Model(&models.AuditLog{}).Where("action = ?", "user.create").UpdateColumn("ip", "10.0.0.1")
+	if w := authdo(r, "GET", "/api/v1/audit/verify", "", admin); !strings.Contains(w.Body.String(), `"ok":false`) {
+		t.Fatalf("a changed entry: %s", w.Body)
+	}
+}

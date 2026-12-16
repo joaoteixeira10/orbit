@@ -208,6 +208,7 @@ docker compose -f compose.dev.yml logs --tail=200 orbit-dev   # dev
 
 - **"Tampering detected at entry #…"** (Admin → Audit log → **Verify integrity**). An
   audit entry's content no longer matches its hash, or the chain has a gap.
+  On PostgreSQL, 0.17.2 and before say this of an untouched log: update first.
   Orbit never rewrites the chain: find out who can write the SQLite file
   (`DB_URL`, the `/data` volume), compare with the syslog copy if
   `SYSLOG_ADDR` is set, and restore from a backup if needed.

@@ -23,13 +23,13 @@ jobs:
     # refused the runner's 26.04). Keep its tag on the version in
     # web/package-lock.json.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     # A CalDAV server for the two-way calendar test (any password). Reached
     # by its service name — a private address the guarded dialer allows
     # (localhost it refuses).
     services:
       radicale:
-        image: tomsquest/docker-radicale:3.9.2.0
+        image: tomsquest/docker-radicale:3.9.3.1
     env:
       GOFLAGS: -buildvcs=false
     steps:
@@ -38,7 +38,7 @@ jobs:
         with:
           go-version: "1.27.5"
           cache-dependency-path: api/go.sum
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "26.15.0"
           cache: npm

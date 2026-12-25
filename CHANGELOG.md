@@ -6,6 +6,16 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-25
+
+### Changed
+
+- **Updated libraries:** Vue, its router and translations, the icons, the
+  Markdown reader and its sanitiser (marked 18.4, DOMPurify 3.5.1), the PDF
+  export (pdfmake 0.3.16), the API reference page (Scalar 1.87) and the Go
+  modules: the assistant's Anthropic SDK 2.18, OpenID Connect and the token
+  libraries (golang-jwt 5.4, go-jose 4.1.8).
+
 ## [0.18.0] - 2026-12-16
 
 ### Added

@@ -29,7 +29,7 @@ jobs:
     # (localhost it refuses).
     services:
       radicale:
-        image: tomsquest/docker-radicale:3.9.2.0
+        image: tomsquest/docker-radicale:3.9.3.1
     env:
       GOFLAGS: -buildvcs=false
     steps:

@@ -11,7 +11,7 @@ AIR_VERSION   ?= v1.67.5
 # renovate: datasource=go depName=github.com/swaggo/swag
 SWAG_VERSION  ?= v1.16.6
 # renovate: datasource=github-releases depName=golangci/golangci-lint
-LINT_VERSION  ?= v2.15.0
+LINT_VERSION  ?= v2.16.0
 # renovate: datasource=go depName=golang.org/x/vuln
 VULN_VERSION  ?= v1.10.0
 # The tag follows @playwright/test in web/package.json (Renovate moves both: renovate.json).

@@ -7,15 +7,15 @@ GO_IMAGE      ?= golang:1.27.5
 # The tag follows nodejs.org's releases (Renovate moves it with CI's Node: renovate.json).
 NODE_IMAGE    ?= node:26.15.0-alpine3.24
 # renovate: datasource=go depName=github.com/air-verse/air
-AIR_VERSION   ?= v1.67.5
+AIR_VERSION   ?= v1.67.6
 # renovate: datasource=go depName=github.com/swaggo/swag
 SWAG_VERSION  ?= v1.16.6
 # renovate: datasource=github-releases depName=golangci/golangci-lint
-LINT_VERSION  ?= v2.15.0
+LINT_VERSION  ?= v2.16.0
 # renovate: datasource=go depName=golang.org/x/vuln
-VULN_VERSION  ?= v1.10.0
+VULN_VERSION  ?= v1.11.0
 # The tag follows @playwright/test in web/package.json (Renovate moves both: renovate.json).
-PW_IMAGE      ?= mcr.microsoft.com/playwright:v1.65.2-noble
+PW_IMAGE      ?= mcr.microsoft.com/playwright:v1.66.0-noble
 # renovate: datasource=docker depName=tomsquest/docker-radicale
 RADICALE_IMAGE ?= tomsquest/docker-radicale:3.9.3.1
 

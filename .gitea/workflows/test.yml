@@ -30,7 +30,7 @@ jobs:
         working-directory: api
         run: |
           # renovate: datasource=github-releases depName=golangci/golangci-lint
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
           "$(go env GOPATH)/bin/golangci-lint" run ./...
       - name: build
         working-directory: api

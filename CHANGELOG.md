@@ -6,6 +6,16 @@ merge, not at release time.
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-29
+
+### Changed
+
+- **Updated libraries:** the page editor (Tiptap 3.35.2), the router and
+  translations (vue-router 5.7.1, vue-i18n 11.5.0), the icons, the code
+  editor, the Markdown reader (marked 18.4.1), the zip library (fflate 0.8.4),
+  the API reference page (Scalar 1.88), and the build and test tools (Vite
+  8.4.2, Playwright 1.66, golangci-lint 2.16, govulncheck 1.11, air 1.67.6).
+
 ## [0.18.1] - 2026-12-25
 
 ### Changed
